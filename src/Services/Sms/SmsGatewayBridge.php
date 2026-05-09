@@ -10,6 +10,8 @@ use Khairulkabir\Steadfast\Models\Steadfast;
 
 class SmsGatewayBridge
 {
+    protected int $sendDelaySeconds = 35;
+
     public function isAvailable(): bool
     {
         return class_exists(SmsDispatcher::class) && is_plugin_active('sms-gateways');
@@ -42,6 +44,8 @@ class SmsGatewayBridge
         }
 
         try {
+            $this->waitForSmsThrottle($log);
+
             $deliveryLog = app(SmsDispatcher::class)->dispatchRaw($phone, $message);
 
             $log->update([
@@ -60,5 +64,25 @@ class SmsGatewayBridge
         }
 
         return $log;
+    }
+
+    protected function waitForSmsThrottle(CourierSmsLog $currentLog): void
+    {
+        $previousLog = CourierSmsLog::query()
+            ->whereKeyNot($currentLog->getKey())
+            ->whereIn('status', ['pending', 'queued', 'sent', 'delivered'])
+            ->latest('created_at')
+            ->first();
+
+        if (! $previousLog?->created_at) {
+            return;
+        }
+
+        $elapsedSeconds = now()->diffInSeconds($previousLog->created_at);
+        $waitSeconds = $this->sendDelaySeconds - $elapsedSeconds;
+
+        if ($waitSeconds > 0) {
+            sleep($waitSeconds);
+        }
     }
 }

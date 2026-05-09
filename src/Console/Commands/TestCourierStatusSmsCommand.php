@@ -113,9 +113,6 @@ class TestCourierStatusSmsCommand extends Command
             return self::SUCCESS;
         }
 
-        $this->line('Waiting 35 seconds for SMS gateway processing...');
-        sleep(35);
-
         $log->refresh();
 
         $this->table(
