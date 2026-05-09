@@ -78,8 +78,8 @@ class SmsGatewayBridge
             return;
         }
 
-        $elapsedSeconds = now()->diffInSeconds($previousLog->created_at);
-        $waitSeconds = $this->sendDelaySeconds - $elapsedSeconds;
+        $elapsedSeconds = max(0, now()->getTimestamp() - $previousLog->created_at->getTimestamp());
+        $waitSeconds = min($this->sendDelaySeconds, $this->sendDelaySeconds - $elapsedSeconds);
 
         if ($waitSeconds > 0) {
             sleep($waitSeconds);

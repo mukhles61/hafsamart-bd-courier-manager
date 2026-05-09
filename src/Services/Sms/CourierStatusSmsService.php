@@ -7,7 +7,7 @@ use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Khairulkabir\Steadfast\Models\CourierSmsLog;
 use Khairulkabir\Steadfast\Models\CourierSmsTemplate;
 use Khairulkabir\Steadfast\Models\Steadfast;
-use Khairulkabir\Steadfast\Support\PhoneNumber;
+use Khairulkabir\Steadfast\Support\OrderContact;
 use Khairulkabir\Steadfast\Support\SteadFastStatusMapper;
 
 class CourierStatusSmsService
@@ -45,7 +45,7 @@ class CourierStatusSmsService
             return null;
         }
 
-        $phone = PhoneNumber::normalize($order->shippingAddress?->phone);
+        $phone = OrderContact::phone($order);
 
         if (! $phone) {
             return CourierSmsLog::query()->create([

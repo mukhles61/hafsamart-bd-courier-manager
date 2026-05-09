@@ -9,7 +9,7 @@ use Khairulkabir\Steadfast\Models\CourierSmsTemplate;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Khairulkabir\Steadfast\Services\Sms\CourierSmsTemplateRenderer;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
-use Khairulkabir\Steadfast\Support\PhoneNumber;
+use Khairulkabir\Steadfast\Support\OrderContact;
 
 class TestCourierStatusSmsCommand extends Command
 {
@@ -38,7 +38,7 @@ class TestCourierStatusSmsCommand extends Command
         }
 
         $order = Order::query()
-            ->with(['shippingAddress', 'user'])
+            ->with(['shippingAddress', 'billingAddress', 'user'])
             ->find($this->argument('order_id'));
 
         if (! $order) {
@@ -76,7 +76,7 @@ class TestCourierStatusSmsCommand extends Command
             return self::SUCCESS;
         }
 
-        $phone = PhoneNumber::normalize($order->shippingAddress?->phone);
+        $phone = OrderContact::phone($order);
         $message = $renderer->renderForOrder(
             template: $template,
             order: $order,

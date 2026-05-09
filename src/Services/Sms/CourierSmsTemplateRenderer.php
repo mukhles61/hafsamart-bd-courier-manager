@@ -5,6 +5,7 @@ namespace Khairulkabir\Steadfast\Services\Sms;
 use Botble\Ecommerce\Models\Order;
 use Khairulkabir\Steadfast\Models\CourierSmsTemplate;
 use Khairulkabir\Steadfast\Models\Steadfast;
+use Khairulkabir\Steadfast\Support\OrderContact;
 
 class CourierSmsTemplateRenderer
 {
@@ -37,12 +38,10 @@ class CourierSmsTemplateRenderer
         ?string $status = null,
         ?string $courierName = 'SteadFast'
     ): array {
-        $address = $order->shippingAddress;
-
         return [
             'order_id' => (string) $order->code,
-            'customer_name' => (string) ($address?->name ?: $order->user?->name ?: ''),
-            'phone' => (string) ($address?->phone ?: ''),
+            'customer_name' => OrderContact::name($order),
+            'phone' => (string) (OrderContact::phone($order) ?: ''),
             'courier_name' => (string) ($courierName ?: 'SteadFast'),
             'tracking_id' => (string) ($parcel?->tracking_code ?: $parcel?->steadfast_consignment_id ?: ''),
             'shipping_status' => (string) ($status ?: $parcel?->stdf_delivery_status ?: $order->status),
