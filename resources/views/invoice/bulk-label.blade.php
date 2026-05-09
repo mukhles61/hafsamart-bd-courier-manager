@@ -123,7 +123,7 @@
                     <td>
                         <h4>{{ $data['company_name'] }}</h4>
                         <p>{{ $data['company_address'] }}</p>
-                        <p>{{ $data['company_email'] }}</p>
+                        <p>{{ $data['company_phone'] }}</p>
                     </td>
                     <td style="width: auto; text-align: right;">
                         <img src="{{ asset('public/storage/' . $data['company_logo']) }}" alt="Logo" class="logo">
@@ -136,7 +136,6 @@
         <div class="section" style="border-bottom: 2px solid black;">
             <h2>{{ $data['customer_name'] }}</h2>
             <h4>{{ $data['customer_address'] }}, {{ $data['customer_city'] }}, {{ $data['customer_state'] }}<br>{{ $data['customer_country'] }}, {{ $data['customer_zip_code'] }}</h4>
-            <h4>{{ $data['customer_email'] }}</h4>
             <h4>{{ $data['customer_phone'] }}</h4>
         </div>
 
