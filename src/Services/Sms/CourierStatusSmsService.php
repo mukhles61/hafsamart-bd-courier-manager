@@ -28,7 +28,8 @@ class CourierStatusSmsService
         Order $order,
         Steadfast $parcel,
         CourierStatusEnum|string $status,
-        ?string $rawStatus = null
+        ?string $rawStatus = null,
+        bool $force = false
     ): ?CourierSmsLog {
         $statusKey = $status instanceof CourierStatusEnum ? $status->value : $status;
 
@@ -40,7 +41,7 @@ class CourierStatusSmsService
             return null;
         }
 
-        if ($template->send_once && $this->alreadySent($order, $template, $statusKey)) {
+        if (! $force && $template->send_once && $this->alreadySent($order, $template, $statusKey)) {
             return null;
         }
 

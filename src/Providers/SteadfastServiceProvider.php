@@ -10,6 +10,7 @@ use Botble\Base\Facades\PanelSectionManager;
 use Botble\Setting\PanelSections\SettingOthersPanelSection;
 use Botble\Base\PanelSections\PanelSectionItem;
 use Khairulkabir\Steadfast\Console\Commands\DebugCourierStatusMappingCommand;
+use Khairulkabir\Steadfast\Console\Commands\TestCourierStatusSmsCommand;
 use Khairulkabir\Steadfast\Contracts\CourierDriverInterface;
 use Khairulkabir\Steadfast\Drivers\SteadFastDriver;
 use Picqer\Barcode\BarcodeGeneratorPNG;
@@ -29,6 +30,7 @@ class SteadfastServiceProvider extends ServiceProvider
         $this->app->bind(CourierDriverInterface::class, SteadFastDriver::class);
         $this->commands([
             DebugCourierStatusMappingCommand::class,
+            TestCourierStatusSmsCommand::class,
         ]);
     }
 
