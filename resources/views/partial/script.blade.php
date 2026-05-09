@@ -193,11 +193,44 @@ function showBulkChange(){
 $(document).ready(function () {
 
 
+    function updateSelectedActionsBar() {
+        var selectedCount = $('input[name="id[]"]:checked').length;
+
+        $('#bdcmSelectedCount').text(selectedCount);
+        $('#bdcmSelectedActions').toggleClass('is-visible', selectedCount > 0);
+    }
 
     $('.table-check-all').on('change', function () {
         var isChecked = $(this).is(':checked'); // Check if "Select All" is checked
         $('input[name="id[]"]').prop('checked', isChecked); // Select or deselect all checkboxes
+        updateSelectedActionsBar();
     });
+
+    $(document).on('change', 'input[name="id[]"]', function () {
+        var totalRows = $('input[name="id[]"]').length;
+        var selectedRows = $('input[name="id[]"]:checked').length;
+
+        $('.table-check-all').prop('checked', totalRows > 0 && totalRows === selectedRows);
+        updateSelectedActionsBar();
+    });
+
+    $('#bdcmBulkSendCourier').on('click', function () {
+        $('#bulkSendToSteadfast').trigger('click');
+    });
+
+    $('#bdcmBulkFraudCheck').on('click', function () {
+        $('#bulkCourierCheck').trigger('click');
+    });
+
+    $('#bdcmBulkPrintLabel').on('click', function () {
+        bulkprint(this);
+    }).attr('data-type', 'label');
+
+    $('#bdcmBulkPrintInvoice').on('click', function () {
+        bulkprint(this);
+    });
+
+    updateSelectedActionsBar();
 
     // Handle "Send to Steadfast" bulk action
     $('#bulkSendToSteadfast').on('click', function () {

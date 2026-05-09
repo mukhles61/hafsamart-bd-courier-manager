@@ -252,6 +252,51 @@
             .text-white{
                 color: #fff !important;
             }
+            .bdcm-selected-actions {
+                position: fixed;
+                left: 50%;
+                bottom: 22px;
+                z-index: 1050;
+                display: none;
+                align-items: center;
+                gap: 8px;
+                padding: 10px;
+                background: #fff;
+                border: 1px solid #dbe3ef;
+                border-radius: 10px;
+                box-shadow: 0 14px 36px rgba(15, 23, 42, .18);
+                transform: translateX(-50%);
+            }
+            .bdcm-selected-actions.is-visible {
+                display: flex;
+            }
+            .bdcm-selected-count {
+                min-width: 110px;
+                padding: 8px 12px;
+                color: #0f172a;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+            .bdcm-selected-actions .btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                white-space: nowrap;
+            }
+            @media(max-width: 900px) {
+                .bdcm-selected-actions {
+                    right: 12px;
+                    left: 12px;
+                    bottom: 12px;
+                    flex-wrap: wrap;
+                    justify-content: center;
+                    transform: none;
+                }
+                .bdcm-selected-count {
+                    width: 100%;
+                    text-align: center;
+                }
+            }
 
 
         </style>
@@ -483,6 +528,22 @@
                         @endforeach
                     </tbody>
                 </table>
+
+                <div class="bdcm-selected-actions" id="bdcmSelectedActions" aria-live="polite">
+                    <div class="bdcm-selected-count"><span id="bdcmSelectedCount">0</span> Selected</div>
+                    <button class="btn btn-primary" type="button" id="bdcmBulkSendCourier">
+                        <i class="fa fa-shipping-fast"></i> Send Courier
+                    </button>
+                    <button class="btn btn-info text-white" type="button" id="bdcmBulkFraudCheck">
+                        <i class="fa fa-eye"></i> Fraud Check
+                    </button>
+                    <button class="btn btn-success" type="button" id="bdcmBulkPrintLabel">
+                        <i class="fa fa-print"></i> Print Label
+                    </button>
+                    <button class="btn btn-success" type="button" id="bdcmBulkPrintInvoice">
+                        <i class="fa fa-print"></i> Print Invoice
+                    </button>
+                </div>
 
                 <div class="card-footer d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
                     <div class="d-flex justify-content-between align-items-center gap-3">
