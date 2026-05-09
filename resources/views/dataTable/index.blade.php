@@ -307,12 +307,13 @@
                     <thead>
                         <tr>
                             <th><input class="form-check-input m-0 align-middle table-check-all" style="display:block" name="all_checkboxes" type="checkbox"></th>
-                            <th>Orders</th>
+                            <th>Order</th>
+                            <th>Customer</th>
+                            <th>Phone</th>
                             <th>Date</th>
                             <th>Status</th>
                             <th>Fraud Check</th>
-                            <th>Amount</th>
-                            <th>Send to Stead Fast</th>
+                            <th>Send Courier</th>
                             <th>Print</th>
                             <th>Consignment ID</th>
                             <th>Delivery Status</th>
@@ -325,8 +326,19 @@
 
                                 <td  class="w-1 text-start no-column-visibility dtr-control">
                                     <input class="form-check-input m-0 align-middle checkboxes" style="display:block" type="checkbox" name="id[]" data-phone="{{ optional($item->shippingAddress)->phone ? optional($item->shippingAddress)->phone : '' }}" data-order-code="{{ $item->code }}" data-is-sent="{{ $item->steadfast_is_sent ? 1 : 0 }}" data-consignment-id="{{ $item->steadfast_consignment_id ?: '' }}" value="{{ $item->id }}">
+                                    <input type="hidden" id="amount_{{ $item->id }}" value="{{ isset($item->steadfast_amount) && !empty($item->steadfast_amount) ? number_format($item->steadfast_amount, 2) : number_format($item->amount, 2) }}">
                                 </td>
                                 <td> <a class="d-flex" href="{{route('orders.edit', $item->id)}}" > {{ $item->code }}<i style="padding-left: 10px;" class="pl-2 fa fa-external-link-alt"></i></a> </td>
+                                <td>
+                                    <div style="white-space: nowrap;">
+                                        {{ optional($item->shippingAddress)->name ?: optional($item->billingAddress)->name ?: optional($item->user)->name ?: 'Guest' }}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div style="white-space: nowrap;">
+                                        {{ optional($item->shippingAddress)->phone ?: optional($item->billingAddress)->phone ?: optional($item->user)->phone ?: '-' }}
+                                    </div>
+                                </td>
                                 <td>
                                     <div style="white-space: nowrap;">
                                     @php
@@ -381,15 +393,11 @@
 
                               @if (optional($item->shippingAddress)->phone)
                                     <span class="status-icon" style="white-space: nowrap;">
-                                     <div class="btn btn-secondary btn-success-to-steadfast" 
+                                     <div class="btn btn-secondary btn-success-to-steadfast"
                                             style="border-radius: 10px;  border: solid 2px lightcyan; padding:8px 10px; display: inline-block; cursor: pointer;" 
                                             onclick="courierCheck('{{ optional($item->shippingAddress)->phone }}')">
                                             <i class="fa fa-eye p-0 m-0"></i>
                                         </div>
-                                        <span class="status-text" id="status-text-50 " style="display: inline-block;">
-                                            {{ optional($item->shippingAddress)->phone }}
-                                        </span>
-                                        
                                     </span>
                                 @endif
 
@@ -398,9 +406,6 @@
                                
                               </td>
 
-                                <td class="text-center"  style="min-width: min-content;width: 100%;"> 
-                                    <input type="text" style="min-width: 100px;width: inherit;text-align: -webkit-center;" id="amount_{{ $item->id }}" class="form-control" style="wight" value="{{ isset($item->steadfast_amount) && !empty($item->steadfast_amount) ? number_format($item->steadfast_amount, 2) : number_format($item->amount, 2) }}">
-                                </td>
                                 <td class="text-center" >
                                     @if (!$item->steadfast_is_sent)
                                     <button onclick="sendAmount({{ $item->id }}, this)" class="btn btn-primary"> Send</button>

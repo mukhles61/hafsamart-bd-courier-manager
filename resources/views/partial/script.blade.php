@@ -441,14 +441,15 @@ function courierCheck(number){
     $('#searchModal').modal('show');
     let phoneNumber = number;
     let cmsChecked = 1;
-    let apiChecked = 0;
+    let apiChecked = 1;
 
 
     // Set the phone number in the input field
     $('#searchInput').val(phoneNumber);
 
-    // Set the CMS checkbox as checked
+    // Set both fraud sources as checked
     $('#checkBox1').prop('checked', true);
+    $('#checkBox2').prop('checked', true);
 
 
    
