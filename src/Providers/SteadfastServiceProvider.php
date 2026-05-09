@@ -60,15 +60,25 @@ class SteadfastServiceProvider extends ServiceProvider
                     'id' => 'cms-plugins-bd-courier-manager',
                     'priority' => 5,
                     'parent_id' => null,
-                    'name' => 'plugins/steadfast::steadfast.name',
+                    'name' => 'BD Courier Manager',
                     'icon' => 'fa fa-truck-fast',
                     'url' => route('steadfast.index'),
                     'permissions' => ['steadfast.index'],
                 ]);
 
                 DashboardMenu::registerItem([
-                    'id' => 'cms-plugins-bd-courier-manager-sms',
+                    'id' => 'cms-plugins-bd-courier-manager-dashboard',
                     'priority' => 1,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Dashboard',
+                    'icon' => 'ti ti-dashboard',
+                    'url' => route('steadfast.index'),
+                    'permissions' => ['steadfast.index'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-sms',
+                    'priority' => 2,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'SMS Automation',
                     'icon' => 'ti ti-message-2',
