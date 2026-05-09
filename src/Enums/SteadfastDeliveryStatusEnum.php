@@ -6,6 +6,12 @@ use Botble\Base\Supports\Enum;
 
 /**
  * @method static SteadfastDeliveryStatusEnum PENDING()
+ * @method static SteadfastDeliveryStatusEnum IN_REVIEW()
+ * @method static SteadfastDeliveryStatusEnum HOLD()
+ * @method static SteadfastDeliveryStatusEnum DELIVERED_APPROVAL_PENDING()
+ * @method static SteadfastDeliveryStatusEnum PARTIAL_DELIVERED_APPROVAL_PENDING()
+ * @method static SteadfastDeliveryStatusEnum CANCELLED_APPROVAL_PENDING()
+ * @method static SteadfastDeliveryStatusEnum UNKNOWN_APPROVAL_PENDING()
  * @method static SteadfastDeliveryStatusEnum DELIVERED()
  * @method static SteadfastDeliveryStatusEnum PARTIAL_DELIVERED()
  * @method static SteadfastDeliveryStatusEnum CANCELLED()
@@ -15,6 +21,18 @@ use Botble\Base\Supports\Enum;
 class SteadfastDeliveryStatusEnum extends Enum
 {
     public const PENDING = 'pending';
+
+    public const IN_REVIEW = 'in_review';
+
+    public const HOLD = 'hold';
+
+    public const DELIVERED_APPROVAL_PENDING = 'delivered_approval_pending';
+
+    public const PARTIAL_DELIVERED_APPROVAL_PENDING = 'partial_delivered_approval_pending';
+
+    public const CANCELLED_APPROVAL_PENDING = 'cancelled_approval_pending';
+
+    public const UNKNOWN_APPROVAL_PENDING = 'unknown_approval_pending';
 
     public const DELIVERED = 'delivered';
 
@@ -28,4 +46,3 @@ class SteadfastDeliveryStatusEnum extends Enum
 
     public static $langPath = 'plugins/steadfast::steadfast.delivery_statuses';
 }
-

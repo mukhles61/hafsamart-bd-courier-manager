@@ -57,7 +57,7 @@
             }
             .bdcm-order-kpis {
                 display: grid;
-                grid-template-columns: repeat(7, minmax(120px, 1fr));
+                grid-template-columns: repeat(8, minmax(120px, 1fr));
                 gap: 10px;
             }
             .bdcm-order-kpi {
@@ -105,6 +105,7 @@
             .bdcm-kpi-orange .bdcm-order-kpi-icon { color: #ea580c; background: #ffedd5; }
             .bdcm-kpi-green .bdcm-order-kpi-icon { color: #16a34a; background: #dcfce7; }
             .bdcm-kpi-red .bdcm-order-kpi-icon { color: #dc2626; background: #fee2e2; }
+            .bdcm-kpi-purple .bdcm-order-kpi-icon { color: #7c3aed; background: #ede9fe; }
             @media(max-width: 1200px) {
                 .bdcm-order-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
             }
@@ -282,6 +283,73 @@
                 align-items: center;
                 gap: 7px;
                 white-space: nowrap;
+            }
+            .table-has-actions.table-has-filter {
+                overflow-x: hidden;
+            }
+            .table-has-actions .table {
+                table-layout: fixed;
+                width: 100%;
+                min-width: 0;
+            }
+            .table-has-actions .table th,
+            .table-has-actions .table td {
+                padding: 9px 6px;
+                font-size: 12px;
+                vertical-align: middle;
+            }
+            .table-has-actions .table th {
+                white-space: nowrap;
+                font-size: 11px;
+            }
+            .table-has-actions .table td {
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .table-has-actions .table th:nth-child(1),
+            .table-has-actions .table td:nth-child(1) { width: 34px; }
+            .table-has-actions .table th:nth-child(2),
+            .table-has-actions .table td:nth-child(2) { width: 64px; }
+            .table-has-actions .table th:nth-child(3),
+            .table-has-actions .table td:nth-child(3) { width: 122px; }
+            .table-has-actions .table th:nth-child(4),
+            .table-has-actions .table td:nth-child(4) { width: 116px; }
+            .table-has-actions .table th:nth-child(5),
+            .table-has-actions .table td:nth-child(5) { width: 92px; }
+            .table-has-actions .table th:nth-child(6),
+            .table-has-actions .table td:nth-child(6) { width: 86px; }
+            .table-has-actions .table th:nth-child(7),
+            .table-has-actions .table td:nth-child(7) { width: 82px; text-align: center; }
+            .table-has-actions .table th:nth-child(8),
+            .table-has-actions .table td:nth-child(8) { width: 94px; text-align: center; }
+            .table-has-actions .table th:nth-child(9),
+            .table-has-actions .table td:nth-child(9) { width: 92px; text-align: center; }
+            .table-has-actions .table th:nth-child(10),
+            .table-has-actions .table td:nth-child(10) { width: 106px; text-align: center; }
+            .table-has-actions .table th:nth-child(11),
+            .table-has-actions .table td:nth-child(11) { width: 118px; text-align: center; }
+            .table-has-actions .table th:nth-child(12),
+            .table-has-actions .table td:nth-child(12) { width: 82px; text-align: right; }
+            .table-has-actions .btn {
+                padding: 7px 10px;
+                font-size: 12px;
+                max-width: 100%;
+            }
+            .table-has-actions .dropdown-toggle {
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            @media(max-width: 1200px) {
+                .table-has-actions .table th:nth-child(5),
+                .table-has-actions .table td:nth-child(5) {
+                    display: none;
+                }
+            }
+            @media(max-width: 900px) {
+                .table-has-actions .table th:nth-child(10),
+                .table-has-actions .table td:nth-child(10) {
+                    display: none;
+                }
             }
             @media(max-width: 900px) {
                 .bdcm-selected-actions {

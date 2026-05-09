@@ -102,52 +102,61 @@ class SteadfastController extends BaseController
             'date_to' => $dateTo,
         ]);
 
-        $statusCounts = Order::query()
-            ->where('is_finished', 1)
-            ->select('status', DB::raw('count(*) as total'))
-            ->groupBy('status')
-            ->pluck('total', 'status');
+        $courierStatusCounts = Steadfast::query()
+            ->select('stdf_delivery_status', DB::raw('count(*) as total'))
+            ->groupBy('stdf_delivery_status')
+            ->pluck('total', 'stdf_delivery_status');
+
+        $countCourierStatuses = static function (array $statuses) use ($courierStatusCounts): int {
+            return array_sum(array_map(static fn ($status) => (int) ($courierStatusCounts[$status] ?? 0), $statuses));
+        };
 
         $orderManageCards = [
             [
-                'label' => 'Pending',
-                'value' => (int) ($statusCounts['pending'] ?? 0),
-                'tone' => 'amber',
+                'label' => 'Pickup Requested',
+                'value' => $countCourierStatuses(['in_review']),
+                'tone' => 'purple',
+                'icon' => 'fa fa-box',
+            ],
+            [
+                'label' => 'Courier Pending',
+                'value' => $countCourierStatuses(['pending', 'unknown', 'unknown_approval_pending', null, '']),
+                'tone' => 'blue',
                 'icon' => 'fa fa-clock',
             ],
             [
-                'label' => 'Confirmed',
-                'value' => (int) ($statusCounts['confirmed'] ?? 0),
-                'tone' => 'blue',
-                'icon' => 'fa fa-shield',
-            ],
-            [
-                'label' => 'Processing',
-                'value' => (int) ($statusCounts['processing'] ?? 0),
-                'tone' => 'blue',
-                'icon' => 'fa fa-refresh',
-            ],
-            [
                 'label' => 'On Hold',
-                'value' => (int) (($statusCounts['on_hold'] ?? 0) + ($statusCounts['in_review'] ?? 0)),
+                'value' => $countCourierStatuses(['hold']),
                 'tone' => 'orange',
                 'icon' => 'fa fa-pause-circle',
             ],
             [
-                'label' => 'Shipped',
-                'value' => Steadfast::query()->where('steadfast_is_sent', true)->count(),
-                'tone' => 'green',
-                'icon' => 'fa fa-truck',
+                'label' => 'Delivered Approval',
+                'value' => $countCourierStatuses(['delivered_approval_pending']),
+                'tone' => 'orange',
+                'icon' => 'fa fa-truck-fast',
+            ],
+            [
+                'label' => 'Partial Approval',
+                'value' => $countCourierStatuses(['partial_delivered_approval_pending']),
+                'tone' => 'amber',
+                'icon' => 'fa fa-circle-half-stroke',
             ],
             [
                 'label' => 'Delivered',
-                'value' => Steadfast::query()->whereIn('stdf_delivery_status', ['delivered', 'partial_delivered'])->count(),
+                'value' => $countCourierStatuses(['delivered']),
                 'tone' => 'green',
                 'icon' => 'fa fa-check',
             ],
             [
+                'label' => 'Partial Delivered',
+                'value' => $countCourierStatuses(['partial_delivered']),
+                'tone' => 'amber',
+                'icon' => 'fa fa-circle-half-stroke',
+            ],
+            [
                 'label' => 'Returned',
-                'value' => Steadfast::query()->whereIn('stdf_delivery_status', ['returned', 'cancelled'])->count(),
+                'value' => $countCourierStatuses(['cancelled', 'cancelled_approval_pending']),
                 'tone' => 'red',
                 'icon' => 'fa fa-rotate-left',
             ],

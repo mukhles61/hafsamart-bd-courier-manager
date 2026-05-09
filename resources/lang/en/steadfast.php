@@ -5,6 +5,12 @@ return [
     'create' => 'New Courier Parcel',
     'delivery_statuses' => [
         'pending' => 'Pending',
+        'in_review' => 'Pickup Requested',
+        'hold' => 'Hold',
+        'delivered_approval_pending' => 'Delivered Approval Pending',
+        'partial_delivered_approval_pending' => 'Partial Delivered Approval Pending',
+        'cancelled_approval_pending' => 'Cancelled Approval Pending',
+        'unknown_approval_pending' => 'Unknown Approval Pending',
         'delivered' => 'Delivered',
         'partial_delivered' => 'Partial Delivered',
         'cancelled' => 'Cancelled',
