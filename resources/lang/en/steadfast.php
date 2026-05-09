@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'name' => 'SteadFast',
-    'create' => 'New SteadFast',
+    'name' => 'BD Courier Manager',
+    'create' => 'New Courier Parcel',
     'delivery_statuses' => [
         'pending' => 'Pending',
         'delivered' => 'Delivered',

@@ -12,7 +12,7 @@ class SteadfastController extends SettingController
 {
     public function edit(FormBuilder $formBuilder)
     {
-        $this->pageTitle('Steadfast Configurations');
+        $this->pageTitle('BD Courier Manager Settings');
 
         return $formBuilder->create(SteadfastForm::class)->renderForm();
     }

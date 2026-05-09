@@ -22,7 +22,7 @@ class SteadfastForm extends SettingForm
 
         $this
             ->setupModel($config)
-            ->setSectionTitle('Steadfast API Settings')
+            ->setSectionTitle('BD Courier Manager Settings')
             ->setSectionDescription(trans('plugins/steadfast::steadfast.details'))
             ->setValidatorClass(SteadfastRequest::class)
 

@@ -5,15 +5,19 @@ namespace Khairulkabir\Steadfast\Henddler;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Botble\Ecommerce\Models\Order;
+use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Khairulkabir\Steadfast\Services\CourierManager;
+use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
 use Khairulkabir\Steadfast\Support\PhoneNumber;
 
 class SteadfastHenddler
 {
     protected $courierManager;
-    public function __construct(CourierManager $courierManager)
+    protected $statusSmsService;
+    public function __construct(CourierManager $courierManager, CourierStatusSmsService $statusSmsService)
     {
         $this->courierManager = $courierManager;
+        $this->statusSmsService = $statusSmsService;
     }
 
     public function placeOrder($ids, $amounts)
@@ -138,7 +142,9 @@ class SteadfastHenddler
                     $deliveryStatus = 'unknown';
                 }
 
-                Steadfast::updateOrCreate(
+                $existingParcel = Steadfast::query()->where('order_id', $order->id)->first();
+
+                $parcel = Steadfast::updateOrCreate(
                     ['order_id' => $order->id],
                     [
                         'stdf_delivery_status' => $deliveryStatus,
@@ -149,6 +155,10 @@ class SteadfastHenddler
                         'error' => '',
                     ]
                 );
+
+                if (! $existingParcel?->steadfast_is_sent) {
+                    $this->statusSmsService->sendForStatus($order, $parcel, CourierStatusEnum::SentToCourier, 'sent_to_courier');
+                }
 
                 $shipment = $order->shipment;
 

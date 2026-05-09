@@ -14,6 +14,7 @@ use Khairulkabir\Steadfast\Supports\PrintPDFHelper;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Khairulkabir\Steadfast\Henddler\SteadfastHenddler;
 use Khairulkabir\Steadfast\Services\CourierManager;
+use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
 use Botble\Ecommerce\Enums\OrderStatusEnum;
 use Khairulkabir\Steadfast\Enums\SteadfastDeliveryStatusEnum;
 use Exception;
@@ -36,6 +37,7 @@ use Botble\Ecommerce\Facades\Discount;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Composer;
 use Symfony\Component\Process\Process;
+use Khairulkabir\Steadfast\Support\SteadFastStatusMapper;
 
 
 use Throwable;
@@ -45,12 +47,22 @@ class SteadfastController extends BaseController
     protected $steadfastHandler;
     protected $composer;
     protected $courierManager;
+    protected $statusSmsService;
+    protected $statusMapper;
 
-    public function __construct(SteadfastHenddler $steadfastHandler, Composer $composer, CourierManager $courierManager)
+    public function __construct(
+        SteadfastHenddler $steadfastHandler,
+        Composer $composer,
+        CourierManager $courierManager,
+        CourierStatusSmsService $statusSmsService,
+        SteadFastStatusMapper $statusMapper
+    )
     {
         $this->composer = $composer;
         $this->steadfastHandler = $steadfastHandler;
         $this->courierManager = $courierManager;
+        $this->statusSmsService = $statusSmsService;
+        $this->statusMapper = $statusMapper;
         $this
             ->breadcrumb()
             ->add(trans(trans('plugins/steadfast::steadfast.name')), route('steadfast.index'));
@@ -203,9 +215,22 @@ class SteadfastController extends BaseController
             $response = $this->courierManager->checkDeliveryStatusByConsignmentId($consignmentId);
             // Check if the response is successful
             if ($response['status'] == 200 && isset($response['delivery_status'])) {
+                $oldStatus = $steadfast->stdf_delivery_status;
+                $oldNormalizedStatus = $this->statusMapper->map($oldStatus);
+                $newNormalizedStatus = $this->statusMapper->map($response['delivery_status']);
+
                 // Update the delivery status in the database
                 $steadfast->stdf_delivery_status = $response['delivery_status'];
                 $steadfast->save();
+
+                if ($oldNormalizedStatus !== $newNormalizedStatus) {
+                    $order = Order::find($steadfast->order_id);
+
+                    if ($order) {
+                        $this->statusSmsService->sendForRawStatus($order, $steadfast, $response['delivery_status']);
+                    }
+                }
+
                 return response()->json($response);
 
             }
@@ -303,8 +328,16 @@ class SteadfastController extends BaseController
             $order->status = $statusMap[$data['status']] ?? 'pending';
             $order->save();
 
+            $oldStatus = $steadfast->stdf_delivery_status;
+            $oldNormalizedStatus = $this->statusMapper->map($oldStatus);
+            $newNormalizedStatus = $this->statusMapper->map($data['status']);
+
             $steadfast->stdf_delivery_status = $data['status'];
             $steadfast->save();
+
+            if ($oldNormalizedStatus !== $newNormalizedStatus) {
+                $this->statusSmsService->sendForRawStatus($order, $steadfast, $data['status']);
+            }
 
             
                 $this->orderHistory($order,  $data);

@@ -9,6 +9,10 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
 
     AdminHelper::registerRoutes(function () {
         Route::group(['prefix' => 'steadfasts', 'as' => 'steadfast.'], function () {
+            Route::get('sms', 'SmsAutomationController@index')->name('sms.index');
+            Route::post('sms', 'SmsAutomationController@update')->name('sms.update');
+            Route::post('sms/test', 'SmsAutomationController@test')->name('sms.test');
+
             Route::resource('', 'SteadfastController')->parameters(['' => 'steadfast']);
             Route::get('print-invoice/{id}', 'SteadfastController@printInvoice')->name('print-invoice');
 

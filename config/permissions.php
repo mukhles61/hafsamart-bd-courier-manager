@@ -2,7 +2,7 @@
 
 return [
     [
-        'name' => 'Steadfasts',
+        'name' => 'BD Courier Manager',
         'flag' => 'steadfast.index',
     ],
     [
@@ -18,6 +18,11 @@ return [
     [
         'name' => 'Delete',
         'flag' => 'steadfast.destroy',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
+        'name' => 'SMS Automation',
+        'flag' => 'steadfast.sms.index',
         'parent_flag' => 'steadfast.index',
     ],
 ];

@@ -9,6 +9,7 @@ use Khairulkabir\Steadfast\Models\Steadfast;
 use Botble\Base\Facades\PanelSectionManager;
 use Botble\Setting\PanelSections\SettingOthersPanelSection;
 use Botble\Base\PanelSections\PanelSectionItem;
+use Khairulkabir\Steadfast\Console\Commands\DebugCourierStatusMappingCommand;
 use Khairulkabir\Steadfast\Contracts\CourierDriverInterface;
 use Khairulkabir\Steadfast\Drivers\SteadFastDriver;
 use Picqer\Barcode\BarcodeGeneratorPNG;
@@ -26,6 +27,9 @@ class SteadfastServiceProvider extends ServiceProvider
         }
 
         $this->app->bind(CourierDriverInterface::class, SteadFastDriver::class);
+        $this->commands([
+            DebugCourierStatusMappingCommand::class,
+        ]);
     }
 
     public function boot(): void
@@ -53,7 +57,7 @@ class SteadfastServiceProvider extends ServiceProvider
             
             DashboardMenu::default()->beforeRetrieving(function () {
                 DashboardMenu::registerItem([
-                    'id' => 'cms-plugins-steadfast',
+                    'id' => 'cms-plugins-bd-courier-manager',
                     'priority' => 5,
                     'parent_id' => null,
                     'name' => 'plugins/steadfast::steadfast.name',
@@ -61,14 +65,24 @@ class SteadfastServiceProvider extends ServiceProvider
                     'url' => route('steadfast.index'),
                     'permissions' => ['steadfast.index'],
                 ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-sms',
+                    'priority' => 1,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'SMS Automation',
+                    'icon' => 'ti ti-message-2',
+                    'url' => route('steadfast.sms.index'),
+                    'permissions' => ['steadfast.sms.index'],
+                ]);
             });
             PanelSectionManager::default()->beforeRendering(function () {
                 PanelSectionManager::registerItem(
                     SettingOthersPanelSection::class,
                     fn () => PanelSectionItem::make('steadfasts_configs')
-                        ->setTitle(trans('SteadFast Settings'))
+                        ->setTitle(trans('BD Courier Manager Settings'))
                         ->withIcon('ti ti-truck')
-                        ->withDescription(trans('SteadFast Settings'))
+                        ->withDescription(trans('Configure courier API, webhook, invoice, and fraud check settings'))
                         ->withPriority(120)
                         ->withRoute('steadfast.steadfasts_configs')
                 );
