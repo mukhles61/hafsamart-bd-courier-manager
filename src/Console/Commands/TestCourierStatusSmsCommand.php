@@ -13,7 +13,10 @@ use Khairulkabir\Steadfast\Support\OrderContact;
 
 class TestCourierStatusSmsCommand extends Command
 {
-    protected $signature = 'courier:test-status-sms {order_id : Ecommerce order ID} {status : Normalized courier status}';
+    protected $signature = 'courier:test-status-sms
+        {order : Ecommerce order code or database ID}
+        {status : Normalized courier status}
+        {--dry-run : Resolve the order and render the SMS without sending it}';
 
     protected $description = 'Local-only debug command to test courier status SMS without calling courier APIs.';
 
@@ -37,17 +40,16 @@ class TestCourierStatusSmsCommand extends Command
             return self::FAILURE;
         }
 
-        $order = Order::query()
-            ->with(['shippingAddress', 'billingAddress', 'user'])
-            ->find($this->argument('order_id'));
+        $orderReference = (string) $this->argument('order');
+        $order = $this->findOrder($orderReference);
 
         if (! $order) {
-            $this->error(sprintf('Order [%s] was not found.', $this->argument('order_id')));
+            $this->error(sprintf('Order [%s] was not found.', $orderReference));
 
             return self::FAILURE;
         }
 
-        $parcel = Steadfast::query()->firstOrCreate(
+        $parcel = Steadfast::query()->firstOrNew(
             ['order_id' => $order->getKey()],
             [
                 'steadfast_amount' => $order->amount,
@@ -58,7 +60,6 @@ class TestCourierStatusSmsCommand extends Command
 
         $oldStatus = $parcel->stdf_delivery_status ?: CourierStatusEnum::Pending->value;
         $parcel->stdf_delivery_status = $status->value;
-        $parcel->save();
 
         $template = CourierSmsTemplate::query()
             ->where('status_key', $status->value)
@@ -91,6 +92,7 @@ class TestCourierStatusSmsCommand extends Command
             [
                 ['Order ID', $order->getKey()],
                 ['Order Code', $order->code],
+                ['Input Matched', $order->code === $this->normalizeOrderCode($orderReference) ? 'order code' : 'database ID'],
                 ['Phone', $phone ?: '(missing)'],
                 ['Old Status', $oldStatus],
                 ['New Status', $status->value],
@@ -98,6 +100,14 @@ class TestCourierStatusSmsCommand extends Command
                 ['Message', $message],
             ]
         );
+
+        if ($this->option('dry-run')) {
+            $this->warn('Dry run only. No SMS was sent and no courier SMS log was created.');
+
+            return self::SUCCESS;
+        }
+
+        $parcel->save();
 
         $log = $smsService->sendForStatus(
             order: $order,
@@ -126,5 +136,30 @@ class TestCourierStatusSmsCommand extends Command
         );
 
         return $log->status === 'failed' ? self::FAILURE : self::SUCCESS;
+    }
+
+    protected function findOrder(string $orderReference): ?Order
+    {
+        $query = Order::query()->with(['shippingAddress', 'billingAddress', 'user']);
+        $code = $this->normalizeOrderCode($orderReference);
+
+        $order = (clone $query)->where('code', $code)->first();
+
+        if ($order) {
+            return $order;
+        }
+
+        if (ctype_digit($orderReference)) {
+            return $query->find($orderReference);
+        }
+
+        return null;
+    }
+
+    protected function normalizeOrderCode(string $orderReference): string
+    {
+        $orderReference = trim($orderReference);
+
+        return str_starts_with($orderReference, '#') ? $orderReference : '#' . $orderReference;
     }
 }

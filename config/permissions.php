@@ -25,4 +25,14 @@ return [
         'flag' => 'steadfast.sms.index',
         'parent_flag' => 'steadfast.index',
     ],
+    [
+        'name' => 'SMS Logs',
+        'flag' => 'steadfast.logs.sms',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
+        'name' => 'Courier Logs',
+        'flag' => 'steadfast.logs.courier',
+        'parent_flag' => 'steadfast.index',
+    ],
 ];

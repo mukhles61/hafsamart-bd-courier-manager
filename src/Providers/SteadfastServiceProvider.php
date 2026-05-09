@@ -64,7 +64,7 @@ class SteadfastServiceProvider extends ServiceProvider
                     'parent_id' => null,
                     'name' => 'BD Courier Manager',
                     'icon' => 'fa fa-truck-fast',
-                    'url' => route('steadfast.index'),
+                    'url' => route('steadfast.dashboard'),
                     'permissions' => ['steadfast.index'],
                 ]);
 
@@ -74,18 +74,48 @@ class SteadfastServiceProvider extends ServiceProvider
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Dashboard',
                     'icon' => 'ti ti-dashboard',
+                    'url' => route('steadfast.dashboard'),
+                    'permissions' => ['steadfast.index'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-orders',
+                    'priority' => 2,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Orders Manage',
+                    'icon' => 'ti ti-shopping-cart',
                     'url' => route('steadfast.index'),
                     'permissions' => ['steadfast.index'],
                 ]);
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-sms',
-                    'priority' => 2,
+                    'priority' => 3,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'SMS Automation',
                     'icon' => 'ti ti-message-2',
                     'url' => route('steadfast.sms.index'),
                     'permissions' => ['steadfast.sms.index'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-sms-logs',
+                    'priority' => 4,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'SMS Logs',
+                    'icon' => 'ti ti-list-details',
+                    'url' => route('steadfast.logs.sms'),
+                    'permissions' => ['steadfast.logs.sms'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-courier-logs',
+                    'priority' => 5,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Courier Logs',
+                    'icon' => 'ti ti-history',
+                    'url' => route('steadfast.logs.courier'),
+                    'permissions' => ['steadfast.logs.courier'],
                 ]);
             });
             PanelSectionManager::default()->beforeRendering(function () {
