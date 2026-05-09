@@ -98,6 +98,64 @@ class SteadfastController extends BaseController
             'delivery_status' => $deliveryStatusFilter,
         ]);
 
+        $statusCounts = Order::query()
+            ->where('is_finished', 1)
+            ->select('status', DB::raw('count(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $orderManageCards = [
+            [
+                'label' => 'Pending',
+                'value' => (int) ($statusCounts['pending'] ?? 0),
+                'tone' => 'amber',
+                'icon' => 'fa fa-clock',
+            ],
+            [
+                'label' => 'Confirmed',
+                'value' => (int) ($statusCounts['confirmed'] ?? 0),
+                'tone' => 'blue',
+                'icon' => 'fa fa-shield',
+            ],
+            [
+                'label' => 'Processing',
+                'value' => (int) ($statusCounts['processing'] ?? 0),
+                'tone' => 'blue',
+                'icon' => 'fa fa-refresh',
+            ],
+            [
+                'label' => 'On Hold',
+                'value' => (int) (($statusCounts['on_hold'] ?? 0) + ($statusCounts['in_review'] ?? 0)),
+                'tone' => 'orange',
+                'icon' => 'fa fa-pause-circle',
+            ],
+            [
+                'label' => 'Shipped',
+                'value' => Steadfast::query()->where('steadfast_is_sent', true)->count(),
+                'tone' => 'green',
+                'icon' => 'fa fa-truck',
+            ],
+            [
+                'label' => 'Delivered',
+                'value' => Steadfast::query()->whereIn('stdf_delivery_status', ['delivered', 'partial_delivered'])->count(),
+                'tone' => 'green',
+                'icon' => 'fa fa-check',
+            ],
+            [
+                'label' => 'Returned',
+                'value' => Steadfast::query()->whereIn('stdf_delivery_status', ['returned', 'cancelled'])->count(),
+                'tone' => 'red',
+                'icon' => 'fa fa-rotate-left',
+            ],
+        ];
+
+        $courierQuickButtons = [
+            ['name' => 'SteadFast', 'class' => 'steadfast', 'icon' => 'S'],
+            ['name' => 'Pathao', 'class' => 'pathao', 'icon' => 'P'],
+            ['name' => 'RedX', 'class' => 'redx', 'icon' => 'R'],
+            ['name' => 'eCourier', 'class' => 'ecourier', 'icon' => 'e'],
+        ];
+
         // Pass the paginated data to the view
         return view('plugins/steadfast::dataTable.index', [
             'dataTable' => $table->html(),
@@ -107,6 +165,8 @@ class SteadfastController extends BaseController
             'deliveryStatusChoices' => $deliveryStatusChoices,
             'selectedStatus' => $statusFilter,
             'selectedDeliveryStatus' => $deliveryStatusFilter,
+            'orderManageCards' => $orderManageCards,
+            'courierQuickButtons' => $courierQuickButtons,
         ]);
     }
 

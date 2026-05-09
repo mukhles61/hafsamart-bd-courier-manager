@@ -48,6 +48,107 @@
             .dropdown-menu .dropdown-item:hover{
                 background-color: #d4edda;
             }
+            .bdcm-order-toolbar {
+                display: grid;
+                gap: 12px;
+                padding: 14px 16px 6px;
+                background: #fff;
+                border-bottom: 1px solid #edf2f7;
+            }
+            .bdcm-courier-buttons {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(130px, 1fr));
+                gap: 12px;
+            }
+            .bdcm-courier-btn {
+                min-height: 42px;
+                border: 1px solid #dbe3ef;
+                border-radius: 8px;
+                background: #fff;
+                color: #0f172a;
+                font-weight: 700;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 9px;
+                box-shadow: 0 6px 18px rgba(15, 23, 42, .03);
+            }
+            .bdcm-courier-btn:hover {
+                border-color: #2563eb;
+                color: #1d4ed8;
+            }
+            .bdcm-courier-logo {
+                width: 24px;
+                height: 24px;
+                border-radius: 999px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                color: #fff;
+                font-size: 12px;
+                font-weight: 800;
+            }
+            .bdcm-courier-logo.steadfast { background: #ef4444; }
+            .bdcm-courier-logo.pathao { background: #111827; }
+            .bdcm-courier-logo.redx { background: #dc2626; border-radius: 6px; }
+            .bdcm-courier-logo.ecourier { background: #f59e0b; }
+            .bdcm-order-kpis {
+                display: grid;
+                grid-template-columns: repeat(7, minmax(120px, 1fr));
+                gap: 10px;
+            }
+            .bdcm-order-kpi {
+                min-height: 74px;
+                border: 1px solid #dbe3ef;
+                border-radius: 8px;
+                background: #fff;
+                padding: 12px;
+                display: grid;
+                grid-template-columns: auto 1fr;
+                column-gap: 10px;
+                align-items: start;
+                box-shadow: 0 6px 18px rgba(15, 23, 42, .03);
+            }
+            .bdcm-order-kpi-icon {
+                width: 34px;
+                height: 34px;
+                border-radius: 8px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 16px;
+            }
+            .bdcm-order-kpi-label {
+                color: #64748b;
+                font-size: 12px;
+                line-height: 1.1;
+            }
+            .bdcm-order-kpi-value {
+                margin-top: 4px;
+                color: #0f172a;
+                font-size: 22px;
+                line-height: 1;
+                font-weight: 800;
+            }
+            .bdcm-order-kpi-trend {
+                grid-column: 2;
+                margin-top: 6px;
+                font-size: 11px;
+                color: #64748b;
+            }
+            .bdcm-order-kpi-trend strong { color: #16a34a; }
+            .bdcm-kpi-amber .bdcm-order-kpi-icon { color: #d97706; background: #fef3c7; }
+            .bdcm-kpi-blue .bdcm-order-kpi-icon { color: #2563eb; background: #dbeafe; }
+            .bdcm-kpi-orange .bdcm-order-kpi-icon { color: #ea580c; background: #ffedd5; }
+            .bdcm-kpi-green .bdcm-order-kpi-icon { color: #16a34a; background: #dcfce7; }
+            .bdcm-kpi-red .bdcm-order-kpi-icon { color: #dc2626; background: #fee2e2; }
+            @media(max-width: 1200px) {
+                .bdcm-order-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            }
+            @media(max-width: 700px) {
+                .bdcm-courier-buttons,
+                .bdcm-order-kpis { grid-template-columns: 1fr; }
+            }
         </style>
         <div class="card-header">
             <div class="w-100 justify-content-between d-flex flex-wrap align-items-center gap-1">
@@ -126,6 +227,30 @@
                         <i class="fa fa-refresh"></i> <span> Reload</span>
                     </button>
                 </div>
+            </div>
+        </div>
+
+        <div class="bdcm-order-toolbar">
+            <div class="bdcm-courier-buttons">
+                @foreach ($courierQuickButtons as $courier)
+                    <button class="bdcm-courier-btn" type="button" data-courier="{{ strtolower($courier['name']) }}">
+                        <span class="bdcm-courier-logo {{ $courier['class'] }}">{{ $courier['icon'] }}</span>
+                        <span>{{ $courier['name'] }}</span>
+                    </button>
+                @endforeach
+            </div>
+
+            <div class="bdcm-order-kpis">
+                @foreach ($orderManageCards as $card)
+                    <div class="bdcm-order-kpi bdcm-kpi-{{ $card['tone'] }}">
+                        <span class="bdcm-order-kpi-icon"><i class="{{ $card['icon'] }}"></i></span>
+                        <div>
+                            <div class="bdcm-order-kpi-label">{{ $card['label'] }}</div>
+                            <div class="bdcm-order-kpi-value">{{ number_format($card['value']) }}</div>
+                        </div>
+                        <div class="bdcm-order-kpi-trend"><strong>Live</strong> total</div>
+                    </div>
+                @endforeach
             </div>
         </div>
 
