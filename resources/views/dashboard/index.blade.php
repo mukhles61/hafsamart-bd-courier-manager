@@ -17,6 +17,8 @@
         ['label' => 'Cancelled', 'value' => (int) (($statusCounts['canceled'] ?? 0) + ($statusCounts['cancelled'] ?? 0)), 'tone' => 'red'],
     ];
 
+    $totalSms = max(1, array_sum([$cards['sms_sent'], $cards['sms_failed'], (int) ($smsCounts['pending'] ?? 0)]));
+
     $smsItems = [
         ['label' => 'Queued/Sent', 'value' => $cards['sms_sent'], 'tone' => 'blue'],
         ['label' => 'Failed', 'value' => $cards['sms_failed'], 'tone' => 'red'],
@@ -165,7 +167,7 @@
                 <div class="bdcm-card-body">
                     <div class="bdcm-status-list">
                         @foreach ($smsItems as $item)
-                            @php($totalSms = max(1, array_sum([$cards['sms_sent'], $cards['sms_failed'], (int) ($smsCounts['pending'] ?? 0)])); $percent = min(100, round(($item['value'] / $totalSms) * 100)))
+                            @php($percent = min(100, round(($item['value'] / $totalSms) * 100)))
                             <div class="bdcm-status-row">
                                 <span>{{ $item['label'] }}</span><strong>{{ number_format($item['value']) }}</strong>
                                 <div class="bdcm-progress {{ $item['tone'] }}"><span style="width: {{ $percent }}%"></span></div>
