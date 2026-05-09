@@ -71,6 +71,14 @@ class Steadfast extends BaseModel
             $query->where('ec_orders.status', $filters['status']);
         }
 
+        if (! empty($filters['date_from'])) {
+            $query->whereDate('ec_orders.created_at', '>=', $filters['date_from']);
+        }
+
+        if (! empty($filters['date_to'])) {
+            $query->whereDate('ec_orders.created_at', '<=', $filters['date_to']);
+        }
+
         if (! empty($filters['delivery_status'])) {
             if ($filters['delivery_status'] === 'unknown') {
                 $query->where(function ($query) {

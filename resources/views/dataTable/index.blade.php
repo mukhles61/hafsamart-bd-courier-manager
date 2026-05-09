@@ -149,6 +149,54 @@
                 .bdcm-courier-buttons,
                 .bdcm-order-kpis { grid-template-columns: 1fr; }
             }
+            .bdcm-filter-row {
+                display: grid;
+                grid-template-columns: minmax(220px, 1.3fr) repeat(6, minmax(120px, .8fr)) auto auto;
+                gap: 10px;
+                align-items: end;
+                padding: 8px 16px 16px;
+                background: #fff;
+                border-bottom: 1px solid #edf2f7;
+            }
+            .bdcm-filter-field {
+                display: grid;
+                gap: 5px;
+            }
+            .bdcm-filter-field label {
+                margin: 0;
+                color: #64748b;
+                font-size: 12px;
+                font-weight: 700;
+            }
+            .bdcm-filter-control {
+                min-height: 40px;
+                border: 1px solid #dbe3ef;
+                border-radius: 8px;
+                background: #fff;
+                color: #0f172a;
+                padding: 8px 11px;
+                width: 100%;
+            }
+            .bdcm-filter-date {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+            .bdcm-filter-action {
+                min-height: 40px;
+                border-radius: 8px;
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                white-space: nowrap;
+            }
+            @media(max-width: 1500px) {
+                .bdcm-filter-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            }
+            @media(max-width: 800px) {
+                .bdcm-filter-row { grid-template-columns: 1fr; }
+                .bdcm-filter-date { grid-template-columns: 1fr; }
+            }
         </style>
         <div class="card-header">
             <div class="w-100 justify-content-between d-flex flex-wrap align-items-center gap-1">
@@ -229,6 +277,84 @@
                 </div>
             </div>
         </div>
+
+        <form class="bdcm-filter-row" method="GET" action="{{ route('steadfast.index') }}">
+            <input type="hidden" name="perPage" value="{{ request('perPage', 10) }}">
+
+            <div class="bdcm-filter-field">
+                <label>Date Range</label>
+                <div class="bdcm-filter-date">
+                    <input class="bdcm-filter-control" type="date" name="date_from" value="{{ $selectedDateFrom }}">
+                    <input class="bdcm-filter-control" type="date" name="date_to" value="{{ $selectedDateTo }}">
+                </div>
+            </div>
+
+            <div class="bdcm-filter-field">
+                <label>Order Status</label>
+                <select class="bdcm-filter-control" name="status_filter">
+                    <option value="">All</option>
+                    @foreach ($statusChoices as $value => $label)
+                        <option value="{{ $value }}" @selected($selectedStatus === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="bdcm-filter-field">
+                <label>Courier</label>
+                <select class="bdcm-filter-control" name="courier_filter">
+                    <option value="">All</option>
+                    <option value="steadfast" @selected(request('courier_filter') === 'steadfast')>SteadFast</option>
+                    <option value="pathao" disabled>Pathao</option>
+                    <option value="redx" disabled>RedX</option>
+                    <option value="ecourier" disabled>eCourier</option>
+                </select>
+            </div>
+
+            <div class="bdcm-filter-field">
+                <label>Courier Status</label>
+                <select class="bdcm-filter-control" name="delivery_status_filter">
+                    <option value="">All</option>
+                    @foreach ($deliveryStatusChoices as $value => $label)
+                        <option value="{{ $value }}" @selected($selectedDeliveryStatus === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="bdcm-filter-field">
+                <label>Fraud Risk</label>
+                <select class="bdcm-filter-control" name="fraud_risk">
+                    <option value="">All</option>
+                    <option value="low" disabled>Low Risk</option>
+                    <option value="medium" disabled>Medium Risk</option>
+                    <option value="high" disabled>High Risk</option>
+                </select>
+            </div>
+
+            <div class="bdcm-filter-field">
+                <label>SMS Status</label>
+                <select class="bdcm-filter-control" name="sms_status">
+                    <option value="">All</option>
+                    <option value="sent" disabled>Sent</option>
+                    <option value="queued" disabled>Queued</option>
+                    <option value="failed" disabled>Failed</option>
+                    <option value="not_sent" disabled>Not Sent</option>
+                </select>
+            </div>
+
+            <div class="bdcm-filter-field">
+                <label>District</label>
+                <select class="bdcm-filter-control" name="district">
+                    <option value="">All</option>
+                </select>
+            </div>
+
+            <button class="btn btn-primary bdcm-filter-action" type="submit">
+                <i class="fa fa-filter"></i> Filter
+            </button>
+            <a class="btn btn-light bdcm-filter-action" href="{{ route('steadfast.index') }}">
+                <i class="fa fa-refresh"></i> Reset
+            </a>
+        </form>
 
         <div class="bdcm-order-toolbar">
             <div class="bdcm-courier-buttons">
@@ -540,6 +666,12 @@
                             @endif
                             @if (request()->filled('delivery_status_filter'))
                                 <input type="hidden" name="delivery_status_filter" value="{{ request('delivery_status_filter') }}">
+                            @endif
+                            @if (request()->filled('date_from'))
+                                <input type="hidden" name="date_from" value="{{ request('date_from') }}">
+                            @endif
+                            @if (request()->filled('date_to'))
+                                <input type="hidden" name="date_to" value="{{ request('date_to') }}">
                             @endif
                             @if (request()->filled('search'))
                                 <input type="hidden" name="search" value="{{ request('search') }}">

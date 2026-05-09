@@ -74,6 +74,8 @@ class SteadfastController extends BaseController
         $search = $request->get('search');
         $statusFilter = $request->get('status_filter');
         $deliveryStatusFilter = $request->get('delivery_status_filter');
+        $dateFrom = $request->get('date_from');
+        $dateTo = $request->get('date_to');
         $steadfastConfig = SteadfastsConfig::first();
 
         // If user selects 'All', set perPage to total number of orders
@@ -96,6 +98,8 @@ class SteadfastController extends BaseController
         $data = Steadfast::orderList($perPage, $search, [
             'status' => $statusFilter,
             'delivery_status' => $deliveryStatusFilter,
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
         ]);
 
         $statusCounts = Order::query()
@@ -165,6 +169,8 @@ class SteadfastController extends BaseController
             'deliveryStatusChoices' => $deliveryStatusChoices,
             'selectedStatus' => $statusFilter,
             'selectedDeliveryStatus' => $deliveryStatusFilter,
+            'selectedDateFrom' => $dateFrom,
+            'selectedDateTo' => $dateTo,
             'orderManageCards' => $orderManageCards,
             'courierQuickButtons' => $courierQuickButtons,
         ]);
