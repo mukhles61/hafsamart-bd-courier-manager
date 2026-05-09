@@ -1,0 +1,202 @@
+<?php
+
+namespace Khairulkabir\Steadfast\Henddler;
+
+use Khairulkabir\Steadfast\Models\SteadfastsConfig;
+use Khairulkabir\Steadfast\Models\Steadfast;
+use Botble\Ecommerce\Models\Order;
+use Khairulkabir\Steadfast\Services\CourierManager;
+use Khairulkabir\Steadfast\Support\PhoneNumber;
+
+class SteadfastHenddler
+{
+    protected $courierManager;
+    public function __construct(CourierManager $courierManager)
+    {
+        $this->courierManager = $courierManager;
+    }
+
+    public function placeOrder($ids, $amounts)
+    {
+        $response = null;
+        $allSuccessful = true;
+        $errorMessages = [];
+
+        try {
+            if (is_array($ids)) {
+                foreach ($ids as $key => $id) {
+                    if (!is_array($amounts) || !array_key_exists($key, $amounts)) {
+                        $allSuccessful = false;
+                        $errorMessages[] = "Missing amount for order ID: {$id}.";
+                        continue;
+                    }
+
+                    $order = Order::find($id);
+
+                    if ($order) {
+                        $data = $this->filterData($order, $amounts[$key]);
+                        $response = $this->courierManager->placeOrder($data);
+                        $isSuccessful = $this->handleSingleResponse($order, $response, $errorMessages);
+                        $allSuccessful = $allSuccessful && $isSuccessful;
+                    } else {
+                        $allSuccessful = false;
+                        $errorMessages[] = "Order with ID: {$id} not found.";
+                    }
+                }
+            } else {
+                $order = Order::find($ids);
+
+                if ($order) {
+                    $data = $this->filterData($order, $amounts);
+                    $response = $this->courierManager->placeOrder($data);
+                    $allSuccessful = $this->handleSingleResponse($order, $response, $errorMessages);
+                } else {
+                    throw new \Exception("Order with ID: $ids not found.");
+                }
+            }
+
+            if ($allSuccessful) {
+                return ['status' => true, 'message' => 'All orders were successfully sent to Steadfast'];
+            }
+
+            return ['status' => false, 'message' => 'please see the error. Some orders failed to send : ' . implode(', ', $errorMessages)];
+        } catch (\Exception $e) {
+            return ['status' => false, 'message' => 'An error occurred: ' . $e->getMessage()];
+        }
+    }
+
+    /**
+     * Filters the data for the order to the desired format, including the custom amount.
+     *
+     * @param Order $order
+     * @param float $amount
+     * @return array
+     */
+    public function filterData($order, $amount): array
+    {
+        $orderCode = str_replace('#', '', $order->code);
+        $codAmount = is_numeric($amount) ? (float)$amount : floatval(preg_replace('/[^0-9.]/', '', $amount));
+         // Check the configured note behavior and decide on the note value.
+         $note = ($this->courierManager->notesEnabled() && !empty($order->description))
+         ? $order->description
+         : 'No special instructions';
+        return [
+            'invoice' => $orderCode,
+            'recipient_name' => $order->shippingAddress->name,
+            'recipient_phone' => PhoneNumber::normalize($order->shippingAddress->phone),
+            'recipient_address' => $order->shippingAddress->address . ', ' .
+                                   $order->shippingAddress->city_name . ', ' .
+                                   $order->shippingAddress->state_name . ', ' .
+                                   $order->shippingAddress->country_name . ', ' .
+                                   $order->shippingAddress->zip_code,
+            'cod_amount' => $codAmount, // Use the provided amount instead of $order->amount
+            'note' =>  $note,
+        ];
+    }
+
+    /**
+     * Handles the response for a single order.
+     *
+     * @param array $response
+     * @param array &$errorMessages
+     * @return bool
+     */
+    public function handleSingleResponse($order, $response, &$errorMessages): bool
+    {
+        try {
+            if (!is_array($response)) {
+                $message = 'Steadfast returned an invalid response.';
+                $this->storeOrderError($order, $message, $response);
+                $errorMessages[] = $message;
+
+                return false;
+            }
+
+            $status = (int) ($response['status'] ?? 0);
+            $consignment = $response['consignment'] ?? null;
+
+            if ($status === 200 && is_array($consignment)) {
+                $invoice = $consignment['invoice'] ?? null;
+                $trackingCode = $consignment['tracking_code'] ?? null;
+                $consignmentId = $consignment['consignment_id'] ?? null;
+                $codAmount = $consignment['cod_amount'] ?? null;
+
+                if (!$invoice || !$trackingCode || !$consignmentId) {
+                    $message = 'Steadfast create-order response is missing consignment details.';
+                    $this->storeOrderError($order, $message, $response);
+                    $errorMessages[] = $message;
+
+                    return false;
+                }
+
+                $deliveryStatusResponse = $this->courierManager->checkDeliveryStatusByInvoiceId($invoice);
+                $deliveryStatus = is_array($deliveryStatusResponse)
+                    ? ($deliveryStatusResponse['delivery_status'] ?? null)
+                    : null;
+
+                if (!$deliveryStatus) {
+                    $deliveryStatus = 'unknown';
+                }
+
+                Steadfast::updateOrCreate(
+                    ['order_id' => $order->id],
+                    [
+                        'stdf_delivery_status' => $deliveryStatus,
+                        'tracking_code' => $trackingCode,
+                        'steadfast_consignment_id' => $consignmentId,
+                        'steadfast_is_sent' => 1,
+                        'steadfast_amount' => $codAmount,
+                        'error' => '',
+                    ]
+                );
+
+                $shipment = $order->shipment;
+
+                if ($shipment) {
+                    $shipment->tracking_id = $trackingCode;
+                    $shipment->shipping_company_name = 'Stead Fast';
+                    $shipment->tracking_link = 'https://steadfast.com.bd/tracking';
+                    $shipment->save();
+                }
+
+                return true;
+            }
+
+            $message = $response['message'] ?? 'Steadfast rejected the order.';
+            $this->storeOrderError($order, $message, $response);
+            $errorMessages[] = $message;
+
+            return false;
+        } catch (\Exception $e) {
+            $this->storeOrderError($order, $e->getMessage(), $response);
+            $errorMessages[] = $e->getMessage();
+
+            return false;
+        }
+    }
+
+    protected function storeOrderError(Order $order, string $message, $payload = null): void
+    {
+        $errorPayload = [
+            'message' => $message,
+            'response' => $payload,
+        ];
+
+        Steadfast::updateOrCreate(
+            ['order_id' => $order->id],
+            [
+                'stdf_delivery_status' => 'error',
+                'steadfast_is_sent' => 0,
+                'error' => json_encode($errorPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ]
+        );
+    }
+
+    /**
+     * Handles the response for bulk orders.
+     *
+     * @param array $response
+     * @param array &$errorMessages
+     * @return bool
+     */
+}
