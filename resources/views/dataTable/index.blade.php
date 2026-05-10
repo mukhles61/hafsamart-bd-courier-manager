@@ -153,35 +153,23 @@
             .bdcm-courier-badge {
                 display: inline-flex;
                 align-items: center;
-                gap: 6px;
-                min-width: 34px;
-                min-height: 30px;
-                padding: 5px 8px;
+                min-width: 72px;
+                min-height: 28px;
+                padding: 4px 8px;
                 border-radius: 8px;
                 font-weight: 700;
                 font-size: 12px;
                 justify-content: center;
                 white-space: nowrap;
             }
-            .bdcm-courier-badge .bdcm-courier-logo {
-                width: 22px;
-                height: 22px;
-                border-radius: 50%;
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                color: #fff;
-                font-size: 11px;
-                line-height: 1;
+            .bdcm-courier-name {
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
             .bdcm-courier-steadfast { color: #dc2626; background: #fee2e2; }
-            .bdcm-courier-steadfast .bdcm-courier-logo { background: #ef4444; }
             .bdcm-courier-pathao { color: #111827; background: #e5e7eb; }
-            .bdcm-courier-pathao .bdcm-courier-logo { background: #111827; }
             .bdcm-courier-redx { color: #dc2626; background: #fee2e2; }
-            .bdcm-courier-redx .bdcm-courier-logo { background: #dc2626; }
             .bdcm-courier-ecourier { color: #d97706; background: #fef3c7; }
-            .bdcm-courier-ecourier .bdcm-courier-logo { background: #f59e0b; }
             .bdcm-courier-empty {
                 display: inline-block;
                 width: 52px;
@@ -193,7 +181,7 @@
             .bdcm-courier-option {
                 border: 1px solid #dbe3ef;
                 border-radius: 8px;
-                padding: 12px;
+                padding: 9px 10px;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
@@ -445,16 +433,18 @@
                 white-space: nowrap;
             }
             .table-has-actions.table-has-filter {
-                overflow-x: hidden;
+                overflow-x: auto;
+                overflow-y: visible;
+                -webkit-overflow-scrolling: touch;
             }
             .table-has-actions .table {
-                table-layout: fixed;
-                width: 100%;
-                min-width: 0;
+                table-layout: auto;
+                width: max-content;
+                min-width: 100%;
             }
             .table-has-actions .table th,
             .table-has-actions .table td {
-                padding: 9px 6px;
+                padding: 10px 6px;
                 font-size: 12px;
                 vertical-align: middle;
             }
@@ -463,55 +453,98 @@
                 font-size: 11px;
             }
             .table-has-actions .table td {
-                overflow: hidden;
-                text-overflow: ellipsis;
+                white-space: nowrap;
             }
             .table-has-actions .table th:nth-child(1),
-            .table-has-actions .table td:nth-child(1) { width: 34px; }
+            .table-has-actions .table td:nth-child(1) { min-width: 34px; width: 34px; }
             .table-has-actions .table th:nth-child(2),
-            .table-has-actions .table td:nth-child(2) { width: 64px; }
+            .table-has-actions .table td:nth-child(2) { min-width: 68px; }
             .table-has-actions .table th:nth-child(3),
-            .table-has-actions .table td:nth-child(3) { width: 122px; }
+            .table-has-actions .table td:nth-child(3) { min-width: 132px; max-width: 132px; overflow: hidden; text-overflow: ellipsis; }
             .table-has-actions .table th:nth-child(4),
-            .table-has-actions .table td:nth-child(4) { width: 116px; }
+            .table-has-actions .table td:nth-child(4) { min-width: 118px; }
             .table-has-actions .table th:nth-child(5),
-            .table-has-actions .table td:nth-child(5) { width: 92px; }
+            .table-has-actions .table td:nth-child(5) { min-width: 88px; }
             .table-has-actions .table th:nth-child(6),
-            .table-has-actions .table td:nth-child(6) { width: 86px; }
+            .table-has-actions .table td:nth-child(6) { min-width: 78px; }
             .table-has-actions .table th:nth-child(7),
-            .table-has-actions .table td:nth-child(7) { width: 82px; text-align: center; }
+            .table-has-actions .table td:nth-child(7) { min-width: 54px; text-align: center; }
             .table-has-actions .table th:nth-child(8),
-            .table-has-actions .table td:nth-child(8) { width: 82px; text-align: center; }
+            .table-has-actions .table td:nth-child(8) { min-width: 78px; text-align: center; }
             .table-has-actions .table th:nth-child(9),
-            .table-has-actions .table td:nth-child(9) { width: 94px; text-align: center; }
+            .table-has-actions .table td:nth-child(9) { min-width: 62px; text-align: center; }
             .table-has-actions .table th:nth-child(10),
-            .table-has-actions .table td:nth-child(10) { width: 92px; text-align: center; }
+            .table-has-actions .table td:nth-child(10) { min-width: 54px; text-align: center; }
             .table-has-actions .table th:nth-child(11),
-            .table-has-actions .table td:nth-child(11) { width: 106px; text-align: center; }
+            .table-has-actions .table td:nth-child(11) { min-width: 118px; text-align: center; }
             .table-has-actions .table th:nth-child(12),
-            .table-has-actions .table td:nth-child(12) { width: 118px; text-align: center; }
+            .table-has-actions .table td:nth-child(12) { min-width: 126px; text-align: center; }
             .table-has-actions .table th:nth-child(13),
-            .table-has-actions .table td:nth-child(13) { width: 82px; text-align: right; }
-            .table-has-actions .table td:nth-child(12) { width: 82px; text-align: right; }
+            .table-has-actions .table td:nth-child(13) { min-width: 86px; text-align: right; }
             .table-has-actions .btn {
-                padding: 7px 10px;
+                padding: 7px 9px;
                 font-size: 12px;
                 max-width: 100%;
+            }
+            .bdcm-icon-btn {
+                width: 38px;
+                min-width: 38px;
+                height: 36px;
+                padding: 0 !important;
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+                line-height: 1;
+                vertical-align: middle;
+            }
+            .bdcm-icon-btn i {
+                margin: 0 !important;
+                padding: 0 !important;
+                line-height: 1;
             }
             .table-has-actions .dropdown-toggle {
                 overflow: hidden;
                 text-overflow: ellipsis;
             }
-            @media(max-width: 1200px) {
-                .table-has-actions .table th:nth-child(5),
-                .table-has-actions .table td:nth-child(5) {
+            .table-has-actions .dropdown-menu {
+                z-index: 1070;
+            }
+            .bdcm-print-dropdown .dropdown-menu {
+                min-width: 118px !important;
+                padding: 6px;
+                border: 1px solid #dbe3ef;
+                border-radius: 8px;
+                box-shadow: 0 12px 28px rgba(15, 23, 42, .16);
+            }
+            .bdcm-print-dropdown .dropdown-item {
+                min-width: 0 !important;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px 10px;
+                border-radius: 6px;
+                color: #0f172a;
+                font-size: 12px;
+                line-height: 1.2;
+            }
+            .bdcm-print-dropdown .dropdown-item i {
+                color: #16a34a;
+                width: 14px;
+                text-align: center;
+            }
+            .bdcm-print-dropdown .dropdown-item:hover {
+                background: #ecfdf3;
+                color: #15803d;
+            }
+            .bdcm-th-text-optional {
+                display: inline;
+            }
+            @media(min-width: 1100px) and (max-width: 1450px) {
+                .bdcm-th-text-optional {
                     display: none;
                 }
-            }
-            @media(max-width: 900px) {
-                .table-has-actions .table th:nth-child(10),
-                .table-has-actions .table td:nth-child(10) {
-                    display: none;
+                .table-has-actions .table th {
+                    text-align: center;
                 }
             }
             @media(max-width: 900px) {
@@ -538,18 +571,18 @@
                     <thead>
                         <tr>
                             <th><input class="form-check-input m-0 align-middle table-check-all" style="display:block" name="all_checkboxes" type="checkbox"></th>
-                            <th>Order</th>
-                            <th>Customer</th>
-                            <th>Phone</th>
-                            <th>Date</th>
-                            <th>Status</th>
-                            <th>Fraud Check</th>
-                            <th>Courier</th>
-                            <th>Send Courier</th>
-                            <th>Print</th>
-                            <th>Consignment ID</th>
-                            <th>Delivery Status</th>
-                            <th>Total</th>
+                            <th><i class="fa fa-receipt text-muted me-1"></i><span class="bdcm-th-text-optional">Order</span></th>
+                            <th><i class="fa fa-user text-muted me-1"></i><span class="bdcm-th-text-optional">Customer</span></th>
+                            <th><i class="fa fa-phone text-muted me-1"></i><span class="bdcm-th-text-optional">Phone</span></th>
+                            <th><i class="fa fa-calendar text-muted me-1"></i><span class="bdcm-th-text-optional">Date</span></th>
+                            <th><i class="fa fa-tag text-muted me-1"></i><span class="bdcm-th-text-optional">Status</span></th>
+                            <th><i class="fa fa-shield-alt text-muted me-1"></i><span class="bdcm-th-text-optional">Fraud</span></th>
+                            <th><i class="fa fa-truck text-muted me-1"></i><span class="bdcm-th-text-optional">Courier</span></th>
+                            <th><i class="fa fa-paper-plane text-muted me-1"></i><span class="bdcm-th-text-optional">Send</span></th>
+                            <th><i class="fa fa-print text-muted me-1"></i><span class="bdcm-th-text-optional">Print</span></th>
+                            <th><i class="fa fa-barcode text-muted me-1"></i><span class="bdcm-th-text-optional">Consignment</span></th>
+                            <th><i class="fa fa-route text-muted me-1"></i><span class="bdcm-th-text-optional">Delivery</span></th>
+                            <th><i class="fa fa-money-bill text-muted me-1"></i><span class="bdcm-th-text-optional">Total</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -562,7 +595,7 @@
                                 </td>
                                 <td> <a class="d-flex" href="{{route('orders.edit', $item->id)}}" > {{ $item->code }}<i style="padding-left: 10px;" class="pl-2 fa fa-external-link-alt"></i></a> </td>
                                 <td>
-                                    <div style="white-space: nowrap;">
+                                    <div title="{{ optional($item->shippingAddress)->name ?: optional($item->billingAddress)->name ?: optional($item->user)->name ?: 'Guest' }}" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                         {{ optional($item->shippingAddress)->name ?: optional($item->billingAddress)->name ?: optional($item->user)->name ?: 'Guest' }}
                                     </div>
                                 </td>
@@ -650,7 +683,7 @@
                                     @endphp
                                     @if ($courierMeta)
                                         <span class="bdcm-courier-badge bdcm-courier-{{ $courierDriver }}" title="{{ $courierMeta['label'] }}">
-                                            <span class="bdcm-courier-logo">{{ $courierMeta['short'] }}</span>
+                                            <span class="bdcm-courier-name">{{ $courierMeta['label'] }}</span>
                                         </span>
                                     @else
                                         <span class="bdcm-courier-empty"></span>
@@ -659,9 +692,9 @@
 
                                 <td class="text-center" >
                                     @if (!$item->steadfast_is_sent)
-                                    <button onclick="openCourierSendModal({{ $item->id }}, this)" class="btn btn-primary"> Send</button>
+                                    <button onclick="openCourierSendModal({{ $item->id }}, this)" class="btn btn-primary bdcm-icon-btn" title="Send courier" aria-label="Send courier"><i class="fa fa-paper-plane"></i></button>
                                     @else
-                                        <div class="btn btn-success-to-steadfast" type="button" disabled>Success</div>
+                                        <div class="btn btn-success-to-steadfast bdcm-icon-btn" type="button" disabled title="Sent successfully" aria-label="Sent successfully"><i class="fa fa-check"></i></div>
                                     @endif
                                 </td>
                                 <td class="text-center">
@@ -707,15 +740,15 @@
 </style>
 
 @if($item->steadfast_is_sent)
-<div class="dropdown d-inline-block">
-    <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown">
-        <i class="fa fa-print"></i> Print
+<div class="dropdown d-inline-block bdcm-print-dropdown">
+    <button class="btn dropdown-toggle bdcm-icon-btn" type="button" data-bs-toggle="dropdown" data-bs-display="static" title="Print" aria-label="Print">
+        <i class="fa fa-print"></i>
     </button>
     <div class="dropdown-menu">
         @if($item->steadfast_is_sent)
             <!-- Print Invoice Option -->
             <a class="dropdown-item" target="_blank" href="{{ route('steadfast.print-invoice', $item->id) }}">
-                <i class="fa fa-print padding-right-5"></i> Invoice
+                <i class="fa fa-file-invoice"></i> Invoice
             </a>
         @else
 			<div style="padding: 5px;">
@@ -730,7 +763,7 @@
         @if($item->steadfast_is_sent)
             <!-- Print Label Option -->
             <a class="dropdown-item" target="_blank" href="{{ route('steadfast.print-invoice', ['id' => $item->id, 'type' => 'label']) }}">
-                <i class="fa fa-print padding-right-5"></i> Label
+                <i class="fa fa-tag"></i> Label
             </a>
         @else
       <div style="padding: 5px;">
@@ -855,7 +888,7 @@
 </div>
 
 <div class="modal fade" id="bdcmSendCourierModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Select Courier</h5>
@@ -866,25 +899,25 @@
                 <div class="d-grid gap-2">
                     <button type="button" class="bdcm-courier-option" data-courier="steadfast">
                         <span class="bdcm-courier-badge bdcm-courier-steadfast">
-                            <span class="bdcm-courier-logo">S</span> SteadFast
+                            <span class="bdcm-courier-name">SteadFast</span>
                         </span>
                         <i class="fa fa-check text-success"></i>
                     </button>
                     <button type="button" class="bdcm-courier-option is-disabled" data-courier="pathao" disabled>
                         <span class="bdcm-courier-badge bdcm-courier-pathao">
-                            <span class="bdcm-courier-logo">P</span> Pathao
+                            <span class="bdcm-courier-name">Pathao</span>
                         </span>
                         <span class="text-muted">Coming soon</span>
                     </button>
                     <button type="button" class="bdcm-courier-option is-disabled" data-courier="redx" disabled>
                         <span class="bdcm-courier-badge bdcm-courier-redx">
-                            <span class="bdcm-courier-logo">R</span> RedX
+                            <span class="bdcm-courier-name">RedX</span>
                         </span>
                         <span class="text-muted">Coming soon</span>
                     </button>
                     <button type="button" class="bdcm-courier-option is-disabled" data-courier="ecourier" disabled>
                         <span class="bdcm-courier-badge bdcm-courier-ecourier">
-                            <span class="bdcm-courier-logo">e</span> eCourier
+                            <span class="bdcm-courier-name">eCourier</span>
                         </span>
                         <span class="text-muted">Coming soon</span>
                     </button>
