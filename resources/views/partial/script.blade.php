@@ -130,13 +130,30 @@ function handleSteadfastOrderResponse(response, onSuccess, onFailure) {
 
 var bdcmPendingCourierSend = {
     id: null,
-    button: null
+    button: null,
+    mode: 'single'
 };
 
 function openCourierSendModal(id, buttonElement) {
     bdcmPendingCourierSend.id = id;
     bdcmPendingCourierSend.button = buttonElement;
+    bdcmPendingCourierSend.mode = 'single';
     $('#bdcmSendCourierOrderId').val(id);
+    $('#bdcmSendCourierModal').modal('show');
+}
+
+function openBulkCourierSendModal() {
+    var selectedCount = $('input[name="id[]"]:checked').length;
+
+    if (selectedCount === 0) {
+        Botble.showError('Please select at least one order to send to courier.');
+        return;
+    }
+
+    bdcmPendingCourierSend.id = null;
+    bdcmPendingCourierSend.button = $('#bdcmBulkSendCourier');
+    bdcmPendingCourierSend.mode = 'bulk';
+    $('#bdcmSendCourierOrderId').val('');
     $('#bdcmSendCourierModal').modal('show');
 }
 
@@ -212,6 +229,11 @@ $(document).ready(function () {
 
         $('#bdcmSendCourierModal').modal('hide');
 
+        if (bdcmPendingCourierSend.mode === 'bulk') {
+            sendBulkCourier(courier);
+            return;
+        }
+
         if (!bdcmPendingCourierSend.id || !bdcmPendingCourierSend.button) {
             Botble.showError('Please select an order first.');
             return;
@@ -243,7 +265,7 @@ $(document).ready(function () {
     });
 
     $('#bdcmBulkSendCourier').on('click', function () {
-        $('#bulkSendToSteadfast').trigger('click');
+        openBulkCourierSendModal();
     });
 
     $('#bdcmBulkFraudCheck').on('click', function () {
@@ -261,9 +283,11 @@ $(document).ready(function () {
     updateSelectedActionsBar();
 
     // Handle "Send to Steadfast" bulk action
-    $('#bulkSendToSteadfast').on('click', function () {
+    function sendBulkCourier(courier) {
         var ids = [];
         var amounts = [];
+        var button = $(bdcmPendingCourierSend.button);
+        courier = courier || 'steadfast';
 
         // Loop through only selected checkboxes
         $('input[name="id[]"]:checked').each(function () {
@@ -278,9 +302,11 @@ $(document).ready(function () {
 
         // If no checkboxes are selected, show an alert and exit
         if (ids.length === 0) {
-            alert('Please select at least one order to send to Steadfast.');
+            Botble.showError('Please select at least one order to send to courier.');
             return;
         }
+
+        button.attr('disabled', true).data('original-html', button.html()).html('<i class="fa fa-spinner fa-spin"></i> Sending');
 
         // Send the selected IDs and amounts via AJAX POST request
         $.ajax({
@@ -289,6 +315,7 @@ $(document).ready(function () {
             data: {
                 ids: ids,
                 amounts: amounts,
+                courier: courier,
                 _token: '{{ csrf_token() }}' // CSRF token for security
             },
             success: function(response) {
@@ -304,8 +331,15 @@ $(document).ready(function () {
                     ? xhr.responseJSON.message
                     : 'Something went wrong while sending the selected orders.';
                 Botble.showError(errorMessage);
+            },
+            complete: function () {
+                button.attr('disabled', false).html(button.data('original-html') || '<i class="fa fa-shipping-fast"></i> Send Courier');
             }
         });
+    }
+
+    $('#bulkSendToSteadfast').on('click', function () {
+        openBulkCourierSendModal();
     });
 
     $('#bulkCourierCheck').on('click', function () {
