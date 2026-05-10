@@ -128,11 +128,24 @@ function handleSteadfastOrderResponse(response, onSuccess, onFailure) {
 
 
 
-// This makes sendAmount globally accessible
-function sendAmount(id, buttonElement) {
+var bdcmPendingCourierSend = {
+    id: null,
+    button: null
+};
+
+function openCourierSendModal(id, buttonElement) {
+    bdcmPendingCourierSend.id = id;
+    bdcmPendingCourierSend.button = buttonElement;
+    $('#bdcmSendCourierOrderId').val(id);
+    $('#bdcmSendCourierModal').modal('show');
+}
+
+// This keeps the existing SteadFast send path reusable after courier selection.
+function sendAmount(id, buttonElement, courier) {
     // Get the amount for the order
     var amount = $('#amount_' + id).val();
     var button = $(buttonElement); // Get the button element that was clicked
+    courier = courier || 'steadfast';
 
     // Add a loading icon and disable the button
     button.html('<i class="fa fa-spinner fa-spin"></i> Sending...').attr('disabled', true);
@@ -144,11 +157,13 @@ function sendAmount(id, buttonElement) {
         data: {
             ids: [id],
             amounts: [amount],
+            courier: courier,
             _token: '{{ csrf_token() }}' // CSRF token for security
         },
         success: function(response) {
             handleSteadfastOrderResponse(response, function () {
                 button.html('Success').removeClass('btn-primary').addClass('btn-success-to-steadfast').attr('disabled', true);
+                Botble.showSuccess(response.message || 'Order sent to courier successfully.');
                 setTimeout(function () {
                     location.reload();
                 }, 800);
@@ -191,6 +206,19 @@ function showBulkChange(){
 
 
 $(document).ready(function () {
+
+    $(document).on('click', '.bdcm-courier-option:not(.is-disabled)', function () {
+        var courier = $(this).data('courier');
+
+        $('#bdcmSendCourierModal').modal('hide');
+
+        if (!bdcmPendingCourierSend.id || !bdcmPendingCourierSend.button) {
+            Botble.showError('Please select an order first.');
+            return;
+        }
+
+        sendAmount(bdcmPendingCourierSend.id, bdcmPendingCourierSend.button, courier);
+    });
 
 
     function updateSelectedActionsBar() {

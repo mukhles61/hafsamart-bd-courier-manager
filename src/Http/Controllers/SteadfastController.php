@@ -74,6 +74,7 @@ class SteadfastController extends BaseController
         $search = $request->get('search');
         $statusFilter = $request->get('status_filter');
         $deliveryStatusFilter = $request->get('delivery_status_filter');
+        $courierFilter = $request->get('courier_filter');
         $dateFrom = $request->get('date_from');
         $dateTo = $request->get('date_to');
         $steadfastConfig = SteadfastsConfig::first();
@@ -85,6 +86,12 @@ class SteadfastController extends BaseController
 
         $statusChoices = OrderStatusEnum::labels();
         $deliveryStatusChoices = SteadfastDeliveryStatusEnum::labels();
+        $courierChoices = [
+            'steadfast' => 'SteadFast',
+            'pathao' => 'Pathao',
+            'redx' => 'RedX',
+            'ecourier' => 'eCourier',
+        ];
 
         if (! array_key_exists((string) $statusFilter, $statusChoices)) {
             $statusFilter = null;
@@ -94,15 +101,32 @@ class SteadfastController extends BaseController
             $deliveryStatusFilter = null;
         }
 
+        if (! array_key_exists((string) $courierFilter, $courierChoices)) {
+            $courierFilter = null;
+        }
+
         // Call the orderList() method and pass the desired perPage value
         $data = Steadfast::orderList($perPage, $search, [
             'status' => $statusFilter,
             'delivery_status' => $deliveryStatusFilter,
+            'courier' => $courierFilter,
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
         ]);
 
-        $courierStatusCounts = Steadfast::query()
+        $courierStatusQuery = Steadfast::query()
+            ->leftJoin('ec_orders', 'steadfasts.order_id', '=', 'ec_orders.id')
+            ->where('ec_orders.is_finished', 1);
+
+        if (! empty($dateFrom)) {
+            $courierStatusQuery->whereDate('ec_orders.created_at', '>=', $dateFrom);
+        }
+
+        if (! empty($dateTo)) {
+            $courierStatusQuery->whereDate('ec_orders.created_at', '<=', $dateTo);
+        }
+
+        $courierStatusCounts = $courierStatusQuery
             ->select('stdf_delivery_status', DB::raw('count(*) as total'))
             ->groupBy('stdf_delivery_status')
             ->pluck('total', 'stdf_delivery_status');
@@ -176,8 +200,10 @@ class SteadfastController extends BaseController
             'config' => $steadfastConfig,
             'statusChoices' => $statusChoices,
             'deliveryStatusChoices' => $deliveryStatusChoices,
+            'courierChoices' => $courierChoices,
             'selectedStatus' => $statusFilter,
             'selectedDeliveryStatus' => $deliveryStatusFilter,
+            'selectedCourier' => $courierFilter,
             'selectedDateFrom' => $dateFrom,
             'selectedDateTo' => $dateTo,
             'orderManageCards' => $orderManageCards,
@@ -250,6 +276,7 @@ class SteadfastController extends BaseController
     {
         $ids = $request->input('ids');
         $amounts = $request->input('amounts');
+        $courier = $request->input('courier', 'steadfast');
 
         if (is_string($ids)) {
             $ids = json_decode($ids, true);
@@ -261,6 +288,10 @@ class SteadfastController extends BaseController
 
         if (empty($ids) || empty($amounts)) {
             return response()->json(['status' => false, 'message' => 'No orders or amounts provided.']);
+        }
+
+        if ($courier !== 'steadfast') {
+            return response()->json(['status' => false, 'message' => 'This courier is ready in UI, but API sending is not connected yet.']);
         }
 
         $response = $this->steadfastHandler->placeOrder($ids, $amounts);

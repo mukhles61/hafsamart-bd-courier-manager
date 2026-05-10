@@ -18,6 +18,7 @@ class Steadfast extends BaseModel
         'steadfast_amount',
         'steadfast_consignment_id',
         'steadfast_is_sent',
+        'courier_driver',
         'stdf_delivery_status',
         'tracking_code',
         'error',
@@ -51,6 +52,7 @@ class Steadfast extends BaseModel
                 'steadfasts.steadfast_amount',
                 'steadfasts.steadfast_consignment_id',
                 'steadfasts.steadfast_is_sent',
+                'steadfasts.courier_driver',
                 'steadfasts.stdf_delivery_status',
                 'steadfasts.tracking_code as tracking_code',
                 'steadfasts.status as steadfast_status',
@@ -77,6 +79,14 @@ class Steadfast extends BaseModel
 
         if (! empty($filters['date_to'])) {
             $query->whereDate('ec_orders.created_at', '<=', $filters['date_to']);
+        }
+
+        if (! empty($filters['courier'])) {
+            if ($filters['courier'] === 'steadfast') {
+                $query->whereNotNull('steadfasts.id');
+            } else {
+                $query->whereRaw('1 = 0');
+            }
         }
 
         if (! empty($filters['delivery_status'])) {

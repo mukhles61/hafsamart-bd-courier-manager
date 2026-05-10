@@ -106,11 +106,115 @@
             .bdcm-kpi-green .bdcm-order-kpi-icon { color: #16a34a; background: #dcfce7; }
             .bdcm-kpi-red .bdcm-order-kpi-icon { color: #dc2626; background: #fee2e2; }
             .bdcm-kpi-purple .bdcm-order-kpi-icon { color: #7c3aed; background: #ede9fe; }
+            .bdcm-date-filter {
+                display: grid;
+                grid-template-columns: 1fr auto;
+                align-items: end;
+                gap: 12px;
+                padding: 12px;
+                border: 1px solid #dbe3ef;
+                border-radius: 8px;
+                background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+            }
+            .bdcm-date-filter-fields {
+                display: grid;
+                grid-template-columns: minmax(140px, .8fr) minmax(140px, .8fr) minmax(145px, .9fr) minmax(145px, .9fr) minmax(190px, 1.2fr);
+                align-items: end;
+                gap: 10px;
+                min-width: 0;
+            }
+            .bdcm-date-field {
+                min-width: 0;
+            }
+            .bdcm-date-field label {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                margin-bottom: 5px;
+                color: #475569;
+                font-size: 12px;
+                font-weight: 600;
+            }
+            .bdcm-date-field label i {
+                color: #206bc4;
+            }
+            .bdcm-date-filter-actions {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                white-space: nowrap;
+            }
+            .bdcm-date-filter .btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                min-height: 38px;
+            }
+            .bdcm-courier-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                min-width: 34px;
+                min-height: 30px;
+                padding: 5px 8px;
+                border-radius: 8px;
+                font-weight: 700;
+                font-size: 12px;
+                justify-content: center;
+                white-space: nowrap;
+            }
+            .bdcm-courier-badge .bdcm-courier-logo {
+                width: 22px;
+                height: 22px;
+                border-radius: 50%;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                color: #fff;
+                font-size: 11px;
+                line-height: 1;
+            }
+            .bdcm-courier-steadfast { color: #dc2626; background: #fee2e2; }
+            .bdcm-courier-steadfast .bdcm-courier-logo { background: #ef4444; }
+            .bdcm-courier-pathao { color: #111827; background: #e5e7eb; }
+            .bdcm-courier-pathao .bdcm-courier-logo { background: #111827; }
+            .bdcm-courier-redx { color: #dc2626; background: #fee2e2; }
+            .bdcm-courier-redx .bdcm-courier-logo { background: #dc2626; }
+            .bdcm-courier-ecourier { color: #d97706; background: #fef3c7; }
+            .bdcm-courier-ecourier .bdcm-courier-logo { background: #f59e0b; }
+            .bdcm-courier-empty {
+                display: inline-block;
+                width: 52px;
+                height: 14px;
+                border-radius: 999px;
+                background: #d4edda;
+                border: 1px solid #c3e6cb;
+            }
+            .bdcm-courier-option {
+                border: 1px solid #dbe3ef;
+                border-radius: 8px;
+                padding: 12px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                background: #fff;
+                width: 100%;
+            }
+            .bdcm-courier-option.is-disabled {
+                opacity: .58;
+                cursor: not-allowed;
+            }
             @media(max-width: 1200px) {
                 .bdcm-order-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+                .bdcm-date-filter { grid-template-columns: 1fr; }
+                .bdcm-date-filter-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
             }
             @media(max-width: 700px) {
                 .bdcm-order-kpis { grid-template-columns: 1fr; }
+                .bdcm-date-filter-fields { grid-template-columns: 1fr; }
+                .bdcm-date-filter-actions { width: 100%; }
+                .bdcm-date-filter-actions .btn { flex: 1; justify-content: center; }
             }
         </style>
         <div class="card-header">
@@ -206,6 +310,62 @@
                     </div>
                 @endforeach
             </div>
+            <form method="GET" action="{{ route('steadfast.index') }}" class="bdcm-date-filter">
+                <div class="bdcm-date-filter-fields">
+                    <div class="bdcm-date-field">
+                        <label for="bdcm_date_from"><i class="fa fa-calendar-day"></i> From Date</label>
+                        <input type="date" id="bdcm_date_from" name="date_from" value="{{ $selectedDateFrom }}" class="form-control">
+                    </div>
+                    <div class="bdcm-date-field">
+                        <label for="bdcm_date_to"><i class="fa fa-calendar-check"></i> To Date</label>
+                        <input type="date" id="bdcm_date_to" name="date_to" value="{{ $selectedDateTo }}" class="form-control">
+                    </div>
+                    <div class="bdcm-date-field">
+                        <label for="bdcm_status_filter"><i class="fa fa-list-check"></i> Status</label>
+                        <select id="bdcm_status_filter" name="status_filter" class="form-select">
+                            <option value="">All</option>
+                            @foreach ($statusChoices as $value => $label)
+                                <option value="{{ $value }}" @selected($selectedStatus === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="bdcm-date-field">
+                        <label for="bdcm_courier_filter"><i class="fa fa-truck-fast"></i> Courier</label>
+                        <select id="bdcm_courier_filter" name="courier_filter" class="form-select">
+                            <option value="">All</option>
+                            @foreach ($courierChoices as $value => $label)
+                                <option value="{{ $value }}" @selected($selectedCourier === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="bdcm-date-field">
+                        <label for="bdcm_delivery_status_filter"><i class="fa fa-route"></i> Delivery Status</label>
+                        <select id="bdcm_delivery_status_filter" name="delivery_status_filter" class="form-select">
+                            <option value="">All</option>
+                            @foreach ($deliveryStatusChoices as $value => $label)
+                                <option value="{{ $value }}" @selected($selectedDeliveryStatus === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="bdcm-date-filter-actions">
+                    @if (request()->filled('perPage'))
+                        <input type="hidden" name="perPage" value="{{ request('perPage') }}">
+                    @endif
+                    @if (request()->filled('search'))
+                        <input type="hidden" name="search" value="{{ request('search') }}">
+                    @endif
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa fa-filter"></i> Apply Date
+                    </button>
+                    <a href="{{ route('steadfast.index', array_filter([
+                        'perPage' => request('perPage'),
+                        'search' => request('search'),
+                    ])) }}" class="btn btn-light">
+                        <i class="fa fa-refresh"></i> Reset
+                    </a>
+                </div>
+            </form>
         </div>
 
         <style>
@@ -321,14 +481,17 @@
             .table-has-actions .table th:nth-child(7),
             .table-has-actions .table td:nth-child(7) { width: 82px; text-align: center; }
             .table-has-actions .table th:nth-child(8),
-            .table-has-actions .table td:nth-child(8) { width: 94px; text-align: center; }
+            .table-has-actions .table td:nth-child(8) { width: 82px; text-align: center; }
             .table-has-actions .table th:nth-child(9),
-            .table-has-actions .table td:nth-child(9) { width: 92px; text-align: center; }
+            .table-has-actions .table td:nth-child(9) { width: 94px; text-align: center; }
             .table-has-actions .table th:nth-child(10),
-            .table-has-actions .table td:nth-child(10) { width: 106px; text-align: center; }
+            .table-has-actions .table td:nth-child(10) { width: 92px; text-align: center; }
             .table-has-actions .table th:nth-child(11),
-            .table-has-actions .table td:nth-child(11) { width: 118px; text-align: center; }
+            .table-has-actions .table td:nth-child(11) { width: 106px; text-align: center; }
             .table-has-actions .table th:nth-child(12),
+            .table-has-actions .table td:nth-child(12) { width: 118px; text-align: center; }
+            .table-has-actions .table th:nth-child(13),
+            .table-has-actions .table td:nth-child(13) { width: 82px; text-align: right; }
             .table-has-actions .table td:nth-child(12) { width: 82px; text-align: right; }
             .table-has-actions .btn {
                 padding: 7px 10px;
@@ -381,6 +544,7 @@
                             <th>Date</th>
                             <th>Status</th>
                             <th>Fraud Check</th>
+                            <th>Courier</th>
                             <th>Send Courier</th>
                             <th>Print</th>
                             <th>Consignment ID</th>
@@ -474,9 +638,28 @@
                                
                               </td>
 
+                                <td class="text-center">
+                                    @php
+                                        $courierDriver = $item->courier_driver ?: ($item->steadfast_is_sent ? 'steadfast' : null);
+                                        $courierMeta = [
+                                            'steadfast' => ['label' => 'SteadFast', 'short' => 'S'],
+                                            'pathao' => ['label' => 'Pathao', 'short' => 'P'],
+                                            'redx' => ['label' => 'RedX', 'short' => 'R'],
+                                            'ecourier' => ['label' => 'eCourier', 'short' => 'e'],
+                                        ][$courierDriver] ?? null;
+                                    @endphp
+                                    @if ($courierMeta)
+                                        <span class="bdcm-courier-badge bdcm-courier-{{ $courierDriver }}" title="{{ $courierMeta['label'] }}">
+                                            <span class="bdcm-courier-logo">{{ $courierMeta['short'] }}</span>
+                                        </span>
+                                    @else
+                                        <span class="bdcm-courier-empty"></span>
+                                    @endif
+                                </td>
+
                                 <td class="text-center" >
                                     @if (!$item->steadfast_is_sent)
-                                    <button onclick="sendAmount({{ $item->id }}, this)" class="btn btn-primary"> Send</button>
+                                    <button onclick="openCourierSendModal({{ $item->id }}, this)" class="btn btn-primary"> Send</button>
                                     @else
                                         <div class="btn btn-success-to-steadfast" type="button" disabled>Success</div>
                                     @endif
@@ -628,6 +811,9 @@
                             @if (request()->filled('delivery_status_filter'))
                                 <input type="hidden" name="delivery_status_filter" value="{{ request('delivery_status_filter') }}">
                             @endif
+                            @if (request()->filled('courier_filter'))
+                                <input type="hidden" name="courier_filter" value="{{ request('courier_filter') }}">
+                            @endif
                             @if (request()->filled('date_from'))
                                 <input type="hidden" name="date_from" value="{{ request('date_from') }}">
                             @endif
@@ -668,6 +854,46 @@
     </div>
 </div>
 
+<div class="modal fade" id="bdcmSendCourierModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Select Courier</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="bdcmSendCourierOrderId">
+                <div class="d-grid gap-2">
+                    <button type="button" class="bdcm-courier-option" data-courier="steadfast">
+                        <span class="bdcm-courier-badge bdcm-courier-steadfast">
+                            <span class="bdcm-courier-logo">S</span> SteadFast
+                        </span>
+                        <i class="fa fa-check text-success"></i>
+                    </button>
+                    <button type="button" class="bdcm-courier-option is-disabled" data-courier="pathao" disabled>
+                        <span class="bdcm-courier-badge bdcm-courier-pathao">
+                            <span class="bdcm-courier-logo">P</span> Pathao
+                        </span>
+                        <span class="text-muted">Coming soon</span>
+                    </button>
+                    <button type="button" class="bdcm-courier-option is-disabled" data-courier="redx" disabled>
+                        <span class="bdcm-courier-badge bdcm-courier-redx">
+                            <span class="bdcm-courier-logo">R</span> RedX
+                        </span>
+                        <span class="text-muted">Coming soon</span>
+                    </button>
+                    <button type="button" class="bdcm-courier-option is-disabled" data-courier="ecourier" disabled>
+                        <span class="bdcm-courier-badge bdcm-courier-ecourier">
+                            <span class="bdcm-courier-logo">e</span> eCourier
+                        </span>
+                        <span class="text-muted">Coming soon</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="modal fade" id="steadfastFilterModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -688,6 +914,16 @@
                     </div>
 
                     <div class="mb-0">
+                        <label for="courier_filter" class="form-label">Courier</label>
+                        <select id="courier_filter" name="courier_filter" class="form-select">
+                            <option value="">{{ trans('core/table::table.select_field') }}</option>
+                            @foreach ($courierChoices as $value => $label)
+                                <option value="{{ $value }}" @selected($selectedCourier === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="mt-3 mb-0">
                         <label for="delivery_status_filter" class="form-label">Delivery Status</label>
                         <select id="delivery_status_filter" name="delivery_status_filter" class="form-select">
                             <option value="">{{ trans('core/table::table.select_field') }}</option>
@@ -703,9 +939,19 @@
                     @if (request()->filled('search'))
                         <input type="hidden" name="search" value="{{ request('search') }}">
                     @endif
+                    @if (request()->filled('date_from'))
+                        <input type="hidden" name="date_from" value="{{ request('date_from') }}">
+                    @endif
+                    @if (request()->filled('date_to'))
+                        <input type="hidden" name="date_to" value="{{ request('date_to') }}">
+                    @endif
                 </div>
                 <div class="modal-footer">
-                    <a href="{{ route('steadfast.index', array_filter(['perPage' => request('perPage')])) }}" class="btn btn-light">
+                    <a href="{{ route('steadfast.index', array_filter([
+                        'perPage' => request('perPage'),
+                        'date_from' => request('date_from'),
+                        'date_to' => request('date_to'),
+                    ])) }}" class="btn btn-light">
                         {{ trans('core/table::table.reset') }}
                     </a>
                     <button type="submit" class="btn btn-primary">{{ trans('core/table::table.apply') }}</button>

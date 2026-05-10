@@ -151,6 +151,7 @@ class SteadfastHenddler
                         'tracking_code' => $trackingCode,
                         'steadfast_consignment_id' => $consignmentId,
                         'steadfast_is_sent' => 1,
+                        'courier_driver' => 'steadfast',
                         'steadfast_amount' => $codAmount,
                         'error' => '',
                     ]
