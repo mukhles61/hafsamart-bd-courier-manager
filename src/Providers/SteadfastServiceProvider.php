@@ -10,9 +10,11 @@ use Botble\Base\Facades\PanelSectionManager;
 use Botble\Setting\PanelSections\SettingOthersPanelSection;
 use Botble\Base\PanelSections\PanelSectionItem;
 use Khairulkabir\Steadfast\Console\Commands\DebugCourierStatusMappingCommand;
+use Khairulkabir\Steadfast\Console\Commands\SyncCourierStatusCommand;
 use Khairulkabir\Steadfast\Console\Commands\TestCourierStatusSmsCommand;
 use Khairulkabir\Steadfast\Contracts\CourierDriverInterface;
 use Khairulkabir\Steadfast\Drivers\SteadFastDriver;
+use Illuminate\Console\Scheduling\Schedule;
 use Picqer\Barcode\BarcodeGeneratorPNG;
 
 
@@ -30,6 +32,7 @@ class SteadfastServiceProvider extends ServiceProvider
         $this->app->bind(CourierDriverInterface::class, SteadFastDriver::class);
         $this->commands([
             DebugCourierStatusMappingCommand::class,
+            SyncCourierStatusCommand::class,
             TestCourierStatusSmsCommand::class,
         ]);
     }
@@ -128,6 +131,15 @@ class SteadfastServiceProvider extends ServiceProvider
                         ->withPriority(120)
                         ->withRoute('steadfast.steadfasts_configs')
                 );
+            });
+
+            $this->app->booted(function (): void {
+                $schedule = $this->app->make(Schedule::class);
+
+                $schedule
+                    ->command('courier:sync-status --limit=25 --queue')
+                    ->everyFifteenMinutes()
+                    ->withoutOverlapping();
             });
     }
 }

@@ -1,0 +1,91 @@
+<?php
+
+namespace Khairulkabir\Steadfast\Services;
+
+use Botble\Ecommerce\Models\Order;
+use Khairulkabir\Steadfast\Models\Steadfast;
+use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
+use Khairulkabir\Steadfast\Support\SteadFastStatusMapper;
+
+class CourierStatusSyncService
+{
+    public function __construct(
+        protected CourierManager $courierManager,
+        protected CourierStatusSmsService $statusSmsService,
+        protected SteadFastStatusMapper $statusMapper
+    ) {
+    }
+
+    public function syncParcel(Steadfast $parcel, bool $sendSms = true): array
+    {
+        if (! $parcel->steadfast_consignment_id) {
+            return [
+                'ok' => false,
+                'changed' => false,
+                'message' => 'No consignment ID found.',
+            ];
+        }
+
+        $response = $this->courierManager->checkDeliveryStatusByConsignmentId($parcel->steadfast_consignment_id);
+
+        if ((int) ($response['status'] ?? 0) !== 200 || ! isset($response['delivery_status'])) {
+            return [
+                'ok' => false,
+                'changed' => false,
+                'message' => $response['message'] ?? 'Courier status response is invalid.',
+                'response' => $response,
+            ];
+        }
+
+        $oldRawStatus = $parcel->stdf_delivery_status;
+        $newRawStatus = (string) $response['delivery_status'];
+
+        if ($this->shouldSkipUnknownDowngrade($oldRawStatus, $newRawStatus)) {
+            return [
+                'ok' => true,
+                'changed' => false,
+                'old_status' => $oldRawStatus,
+                'new_status' => $newRawStatus,
+                'message' => 'Skipped unknown courier status to preserve current status.',
+                'response' => $response,
+            ];
+        }
+
+        $oldNormalizedStatus = $this->statusMapper->map($oldRawStatus);
+        $newNormalizedStatus = $this->statusMapper->map($newRawStatus);
+        $changed = $oldNormalizedStatus !== $newNormalizedStatus || $oldRawStatus !== $newRawStatus;
+
+        $parcel->stdf_delivery_status = $newRawStatus;
+        $parcel->save();
+
+        $smsLogId = null;
+
+        if ($changed && $sendSms) {
+            $order = Order::query()->find($parcel->order_id);
+
+            if ($order) {
+                $smsLog = $this->statusSmsService->sendForRawStatus($order, $parcel, $newRawStatus);
+                $smsLogId = $smsLog?->getKey();
+            }
+        }
+
+        return [
+            'ok' => true,
+            'changed' => $changed,
+            'old_status' => $oldRawStatus,
+            'new_status' => $newRawStatus,
+            'old_normalized_status' => $oldNormalizedStatus,
+            'new_normalized_status' => $newNormalizedStatus,
+            'sms_log_id' => $smsLogId,
+            'response' => $response,
+        ];
+    }
+
+    protected function shouldSkipUnknownDowngrade(?string $oldRawStatus, string $newRawStatus): bool
+    {
+        $oldStatus = strtolower(trim((string) $oldRawStatus));
+        $newStatus = strtolower(trim($newRawStatus));
+
+        return $newStatus === 'unknown' && ! in_array($oldStatus, ['', 'unknown', 'pending'], true);
+    }
+}
