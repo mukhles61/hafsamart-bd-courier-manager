@@ -92,8 +92,18 @@ class SteadfastServiceProvider extends ServiceProvider
                 ]);
 
                 DashboardMenu::registerItem([
-                    'id' => 'cms-plugins-bd-courier-manager-sms',
+                    'id' => 'cms-plugins-bd-courier-manager-fraud',
                     'priority' => 3,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Fraud Check',
+                    'icon' => 'ti ti-shield-check',
+                    'url' => route('steadfast.fraud.index'),
+                    'permissions' => ['steadfast.fraud.index'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-sms',
+                    'priority' => 4,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'SMS Automation',
                     'icon' => 'ti ti-message-2',
@@ -103,7 +113,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-sms-logs',
-                    'priority' => 4,
+                    'priority' => 5,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'SMS Logs',
                     'icon' => 'ti ti-list-details',
@@ -113,7 +123,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-courier-logs',
-                    'priority' => 5,
+                    'priority' => 6,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Courier Logs',
                     'icon' => 'ti ti-history',

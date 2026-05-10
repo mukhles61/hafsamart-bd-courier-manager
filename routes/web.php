@@ -13,6 +13,10 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::get('sms', 'SmsAutomationController@index')->name('sms.index');
             Route::post('sms', 'SmsAutomationController@update')->name('sms.update');
             Route::post('sms/test', 'SmsAutomationController@test')->name('sms.test');
+            Route::get('fraud', 'FraudCheckController@index')->name('fraud.index');
+            Route::post('fraud', 'FraudCheckController@update')->name('fraud.update');
+            Route::post('fraud/test', 'FraudCheckController@test')->name('fraud.test');
+            Route::post('fraud/usage', 'FraudCheckController@usage')->name('fraud.usage');
             Route::get('logs/sms', 'LogsController@sms')->name('logs.sms');
             Route::get('logs/courier', 'LogsController@courier')->name('logs.courier');
 
