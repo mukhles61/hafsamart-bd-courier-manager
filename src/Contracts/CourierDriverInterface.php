@@ -4,6 +4,18 @@ namespace Khairulkabir\Steadfast\Contracts;
 
 interface CourierDriverInterface
 {
+    public function code(): string;
+
+    public function name(): string;
+
+    public function badge(): string;
+
+    public function logo(): ?string;
+
+    public function isEnabled(): bool;
+
+    public function supports(string $feature): bool;
+
     public function placeOrder(array $data): array;
 
     public function bulkCreateOrders(array $data): array;

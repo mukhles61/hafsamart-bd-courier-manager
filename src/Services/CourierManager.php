@@ -3,20 +3,34 @@
 namespace Khairulkabir\Steadfast\Services;
 
 use Khairulkabir\Steadfast\Contracts\CourierDriverInterface;
-use Khairulkabir\Steadfast\Drivers\SteadFastDriver;
 
 class CourierManager
 {
-    public function __construct(protected SteadFastDriver $steadFastDriver)
+    public function __construct(protected CourierDriverRegistry $registry)
     {
     }
 
     public function driver(?string $driver = null): CourierDriverInterface
     {
-        return match ($driver ?: 'steadfast') {
-            'steadfast' => $this->steadFastDriver,
-            default => throw new \InvalidArgumentException("Courier driver [{$driver}] is not supported."),
-        };
+        return $this->registry->get($driver);
+    }
+
+    public function drivers(): array
+    {
+        return $this->registry->metadata();
+    }
+
+    public function enabledDrivers(): array
+    {
+        return $this->registry->enabled()
+            ->map(fn (CourierDriverInterface $driver) => [
+                'code' => $driver->code(),
+                'name' => $driver->name(),
+                'badge' => $driver->badge(),
+                'logo' => $driver->logo(),
+            ])
+            ->values()
+            ->all();
     }
 
     public function placeOrder(array $data, ?string $driver = null): array

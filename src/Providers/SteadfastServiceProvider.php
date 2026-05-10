@@ -13,7 +13,11 @@ use Khairulkabir\Steadfast\Console\Commands\DebugCourierStatusMappingCommand;
 use Khairulkabir\Steadfast\Console\Commands\SyncCourierStatusCommand;
 use Khairulkabir\Steadfast\Console\Commands\TestCourierStatusSmsCommand;
 use Khairulkabir\Steadfast\Contracts\CourierDriverInterface;
+use Khairulkabir\Steadfast\Drivers\ECourierDriver;
+use Khairulkabir\Steadfast\Drivers\PathaoDriver;
+use Khairulkabir\Steadfast\Drivers\RedXDriver;
 use Khairulkabir\Steadfast\Drivers\SteadFastDriver;
+use Khairulkabir\Steadfast\Services\CourierDriverRegistry;
 use Illuminate\Console\Scheduling\Schedule;
 use Picqer\Barcode\BarcodeGeneratorPNG;
 
@@ -30,6 +34,15 @@ class SteadfastServiceProvider extends ServiceProvider
         }
 
         $this->app->bind(CourierDriverInterface::class, SteadFastDriver::class);
+        $this->app->singleton(CourierDriverRegistry::class, function ($app) {
+            return new CourierDriverRegistry([
+                'steadfast' => $app->make(SteadFastDriver::class),
+                'pathao' => $app->make(PathaoDriver::class),
+                'redx' => $app->make(RedXDriver::class),
+                'ecourier' => $app->make(ECourierDriver::class),
+            ]);
+        });
+
         $this->commands([
             DebugCourierStatusMappingCommand::class,
             SyncCourierStatusCommand::class,
@@ -92,8 +105,18 @@ class SteadfastServiceProvider extends ServiceProvider
                 ]);
 
                 DashboardMenu::registerItem([
-                    'id' => 'cms-plugins-bd-courier-manager-fraud',
+                    'id' => 'cms-plugins-bd-courier-manager-couriers',
                     'priority' => 3,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Couriers',
+                    'icon' => 'ti ti-truck-delivery',
+                    'url' => route('steadfast.couriers.index'),
+                    'permissions' => ['steadfast.couriers.index'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-fraud',
+                    'priority' => 4,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Fraud Check',
                     'icon' => 'ti ti-shield-check',
@@ -103,7 +126,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-sms',
-                    'priority' => 4,
+                    'priority' => 5,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'SMS Automation',
                     'icon' => 'ti ti-message-2',
@@ -113,7 +136,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-sms-logs',
-                    'priority' => 5,
+                    'priority' => 6,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'SMS Logs',
                     'icon' => 'ti ti-list-details',
@@ -123,7 +146,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-courier-logs',
-                    'priority' => 6,
+                    'priority' => 7,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Courier Logs',
                     'icon' => 'ti ti-history',

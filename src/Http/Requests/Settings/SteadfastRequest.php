@@ -44,6 +44,17 @@ class SteadfastRequest extends Request
 
             // bdcourier_auth: Required if bdcourier_API is enabled (true)
             'bdcourier_auth' => 'nullable|string|sometimes|required_if:bdcourier_API,true',
+            'pathao_enabled' => 'nullable|boolean',
+            'pathao_client_id' => 'nullable|string|max:255',
+            'pathao_client_secret' => 'nullable|string|max:500',
+            'pathao_store_id' => 'nullable|string|max:255',
+            'redx_enabled' => 'nullable|boolean',
+            'redx_api_token' => 'nullable|string|max:500',
+            'redx_store_id' => 'nullable|string|max:255',
+            'ecourier_enabled' => 'nullable|boolean',
+            'ecourier_api_key' => 'nullable|string|max:500',
+            'ecourier_api_secret' => 'nullable|string|max:500',
+            'ecourier_user_id' => 'nullable|string|max:255',
             
         ];
     }

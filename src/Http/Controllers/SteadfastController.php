@@ -86,12 +86,9 @@ class SteadfastController extends BaseController
 
         $statusChoices = OrderStatusEnum::labels();
         $deliveryStatusChoices = SteadfastDeliveryStatusEnum::labels();
-        $courierChoices = [
-            'steadfast' => 'SteadFast',
-            'pathao' => 'Pathao',
-            'redx' => 'RedX',
-            'ecourier' => 'eCourier',
-        ];
+        $courierDrivers = $this->courierManager->drivers();
+        $enabledCourierDrivers = $this->courierManager->enabledDrivers();
+        $courierChoices = collect($courierDrivers)->pluck('name', 'code')->all();
 
         if (! array_key_exists((string) $statusFilter, $statusChoices)) {
             $statusFilter = null;
@@ -186,12 +183,13 @@ class SteadfastController extends BaseController
             ],
         ];
 
-        $courierQuickButtons = [
-            ['name' => 'SteadFast', 'class' => 'steadfast', 'icon' => 'S'],
-            ['name' => 'Pathao', 'class' => 'pathao', 'icon' => 'P'],
-            ['name' => 'RedX', 'class' => 'redx', 'icon' => 'R'],
-            ['name' => 'eCourier', 'class' => 'ecourier', 'icon' => 'e'],
-        ];
+        $courierQuickButtons = collect($courierDrivers)
+            ->map(fn (array $driver) => [
+                'name' => $driver['name'],
+                'class' => $driver['code'],
+                'icon' => $driver['badge'],
+            ])
+            ->all();
 
         // Pass the paginated data to the view
         return view('plugins/steadfast::dataTable.index', [
@@ -208,6 +206,8 @@ class SteadfastController extends BaseController
             'selectedDateTo' => $dateTo,
             'orderManageCards' => $orderManageCards,
             'courierQuickButtons' => $courierQuickButtons,
+            'courierDrivers' => $courierDrivers,
+            'enabledCourierDrivers' => $enabledCourierDrivers,
         ]);
     }
 
@@ -290,7 +290,17 @@ class SteadfastController extends BaseController
             return response()->json(['status' => false, 'message' => 'No orders or amounts provided.']);
         }
 
-        if ($courier !== 'steadfast') {
+        try {
+            $driver = $this->courierManager->driver($courier);
+        } catch (\InvalidArgumentException $exception) {
+            return response()->json(['status' => false, 'message' => $exception->getMessage()]);
+        }
+
+        if (! $driver->isEnabled()) {
+            return response()->json(['status' => false, 'message' => "{$driver->name()} is not enabled yet."]);
+        }
+
+        if ($driver->code() !== 'steadfast') {
             return response()->json(['status' => false, 'message' => 'This courier is ready in UI, but API sending is not connected yet.']);
         }
 

@@ -57,6 +57,17 @@ return new class () extends Migration {
             $table->boolean('use_as_invoice_info')->default(false); // Use as invoice info
             $table->boolean('bdcourier_API')->default(false); // bdcourier API enabled
             $table->string('bdcourier_auth', 255)->nullable(); // bdcourier Auth key
+            $table->boolean('pathao_enabled')->default(false);
+            $table->string('pathao_client_id')->nullable();
+            $table->string('pathao_client_secret', 500)->nullable();
+            $table->string('pathao_store_id')->nullable();
+            $table->boolean('redx_enabled')->default(false);
+            $table->string('redx_api_token', 500)->nullable();
+            $table->string('redx_store_id')->nullable();
+            $table->boolean('ecourier_enabled')->default(false);
+            $table->string('ecourier_api_key', 500)->nullable();
+            $table->string('ecourier_api_secret', 500)->nullable();
+            $table->string('ecourier_user_id')->nullable();
             $table->timestamps(); // Timestamps
         });
     }

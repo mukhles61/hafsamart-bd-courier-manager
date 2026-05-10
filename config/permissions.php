@@ -26,6 +26,11 @@ return [
         'parent_flag' => 'steadfast.index',
     ],
     [
+        'name' => 'Couriers',
+        'flag' => 'steadfast.couriers.index',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
         'name' => 'Fraud Check',
         'flag' => 'steadfast.fraud.index',
         'parent_flag' => 'steadfast.index',

@@ -174,7 +174,84 @@ class SteadfastForm extends SettingForm
              TextFieldOption::make()
                  ->label(__('bdcourier_auth_token'))
                  ->value($config->bdcourier_auth)
-    );
+    )
+
+            ->add('pathao_enabled',
+                OnOffCheckboxField::class,
+                CheckboxFieldOption::make()
+                    ->label(__('Enable Pathao API (Coming Soon)'))
+                    ->value($config->pathao_enabled)
+            )
+
+            ->add('pathao_client_id',
+                TextField::class,
+                TextFieldOption::make()
+                    ->label(__('Pathao Client ID'))
+                    ->value($config->pathao_client_id)
+            )
+
+            ->add('pathao_client_secret',
+                TextField::class,
+                TextFieldOption::make()
+                    ->label(__('Pathao Client Secret'))
+                    ->value($config->pathao_client_secret)
+            )
+
+            ->add('pathao_store_id',
+                TextField::class,
+                TextFieldOption::make()
+                    ->label(__('Pathao Store ID'))
+                    ->value($config->pathao_store_id)
+            )
+
+            ->add('redx_enabled',
+                OnOffCheckboxField::class,
+                CheckboxFieldOption::make()
+                    ->label(__('Enable RedX API (Coming Soon)'))
+                    ->value($config->redx_enabled)
+            )
+
+            ->add('redx_api_token',
+                TextField::class,
+                TextFieldOption::make()
+                    ->label(__('RedX API Token'))
+                    ->value($config->redx_api_token)
+            )
+
+            ->add('redx_store_id',
+                TextField::class,
+                TextFieldOption::make()
+                    ->label(__('RedX Store ID / Business ID'))
+                    ->value($config->redx_store_id)
+            )
+
+            ->add('ecourier_enabled',
+                OnOffCheckboxField::class,
+                CheckboxFieldOption::make()
+                    ->label(__('Enable eCourier API (Coming Soon)'))
+                    ->value($config->ecourier_enabled)
+            )
+
+            ->add('ecourier_api_key',
+                TextField::class,
+                TextFieldOption::make()
+                    ->label(__('eCourier API Key'))
+                    ->value($config->ecourier_api_key)
+            )
+
+            ->add('ecourier_api_secret',
+                TextField::class,
+                TextFieldOption::make()
+                    ->label(__('eCourier API Secret'))
+                    ->value($config->ecourier_api_secret)
+            )
+
+            ->add('ecourier_user_id',
+                TextField::class,
+                TextFieldOption::make()
+                    ->label(__('eCourier User ID'))
+                    ->value($config->ecourier_user_id)
+            );
 
             
          

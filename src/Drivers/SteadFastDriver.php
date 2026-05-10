@@ -11,6 +11,36 @@ class SteadFastDriver implements CourierDriverInterface
     {
     }
 
+    public function code(): string
+    {
+        return 'steadfast';
+    }
+
+    public function name(): string
+    {
+        return 'SteadFast';
+    }
+
+    public function badge(): string
+    {
+        return 'S';
+    }
+
+    public function logo(): ?string
+    {
+        return 'https://api.bdcourier.com/c-logo/steadfast-logo.png';
+    }
+
+    public function isEnabled(): bool
+    {
+        return true;
+    }
+
+    public function supports(string $feature): bool
+    {
+        return in_array($feature, ['balance', 'bulk_order', 'tracking', 'notes'], true);
+    }
+
     public function placeOrder(array $data): array
     {
         return $this->apiService->placeOrder($data);

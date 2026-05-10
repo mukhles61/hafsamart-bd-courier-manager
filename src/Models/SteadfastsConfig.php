@@ -23,6 +23,17 @@ class SteadfastsConfig extends BaseModel
         'use_as_invoice_info',
         'bdcourier_API',
         'bdcourier_auth',
+        'pathao_enabled',
+        'pathao_client_id',
+        'pathao_client_secret',
+        'pathao_store_id',
+        'redx_enabled',
+        'redx_api_token',
+        'redx_store_id',
+        'ecourier_enabled',
+        'ecourier_api_key',
+        'ecourier_api_secret',
+        'ecourier_user_id',
           
     ];
 }

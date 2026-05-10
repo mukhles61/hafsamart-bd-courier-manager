@@ -181,17 +181,53 @@
             .bdcm-courier-option {
                 border: 1px solid #dbe3ef;
                 border-radius: 8px;
-                padding: 9px 10px;
+                padding: 10px;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
                 gap: 10px;
                 background: #fff;
                 width: 100%;
+                min-height: 58px;
             }
             .bdcm-courier-option.is-disabled {
                 opacity: .58;
                 cursor: not-allowed;
+            }
+            .bdcm-send-courier-logo {
+                display: inline-flex;
+                width: 96px;
+                height: 38px;
+                align-items: center;
+                justify-content: center;
+                border: 1px solid #dbe3ef;
+                border-radius: 8px;
+                background: #fff;
+                padding: 6px 8px;
+            }
+            .bdcm-send-courier-logo img {
+                max-width: 78px;
+                max-height: 24px;
+                object-fit: contain;
+            }
+            .bdcm-send-courier-meta {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                min-width: 0;
+            }
+            .bdcm-send-courier-text {
+                display: grid;
+                gap: 2px;
+                text-align: left;
+            }
+            .bdcm-send-courier-title {
+                font-weight: 700;
+                color: #0f172a;
+            }
+            .bdcm-send-courier-subtitle {
+                font-size: 11px;
+                color: #64748b;
             }
             @media(max-width: 1200px) {
                 .bdcm-order-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -897,30 +933,35 @@
             <div class="modal-body">
                 <input type="hidden" id="bdcmSendCourierOrderId">
                 <div class="d-grid gap-2">
-                    <button type="button" class="bdcm-courier-option" data-courier="steadfast">
-                        <span class="bdcm-courier-badge bdcm-courier-steadfast">
-                            <span class="bdcm-courier-name">SteadFast</span>
-                        </span>
-                        <i class="fa fa-check text-success"></i>
-                    </button>
-                    <button type="button" class="bdcm-courier-option is-disabled" data-courier="pathao" disabled>
-                        <span class="bdcm-courier-badge bdcm-courier-pathao">
-                            <span class="bdcm-courier-name">Pathao</span>
-                        </span>
-                        <span class="text-muted">Coming soon</span>
-                    </button>
-                    <button type="button" class="bdcm-courier-option is-disabled" data-courier="redx" disabled>
-                        <span class="bdcm-courier-badge bdcm-courier-redx">
-                            <span class="bdcm-courier-name">RedX</span>
-                        </span>
-                        <span class="text-muted">Coming soon</span>
-                    </button>
-                    <button type="button" class="bdcm-courier-option is-disabled" data-courier="ecourier" disabled>
-                        <span class="bdcm-courier-badge bdcm-courier-ecourier">
-                            <span class="bdcm-courier-name">eCourier</span>
-                        </span>
-                        <span class="text-muted">Coming soon</span>
-                    </button>
+                    @foreach ($courierDrivers as $driver)
+                        <button
+                            type="button"
+                            class="bdcm-courier-option {{ $driver['enabled'] ? '' : 'is-disabled' }}"
+                            data-courier="{{ $driver['code'] }}"
+                            @disabled(! $driver['enabled'])
+                        >
+                            <span class="bdcm-send-courier-meta">
+                                <span class="bdcm-send-courier-logo">
+                                    @if (! empty($driver['logo']))
+                                        <img src="{{ $driver['logo'] }}" alt="{{ $driver['name'] }}">
+                                    @else
+                                        <span class="bdcm-courier-badge bdcm-courier-{{ $driver['code'] }}">
+                                            <span class="bdcm-courier-name">{{ $driver['name'] }}</span>
+                                        </span>
+                                    @endif
+                                </span>
+                                <span class="bdcm-send-courier-text">
+                                    <span class="bdcm-send-courier-title">{{ $driver['name'] }}</span>
+                                    <span class="bdcm-send-courier-subtitle">{{ $driver['enabled'] ? 'Ready to send' : 'Coming soon' }}</span>
+                                </span>
+                            </span>
+                            @if ($driver['enabled'])
+                                <i class="fa fa-check text-success"></i>
+                            @else
+                                <span class="text-muted">Disabled</span>
+                            @endif
+                        </button>
+                    @endforeach
                 </div>
             </div>
         </div>
