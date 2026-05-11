@@ -321,7 +321,7 @@
                 top: calc(100% + 8px);
                 right: 0;
                 z-index: 1050;
-                width: 360px;
+                width: 300px;
                 display: none;
                 background: #fff;
                 border: 1px solid #dbe3ef;
@@ -343,8 +343,8 @@
             }
             .bdcm-balance-row {
                 display: grid;
-                grid-template-columns: 38px minmax(0, 1fr) auto;
-                gap: 10px;
+                grid-template-columns: 38px 1fr auto;
+                gap: 8px;
                 align-items: center;
                 padding: 12px 14px;
                 border-bottom: 1px solid #edf1f7;
@@ -373,11 +373,6 @@
                 font-weight: 700;
                 color: #0f172a;
             }
-            .bdcm-balance-sub {
-                margin-top: 2px;
-                color: #64748b;
-                font-size: 12px;
-            }
             .bdcm-balance-value {
                 font-weight: 800;
                 color: #047857;
@@ -388,10 +383,81 @@
                 font-weight: 700;
                 white-space: nowrap;
             }
+            .bdcm-courier-filter-strip {
+                display: flex;
+                flex: 1 1 420px;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                min-width: 280px;
+            }
+            .bdcm-courier-filter-button {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 7px;
+                min-height: 38px;
+                padding: 8px 13px;
+                border: 1px solid #dbe3ef;
+                border-radius: 8px;
+                background: #fff;
+                color: #1f2d3d;
+                font-size: 13px;
+                font-weight: 700;
+                line-height: 1;
+                text-decoration: none;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+                transition: .15s ease;
+            }
+            .bdcm-courier-filter-button:hover {
+                border-color: #206bc4;
+                color: #206bc4;
+                text-decoration: none;
+            }
+            .bdcm-courier-filter-button.is-active {
+                border-color: #206bc4;
+                background: #206bc4;
+                color: #fff;
+                box-shadow: 0 8px 18px rgba(32, 107, 196, .18);
+            }
+            .bdcm-courier-filter-button.is-warning {
+                border-color: #f59f00;
+                color: #b45309;
+            }
+            .bdcm-courier-filter-button.is-warning:hover,
+            .bdcm-courier-filter-button.is-warning.is-active {
+                border-color: #f59f00;
+                background: #f59f00;
+                color: #fff;
+                box-shadow: 0 8px 18px rgba(245, 159, 0, .18);
+            }
+            .bdcm-courier-filter-logo {
+                width: 20px;
+                height: 20px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 6px;
+                background: #eff6ff;
+                color: #206bc4;
+                font-size: 11px;
+                font-weight: 800;
+                overflow: hidden;
+            }
+            .bdcm-courier-filter-button.is-active .bdcm-courier-filter-logo {
+                background: rgba(255, 255, 255, .18);
+                color: #fff;
+            }
+            .bdcm-courier-filter-logo img {
+                max-width: 18px;
+                max-height: 14px;
+                object-fit: contain;
+            }
             @media(max-width: 1200px) {
                 .bdcm-order-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
                 .bdcm-date-filter { grid-template-columns: 1fr; }
                 .bdcm-date-filter-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+                .bdcm-courier-filter-strip { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; padding-top: 6px; }
             }
             @media(max-width: 700px) {
                 .bdcm-order-kpis { grid-template-columns: 1fr; }
@@ -404,48 +470,8 @@
         <div class="card-header">
             <div class="w-100 justify-content-between d-flex flex-wrap align-items-center gap-1">
                 <div class="d-flex flex-wrap flex-md-nowrap align-items-center gap-1">
-                    <div class="dropdown d-inline-block">
-                        <button class="btn dropdown-toggle" id="bulk_action" type="button" data-bs-toggle="dropdown">
-                            Bulk Actions
-                        </button>
-                        <div class="dropdown-menu">
-                            <button class="dropdown-item" id="bulkSendToSteadfast" type="button">
-                            <i class="pe-2 fas fa-shipping-fast"></i>  Send to Steadfast
-                            </button>
-                            <button class="dropdown-item" id="bulkCourierCheck" type="button">
-                             <i class="pe-2 fa fa-eye"></i>  Fraud Check
-                            </button>
-
-
-                            <div class="dropdown-submenu">
-                                <button class="dropdown-item justify-content-between">
-                                    <div class="d-flex align-items-center" >
-                                        <i class="pe-2 pt-0 pb-0 mt-0 mb-0 fa fa-print"></i>
-                                        Bulk print
-                                    </div>
-                                    <i class="fa-solid fa-chevron-right pe-2"></i>
-        
-                                </button>
-                                <div class="dropdown-menu">
-                                    <button class="dropdown-item" id="bulkprint" onclick="bulkprint(this)" type="button">
-                                        <i class="pe-2 fa fa-print"></i>Invoice
-                                    </button>
-                                    <button class="dropdown-item" id="bulkprint" onclick="bulkprint(this)" data-type="label" type="button">
-                                        <i class="pe-2 fa fa-print"></i> Label
-                                    </button>
-                                        
-                                </div>
-                            </div>
-
-
-                            
-                            
-                        </div>
-                    </div>
-
-                    <button class="btn" id="steadfast_filter_button" type="button" data-bs-toggle="modal" data-bs-target="#steadfastFilterModal">
-                        <i class="fa fa-filter"></i> Filters
-                    </button>
+                    <button class="d-none" id="bulkSendToSteadfast" type="button"></button>
+                    <button class="d-none" id="bulkCourierCheck" type="button"></button>
 
                     <div class="table-search-input">
                         <label>
@@ -455,6 +481,38 @@
                         </label>
                     </div>
                 </div>
+                <div class="bdcm-courier-filter-strip" aria-label="Courier filters">
+                    @php
+                        $courierFilterBaseQuery = request()->except(['page', 'courier_filter']);
+                        $allCourierQuery = array_filter($courierFilterBaseQuery, static fn ($value) => $value !== null && $value !== '');
+                    @endphp
+                    <a href="{{ route('steadfast.index', $allCourierQuery) }}" class="bdcm-courier-filter-button {{ empty($selectedCourier) ? 'is-active' : '' }}">
+                        <span class="bdcm-courier-filter-logo"><i class="fa fa-layer-group"></i></span>
+                        All
+                    </a>
+                    @php
+                        $notSentCourierQuery = array_filter(array_merge($courierFilterBaseQuery, ['courier_filter' => 'not_sent']), static fn ($value) => $value !== null && $value !== '');
+                    @endphp
+                    <a href="{{ route('steadfast.index', $notSentCourierQuery) }}" class="bdcm-courier-filter-button is-warning {{ $selectedCourier === 'not_sent' ? 'is-active' : '' }}">
+                        <span class="bdcm-courier-filter-logo"><i class="fa fa-paper-plane"></i></span>
+                        Not Sent
+                    </a>
+                    @foreach ($courierDrivers as $driver)
+                        @php
+                            $courierQuery = array_filter(array_merge($courierFilterBaseQuery, ['courier_filter' => $driver['code']]), static fn ($value) => $value !== null && $value !== '');
+                        @endphp
+                        <a href="{{ route('steadfast.index', $courierQuery) }}" class="bdcm-courier-filter-button {{ $selectedCourier === $driver['code'] ? 'is-active' : '' }}">
+                            <span class="bdcm-courier-filter-logo">
+                                @if (! empty($driver['logo']))
+                                    <img src="{{ $driver['logo'] }}" alt="{{ $driver['name'] }}">
+                                @else
+                                    {{ $driver['badge'] }}
+                                @endif
+                            </span>
+                            {{ $driver['name'] }}
+                        </a>
+                    @endforeach
+                </div>
                 <div class="d-flex align-items-center gap-1" id="flaxbody">
 
 
@@ -462,9 +520,7 @@
 
                         <div class="bdcm-balance-wrap">
                         <div class="balance-button" id="balanceButton" role="button" aria-expanded="false">
-                        <span class="balance-icon">৳</span>
-                        <span class="balance-text">Check Balance</span>
-                        <i class="fa fa-chevron-down ms-1"></i>
+                        <span class="balance-text">Balance</span>
                         </div>
                         <div class="bdcm-balance-dropdown" id="bdcmBalanceDropdown">
                             <div class="bdcm-balance-head">
@@ -484,10 +540,9 @@
                                     </span>
                                     <span>
                                         <span class="bdcm-balance-name">{{ $driver['name'] }}</span>
-                                        <span class="bdcm-balance-sub">{{ $driver['enabled'] ? 'Ready' : 'Not connected yet' }}</span>
                                     </span>
                                     <span class="{{ $driver['code'] === 'steadfast' ? 'bdcm-balance-value' : 'bdcm-balance-muted' }}" data-balance-value="{{ $driver['code'] }}">
-                                        {{ $driver['code'] === 'steadfast' ? 'Click refresh' : 'Coming soon' }}
+                                        {{ $driver['code'] === 'steadfast' ? 'Refresh' : 'Soon' }}
                                     </span>
                                 </div>
                             @endforeach

@@ -193,12 +193,14 @@
         position: relative;
         display: inline-flex;
         align-items: center;
-        padding: 3px 3px;
+        justify-content: center;
+        min-height: 38px;
+        padding: 8px 15px;
         border-radius: 5px;
         background-color: #28a745;
         color: #ffffff;
-        border: 2px solid #28a745;
-        font-size: 16px;
+        border: 1px solid #28a745;
+        font-size: 14px;
         font-weight: bold;
         cursor: pointer;
         overflow: hidden;
@@ -226,7 +228,8 @@
 
     .balance-text {
         transition: opacity 0.5s ease;
-        font-size: small;
+        font-size: 14px;
+        line-height: 1.2;
     }
 
     /* Loading animation */

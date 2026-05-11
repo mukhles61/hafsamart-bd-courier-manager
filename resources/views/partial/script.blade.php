@@ -981,7 +981,7 @@ $('#searchBtn').on('click', function() {
     $('#bdcmBalanceDropdown').toggleClass('is-open');
     $(this).attr('aria-expanded', $('#bdcmBalanceDropdown').hasClass('is-open') ? 'true' : 'false');
 
-    if ($('#bdcmBalanceDropdown').hasClass('is-open') && $('[data-balance-value="steadfast"]').text().trim() === 'Click refresh') {
+    if ($('#bdcmBalanceDropdown').hasClass('is-open') && $('[data-balance-value="steadfast"]').text().trim() === 'Refresh') {
         loadCourierBalances();
     }
   });

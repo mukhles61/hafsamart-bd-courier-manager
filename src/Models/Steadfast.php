@@ -82,10 +82,23 @@ class Steadfast extends BaseModel
         }
 
         if (! empty($filters['courier'])) {
-            if ($filters['courier'] === 'steadfast') {
-                $query->whereNotNull('steadfasts.id');
+            if ($filters['courier'] === 'not_sent') {
+                $query->where(function ($query) {
+                    $query
+                        ->whereNull('steadfasts.steadfast_is_sent')
+                        ->orWhere('steadfasts.steadfast_is_sent', false);
+                });
             } else {
-                $query->whereRaw('1 = 0');
+                $query->where('steadfasts.steadfast_is_sent', true)
+                    ->where(function ($query) use ($filters) {
+                        $query->where('steadfasts.courier_driver', $filters['courier']);
+
+                        if ($filters['courier'] === 'steadfast') {
+                            $query
+                                ->orWhereNull('steadfasts.courier_driver')
+                                ->orWhere('steadfasts.courier_driver', '');
+                        }
+                    });
             }
         }
 

@@ -98,7 +98,7 @@ class SteadfastController extends BaseController
             $deliveryStatusFilter = null;
         }
 
-        if (! array_key_exists((string) $courierFilter, $courierChoices)) {
+        if ($courierFilter !== 'not_sent' && ! array_key_exists((string) $courierFilter, $courierChoices)) {
             $courierFilter = null;
         }
 
@@ -121,6 +121,26 @@ class SteadfastController extends BaseController
 
         if (! empty($dateTo)) {
             $courierStatusQuery->whereDate('ec_orders.created_at', '<=', $dateTo);
+        }
+
+        if ($courierFilter === 'not_sent') {
+            $courierStatusQuery->where(function ($query) {
+                $query
+                    ->whereNull('steadfasts.steadfast_is_sent')
+                    ->orWhere('steadfasts.steadfast_is_sent', false);
+            });
+        } elseif (! empty($courierFilter)) {
+            $courierStatusQuery
+                ->where('steadfasts.steadfast_is_sent', true)
+                ->where(function ($query) use ($courierFilter) {
+                    $query->where('steadfasts.courier_driver', $courierFilter);
+
+                    if ($courierFilter === 'steadfast') {
+                        $query
+                            ->orWhereNull('steadfasts.courier_driver')
+                            ->orWhere('steadfasts.courier_driver', '');
+                    }
+                });
         }
 
         $courierStatusCounts = $courierStatusQuery
