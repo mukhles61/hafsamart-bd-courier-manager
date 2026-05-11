@@ -11,6 +11,7 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
         Route::group(['prefix' => 'steadfasts', 'as' => 'steadfast.'], function () {
             Route::get('dashboard', 'DashboardController@index')->name('dashboard');
             Route::get('couriers', 'CouriersController@index')->name('couriers.index');
+            Route::post('couriers/settings', 'CouriersController@update')->name('couriers.update');
             Route::get('sms', 'SmsAutomationController@index')->name('sms.index');
             Route::post('sms', 'SmsAutomationController@update')->name('sms.update');
             Route::post('sms/test', 'SmsAutomationController@test')->name('sms.test');

@@ -153,14 +153,24 @@ class SteadfastServiceProvider extends ServiceProvider
                     'url' => route('steadfast.logs.courier'),
                     'permissions' => ['steadfast.logs.courier'],
                 ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-general-settings',
+                    'priority' => 8,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'General Courier Settings',
+                    'icon' => 'ti ti-settings',
+                    'url' => route('steadfast.steadfasts_configs'),
+                    'permissions' => ['steadfast.steadfasts_configs'],
+                ]);
             });
             PanelSectionManager::default()->beforeRendering(function () {
                 PanelSectionManager::registerItem(
                     SettingOthersPanelSection::class,
                     fn () => PanelSectionItem::make('steadfasts_configs')
-                        ->setTitle(trans('BD Courier Manager Settings'))
+                        ->setTitle(trans('General Courier Settings'))
                         ->withIcon('ti ti-truck')
-                        ->withDescription(trans('Configure courier API, webhook, invoice, and fraud check settings'))
+                        ->withDescription(trans('Configure shared business, invoice label, and webhook settings'))
                         ->withPriority(120)
                         ->withRoute('steadfast.steadfasts_configs')
                 );

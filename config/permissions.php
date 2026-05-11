@@ -45,4 +45,9 @@ return [
         'flag' => 'steadfast.logs.courier',
         'parent_flag' => 'steadfast.index',
     ],
+    [
+        'name' => 'General Courier Settings',
+        'flag' => 'steadfast.steadfasts_configs',
+        'parent_flag' => 'steadfast.index',
+    ],
 ];

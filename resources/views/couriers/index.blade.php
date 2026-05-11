@@ -124,6 +124,78 @@
             background: #e2e8f0;
         }
 
+        .bdcm-courier-settings {
+            background: #fff;
+            border: 1px solid #dbe3ef;
+            border-radius: 8px;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.04);
+            overflow: hidden;
+        }
+
+        .bdcm-courier-settings-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 14px;
+            align-items: center;
+            padding: 16px 18px;
+            border-bottom: 1px solid #e5eaf2;
+        }
+
+        .bdcm-courier-settings-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .bdcm-courier-accordion {
+            display: grid;
+        }
+
+        .bdcm-courier-panel {
+            border-bottom: 1px solid #edf1f7;
+        }
+
+        .bdcm-courier-panel:last-child {
+            border-bottom: 0;
+        }
+
+        .bdcm-courier-panel summary {
+            cursor: pointer;
+            list-style: none;
+            padding: 16px 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .bdcm-courier-panel summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .bdcm-courier-panel-body {
+            padding: 0 18px 18px;
+        }
+
+        .bdcm-courier-form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .bdcm-courier-form-grid .full {
+            grid-column: 1 / -1;
+        }
+
+        .bdcm-courier-note {
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            background: #fffbeb;
+            color: #92400e;
+            padding: 10px 12px;
+        }
+
         @media (max-width: 1200px) {
             .bdcm-couriers-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -138,6 +210,10 @@
             .bdcm-couriers-grid {
                 grid-template-columns: 1fr;
             }
+
+            .bdcm-courier-form-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 
@@ -149,9 +225,17 @@
             </div>
             <a class="btn btn-outline-primary" href="{{ route('steadfast.steadfasts_configs') }}">
                 <x-core::icon name="ti ti-settings" />
-                Courier Settings
+                General Courier Settings
             </a>
         </div>
+
+        @if (session('success_msg'))
+            <div class="alert alert-success">{{ session('success_msg') }}</div>
+        @endif
+
+        @if ($errors->any())
+            <div class="alert alert-danger">{{ $errors->first() }}</div>
+        @endif
 
         <div class="bdcm-couriers-grid">
             @foreach ($drivers as $driver)
@@ -188,5 +272,130 @@
                 </div>
             @endforeach
         </div>
+
+        <form class="bdcm-courier-settings" method="POST" action="{{ route('steadfast.couriers.update') }}">
+            @csrf
+            <div class="bdcm-courier-settings-head">
+                <h2 class="bdcm-courier-settings-title">Courier API Settings</h2>
+                <button class="btn btn-primary" type="submit">
+                    <x-core::icon name="ti ti-device-floppy" />
+                    Save Courier Settings
+                </button>
+            </div>
+
+            <div class="bdcm-courier-accordion">
+                <details class="bdcm-courier-panel" open>
+                    <summary>
+                        <span>SteadFast Settings</span>
+                        <x-core::icon name="ti ti-chevron-down" />
+                    </summary>
+                    <div class="bdcm-courier-panel-body">
+                        <div class="bdcm-courier-form-grid">
+                            <label class="form-check form-switch full">
+                                <input type="hidden" name="enable_disable" value="0">
+                                <input class="form-check-input" name="enable_disable" type="checkbox" value="1" @checked((bool) $config->enable_disable)>
+                                <span class="form-check-label">Enable SteadFast API</span>
+                            </label>
+                            <label class="form-check form-switch full">
+                                <input type="hidden" name="notes" value="0">
+                                <input class="form-check-input" name="notes" type="checkbox" value="1" @checked((bool) $config->notes)>
+                                <span class="form-check-label">Send order notes to SteadFast</span>
+                            </label>
+                            <div>
+                                <label class="form-label">API Key</label>
+                                <input class="form-control" name="api_key" value="{{ old('api_key', $config->api_key) }}">
+                            </div>
+                            <div>
+                                <label class="form-label">Secret Key</label>
+                                <input class="form-control" name="secret_key" type="password" value="{{ old('secret_key', $config->secret_key) }}" autocomplete="off">
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                <details class="bdcm-courier-panel">
+                    <summary>
+                        <span>Pathao Settings</span>
+                        <x-core::icon name="ti ti-chevron-down" />
+                    </summary>
+                    <div class="bdcm-courier-panel-body">
+                        <div class="bdcm-courier-form-grid">
+                            <label class="form-check form-switch full">
+                                <input type="hidden" name="pathao_enabled" value="0">
+                                <input class="form-check-input" name="pathao_enabled" type="checkbox" value="1" @checked((bool) $config->pathao_enabled)>
+                                <span class="form-check-label">Enable Pathao API credentials</span>
+                            </label>
+                            <div>
+                                <label class="form-label">Client ID</label>
+                                <input class="form-control" name="pathao_client_id" value="{{ old('pathao_client_id', $config->pathao_client_id) }}">
+                            </div>
+                            <div>
+                                <label class="form-label">Client Secret</label>
+                                <input class="form-control" name="pathao_client_secret" type="password" value="{{ old('pathao_client_secret', $config->pathao_client_secret) }}" autocomplete="off">
+                            </div>
+                            <div>
+                                <label class="form-label">Store ID</label>
+                                <input class="form-control" name="pathao_store_id" value="{{ old('pathao_store_id', $config->pathao_store_id) }}">
+                            </div>
+                            <div class="bdcm-courier-note full">Pathao credentials are saved now. Real API sending will be connected in the next courier-specific phase.</div>
+                        </div>
+                    </div>
+                </details>
+
+                <details class="bdcm-courier-panel">
+                    <summary>
+                        <span>RedX Settings</span>
+                        <x-core::icon name="ti ti-chevron-down" />
+                    </summary>
+                    <div class="bdcm-courier-panel-body">
+                        <div class="bdcm-courier-form-grid">
+                            <label class="form-check form-switch full">
+                                <input type="hidden" name="redx_enabled" value="0">
+                                <input class="form-check-input" name="redx_enabled" type="checkbox" value="1" @checked((bool) $config->redx_enabled)>
+                                <span class="form-check-label">Enable RedX API credentials</span>
+                            </label>
+                            <div>
+                                <label class="form-label">API Token</label>
+                                <input class="form-control" name="redx_api_token" type="password" value="{{ old('redx_api_token', $config->redx_api_token) }}" autocomplete="off">
+                            </div>
+                            <div>
+                                <label class="form-label">Store ID / Business ID</label>
+                                <input class="form-control" name="redx_store_id" value="{{ old('redx_store_id', $config->redx_store_id) }}">
+                            </div>
+                            <div class="bdcm-courier-note full">RedX credentials are saved now. Real API sending will be connected in the RedX phase.</div>
+                        </div>
+                    </div>
+                </details>
+
+                <details class="bdcm-courier-panel">
+                    <summary>
+                        <span>eCourier Settings</span>
+                        <x-core::icon name="ti ti-chevron-down" />
+                    </summary>
+                    <div class="bdcm-courier-panel-body">
+                        <div class="bdcm-courier-form-grid">
+                            <label class="form-check form-switch full">
+                                <input type="hidden" name="ecourier_enabled" value="0">
+                                <input class="form-check-input" name="ecourier_enabled" type="checkbox" value="1" @checked((bool) $config->ecourier_enabled)>
+                                <span class="form-check-label">Enable eCourier API credentials</span>
+                            </label>
+                            <div>
+                                <label class="form-label">API Key</label>
+                                <input class="form-control" name="ecourier_api_key" value="{{ old('ecourier_api_key', $config->ecourier_api_key) }}">
+                            </div>
+                            <div>
+                                <label class="form-label">API Secret</label>
+                                <input class="form-control" name="ecourier_api_secret" type="password" value="{{ old('ecourier_api_secret', $config->ecourier_api_secret) }}" autocomplete="off">
+                            </div>
+                            <div>
+                                <label class="form-label">User ID</label>
+                                <input class="form-control" name="ecourier_user_id" value="{{ old('ecourier_user_id', $config->ecourier_user_id) }}">
+                            </div>
+                            <div class="bdcm-courier-note full">eCourier credentials are saved now. Real API sending will be connected in the eCourier phase.</div>
+                        </div>
+                    </div>
+                </details>
+            </div>
+        </form>
     </div>
 @endsection
