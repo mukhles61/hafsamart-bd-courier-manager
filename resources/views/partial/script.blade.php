@@ -224,6 +224,84 @@ function showBulkChange(){
 
 $(document).ready(function () {
 
+    $('#bdcmOrderQuickViewModal').on('show.bs.modal', function (event) {
+        var trigger = $(event.relatedTarget);
+        var quickUrl = trigger.data('quick-url');
+
+        $('#bdcmQuickOrderCode').text(trigger.data('order-code') || '');
+        $('#bdcmQuickFullOrderLink').attr('href', trigger.data('order-url') || '#');
+        $('#bdcmQuickLoading').show();
+        $('#bdcmQuickContent').hide();
+        $('#bdcmQuickProducts').html('');
+
+        function fillFallback() {
+            $('#bdcmQuickCustomer').text(trigger.data('customer') || '-');
+            $('#bdcmQuickPhone').text(trigger.data('phone') || '-');
+            $('#bdcmQuickAddress').text(trigger.data('address') || '-');
+            $('#bdcmQuickDate').text(trigger.data('date') || '-');
+            $('#bdcmQuickStatus').text(trigger.data('status') || '-');
+            $('#bdcmQuickCourier').text(trigger.data('courier') || '-');
+            $('#bdcmQuickDelivery').text(trigger.data('delivery') || '-');
+            $('#bdcmQuickConsignment').text(trigger.data('consignment') || '-');
+            $('#bdcmQuickTotal').text(trigger.data('total') || '-');
+            $('#bdcmQuickPayment').text('-');
+            $('#bdcmQuickShipping').text('-');
+            $('#bdcmQuickProducts').html('<div class="bdcm-order-modal-field">Product details could not be loaded.</div>');
+        }
+
+        if (!quickUrl) {
+            fillFallback();
+            $('#bdcmQuickLoading').hide();
+            $('#bdcmQuickContent').show();
+            return;
+        }
+
+        $.ajax({
+            url: quickUrl,
+            method: 'GET',
+            success: function (response) {
+                if (!response.status || !response.data) {
+                    fillFallback();
+                    return;
+                }
+
+                var data = response.data;
+                $('#bdcmQuickOrderCode').text(data.code || '');
+                $('#bdcmQuickFullOrderLink').attr('href', data.edit_url || '#');
+                $('#bdcmQuickCustomer').text((data.customer && data.customer.name) || '-');
+                $('#bdcmQuickPhone').text((data.customer && data.customer.phone) || '-');
+                $('#bdcmQuickAddress').text((data.customer && data.customer.address) || '-');
+                $('#bdcmQuickDate').text((data.order && data.order.created_at) || '-');
+                $('#bdcmQuickStatus').text((data.order && data.order.status) || '-');
+                $('#bdcmQuickCourier').text((data.courier && data.courier.name) || '-');
+                $('#bdcmQuickDelivery').text((data.courier && data.courier.delivery_status) || '-');
+                $('#bdcmQuickConsignment').text((data.courier && data.courier.consignment_id) || '-');
+                $('#bdcmQuickTotal').text((data.order && data.order.total) || '-');
+                $('#bdcmQuickPayment').text(((data.payment && data.payment.method) || '-') + ' / ' + ((data.payment && data.payment.status) || '-'));
+                $('#bdcmQuickShipping').text(((data.shipping && data.shipping.method) || '-') + ' / COD ' + ((data.shipping && data.shipping.cod_amount) || '-'));
+
+                var productsHtml = '';
+                (data.products || []).forEach(function (product) {
+                    productsHtml += '<div class="bdcm-order-product">'
+                        + '<img src="' + escapeHtml(product.image || '') + '" alt="">'
+                        + '<div><div class="bdcm-order-product-name">' + escapeHtml(product.name || '-') + '</div>'
+                        + '<div class="bdcm-order-product-meta">SKU: ' + escapeHtml(product.sku || '-') + ' | Qty: ' + escapeHtml(product.quantity || 0) + ' | Price: ' + escapeHtml(product.price || '-') + '</div></div>'
+                        + '<div class="bdcm-order-total-box">' + escapeHtml(product.total || '-') + '</div>'
+                        + '</div>';
+                });
+
+                $('#bdcmQuickProducts').html(productsHtml || '<div class="bdcm-order-modal-field">No products found.</div>');
+            },
+            error: function () {
+                fillFallback();
+            },
+            complete: function () {
+                $('#bdcmQuickLoading').hide();
+                $('#bdcmQuickContent').show();
+            }
+        });
+    });
+
     $(document).on('click', '.bdcm-courier-option:not(.is-disabled)', function () {
         var courier = $(this).data('courier');
 

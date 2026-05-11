@@ -229,6 +229,90 @@
                 font-size: 11px;
                 color: #64748b;
             }
+            .bdcm-order-quick-link {
+                border: 0;
+                background: transparent;
+                color: #206bc4;
+                font-weight: 600;
+                padding: 0;
+            }
+            .bdcm-order-quick-link:hover {
+                color: #1b5ca8;
+                text-decoration: underline;
+            }
+            .bdcm-order-modal-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+            .bdcm-order-modal-field {
+                border: 1px solid #e5eaf2;
+                border-radius: 8px;
+                padding: 12px;
+                background: #f8fafc;
+            }
+            .bdcm-order-modal-field.full {
+                grid-column: 1 / -1;
+            }
+            .bdcm-order-modal-label {
+                color: #64748b;
+                font-size: 12px;
+                margin-bottom: 4px;
+            }
+            .bdcm-order-modal-value {
+                color: #0f172a;
+                font-weight: 700;
+                word-break: break-word;
+            }
+            .bdcm-order-modal-actions {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+                padding-top: 14px;
+            }
+            .bdcm-order-modal-products {
+                display: grid;
+                gap: 10px;
+                margin-top: 14px;
+            }
+            .bdcm-order-product {
+                display: grid;
+                grid-template-columns: 52px minmax(0, 1fr) auto;
+                gap: 10px;
+                align-items: center;
+                padding: 10px;
+                border: 1px solid #e5eaf2;
+                border-radius: 8px;
+                background: #fff;
+            }
+            .bdcm-order-product img {
+                width: 52px;
+                height: 52px;
+                border-radius: 8px;
+                object-fit: cover;
+                border: 1px solid #edf1f7;
+            }
+            .bdcm-order-product-name {
+                font-weight: 700;
+                color: #0f172a;
+            }
+            .bdcm-order-product-meta {
+                color: #64748b;
+                font-size: 12px;
+                margin-top: 3px;
+            }
+            .bdcm-order-total-box {
+                text-align: right;
+                white-space: nowrap;
+            }
+            .bdcm-order-loading {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                padding: 28px;
+                color: #64748b;
+            }
             @media(max-width: 1200px) {
                 .bdcm-order-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
                 .bdcm-date-filter { grid-template-columns: 1fr; }
@@ -239,6 +323,7 @@
                 .bdcm-date-filter-fields { grid-template-columns: 1fr; }
                 .bdcm-date-filter-actions { width: 100%; }
                 .bdcm-date-filter-actions .btn { flex: 1; justify-content: center; }
+                .bdcm-order-modal-grid { grid-template-columns: 1fr; }
             }
         </style>
         <div class="card-header">
@@ -629,7 +714,43 @@
                                     <input class="form-check-input m-0 align-middle checkboxes" style="display:block" type="checkbox" name="id[]" data-phone="{{ optional($item->shippingAddress)->phone ? optional($item->shippingAddress)->phone : '' }}" data-order-code="{{ $item->code }}" data-is-sent="{{ $item->steadfast_is_sent ? 1 : 0 }}" data-consignment-id="{{ $item->steadfast_consignment_id ?: '' }}" value="{{ $item->id }}">
                                     <input type="hidden" id="amount_{{ $item->id }}" value="{{ isset($item->steadfast_amount) && !empty($item->steadfast_amount) ? number_format($item->steadfast_amount, 2) : number_format($item->amount, 2) }}">
                                 </td>
-                                <td> <a class="d-flex" href="{{route('orders.edit', $item->id)}}" > {{ $item->code }}<i style="padding-left: 10px;" class="pl-2 fa fa-external-link-alt"></i></a> </td>
+                                @php
+                                    $quickCustomerName = optional($item->shippingAddress)->name ?: optional($item->billingAddress)->name ?: optional($item->user)->name ?: 'Guest';
+                                    $quickPhone = optional($item->shippingAddress)->phone ?: optional($item->billingAddress)->phone ?: optional($item->user)->phone ?: '-';
+                                    $quickAddress = trim(collect([
+                                        optional($item->shippingAddress)->address,
+                                        optional($item->shippingAddress)->city,
+                                        optional($item->shippingAddress)->state,
+                                        optional($item->shippingAddress)->country,
+                                    ])->filter()->implode(', ')) ?: '-';
+                                    $quickCourierDriver = $item->courier_driver ?: ($item->steadfast_is_sent ? 'steadfast' : '-');
+                                    $quickCourierName = $quickCourierDriver === 'steadfast' ? 'SteadFast' : ucfirst((string) $quickCourierDriver);
+                                @endphp
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <button
+                                            type="button"
+                                            class="bdcm-order-quick-link"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#bdcmOrderQuickViewModal"
+                                            data-quick-url="{{ route('steadfast.orders.quick-view', $item->id) }}"
+                                            data-order-code="{{ e($item->code) }}"
+                                            data-order-url="{{ route('orders.edit', $item->id) }}"
+                                            data-customer="{{ e($quickCustomerName) }}"
+                                            data-phone="{{ e($quickPhone) }}"
+                                            data-address="{{ e($quickAddress) }}"
+                                            data-date="{{ e(\Carbon\Carbon::parse($item->created_at)->format('M d, Y H:i')) }}"
+                                            data-status="{{ e($item->status) }}"
+                                            data-total="{{ e(number_format($item->amount, 2)) }}"
+                                            data-courier="{{ e($quickCourierName) }}"
+                                            data-consignment="{{ e($item->steadfast_consignment_id ?: '-') }}"
+                                            data-delivery="{{ e($item->stdf_delivery_status ?: '-') }}"
+                                        >{{ $item->code }}</button>
+                                        <a href="{{ route('orders.edit', $item->id) }}" title="Open full order page">
+                                            <i class="fa fa-external-link-alt"></i>
+                                        </a>
+                                    </div>
+                                </td>
                                 <td>
                                     <div title="{{ optional($item->shippingAddress)->name ?: optional($item->billingAddress)->name ?: optional($item->user)->name ?: 'Guest' }}" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                         {{ optional($item->shippingAddress)->name ?: optional($item->billingAddress)->name ?: optional($item->user)->name ?: 'Guest' }}
@@ -917,6 +1038,85 @@
                     <div class="d-flex justify-content-center">
                         {{ $data->appends(request()->query())->links() }}
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="bdcmOrderQuickViewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title">Order Details <span id="bdcmQuickOrderCode"></span></h5>
+                    <div class="text-muted small">Quick preview from courier order manage page</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="bdcmQuickLoading" class="bdcm-order-loading">
+                    <i class="fa fa-spinner fa-spin"></i>
+                    Loading full order details...
+                </div>
+                <div id="bdcmQuickContent" style="display: none;">
+                <div class="bdcm-order-modal-grid">
+                    <div class="bdcm-order-modal-field">
+                        <div class="bdcm-order-modal-label">Customer</div>
+                        <div class="bdcm-order-modal-value" id="bdcmQuickCustomer"></div>
+                    </div>
+                    <div class="bdcm-order-modal-field">
+                        <div class="bdcm-order-modal-label">Phone</div>
+                        <div class="bdcm-order-modal-value" id="bdcmQuickPhone"></div>
+                    </div>
+                    <div class="bdcm-order-modal-field full">
+                        <div class="bdcm-order-modal-label">Shipping Address</div>
+                        <div class="bdcm-order-modal-value" id="bdcmQuickAddress"></div>
+                    </div>
+                    <div class="bdcm-order-modal-field">
+                        <div class="bdcm-order-modal-label">Date</div>
+                        <div class="bdcm-order-modal-value" id="bdcmQuickDate"></div>
+                    </div>
+                    <div class="bdcm-order-modal-field">
+                        <div class="bdcm-order-modal-label">Order Status</div>
+                        <div class="bdcm-order-modal-value" id="bdcmQuickStatus"></div>
+                    </div>
+                    <div class="bdcm-order-modal-field">
+                        <div class="bdcm-order-modal-label">Courier</div>
+                        <div class="bdcm-order-modal-value" id="bdcmQuickCourier"></div>
+                    </div>
+                    <div class="bdcm-order-modal-field">
+                        <div class="bdcm-order-modal-label">Delivery Status</div>
+                        <div class="bdcm-order-modal-value" id="bdcmQuickDelivery"></div>
+                    </div>
+                    <div class="bdcm-order-modal-field">
+                        <div class="bdcm-order-modal-label">Consignment ID</div>
+                        <div class="bdcm-order-modal-value" id="bdcmQuickConsignment"></div>
+                    </div>
+                    <div class="bdcm-order-modal-field">
+                        <div class="bdcm-order-modal-label">Total</div>
+                        <div class="bdcm-order-modal-value" id="bdcmQuickTotal"></div>
+                    </div>
+                    <div class="bdcm-order-modal-field">
+                        <div class="bdcm-order-modal-label">Payment</div>
+                        <div class="bdcm-order-modal-value" id="bdcmQuickPayment"></div>
+                    </div>
+                    <div class="bdcm-order-modal-field">
+                        <div class="bdcm-order-modal-label">Shipping</div>
+                        <div class="bdcm-order-modal-value" id="bdcmQuickShipping"></div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <h5 class="mb-2">Products</h5>
+                    <div class="bdcm-order-modal-products" id="bdcmQuickProducts"></div>
+                </div>
+                <div class="bdcm-order-modal-actions">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <a class="btn btn-primary" id="bdcmQuickFullOrderLink" href="#">
+                        <x-core::icon name="ti ti-external-link" />
+                        Open Full Order
+                    </a>
+                </div>
                 </div>
             </div>
         </div>

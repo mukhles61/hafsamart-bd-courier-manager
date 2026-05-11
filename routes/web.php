@@ -21,6 +21,7 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::post('fraud/usage', 'FraudCheckController@usage')->name('fraud.usage');
             Route::get('logs/sms', 'LogsController@sms')->name('logs.sms');
             Route::get('logs/courier', 'LogsController@courier')->name('logs.courier');
+            Route::get('orders/{order}/quick-view', 'SteadfastController@quickViewOrder')->name('orders.quick-view');
 
             Route::resource('', 'SteadfastController')->parameters(['' => 'steadfast']);
             Route::get('print-invoice/{id}', 'SteadfastController@printInvoice')->name('print-invoice');

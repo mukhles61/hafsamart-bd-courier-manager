@@ -227,6 +227,84 @@ class SteadfastController extends BaseController
         return view('plugins/steadfast::invoice.index', $pdfData);
     }
 
+    public function quickViewOrder(int $order)
+    {
+        $order = Order::query()
+            ->with(['shippingAddress', 'billingAddress', 'user', 'products', 'shipment', 'payment'])
+            ->findOrFail($order);
+
+        $parcel = Steadfast::query()->where('order_id', $order->id)->first();
+        $shippingAddress = $order->shippingAddress;
+        $billingAddress = $order->billingAddress;
+        $customerName = $shippingAddress->name ?: $billingAddress->name ?: $order->user->name ?: 'Guest';
+        $phone = $shippingAddress->phone ?: $billingAddress->phone ?: $order->user->phone ?: '-';
+        $address = collect([
+            $shippingAddress->address,
+            $shippingAddress->city,
+            $shippingAddress->state,
+            $shippingAddress->country,
+            $shippingAddress->zip_code,
+        ])->filter()->implode(', ') ?: '-';
+
+        $courierDriver = $parcel?->courier_driver ?: ($parcel?->steadfast_is_sent ? 'steadfast' : null);
+        $courierName = $courierDriver === 'steadfast' ? 'SteadFast' : ($courierDriver ? ucfirst($courierDriver) : '-');
+
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'id' => $order->id,
+                'code' => $order->code,
+                'edit_url' => route('orders.edit', $order->id),
+                'customer' => [
+                    'name' => $customerName,
+                    'phone' => $phone,
+                    'email' => $shippingAddress->email ?: $billingAddress->email ?: $order->user->email ?: '-',
+                    'address' => $address,
+                ],
+                'order' => [
+                    'status' => (string) $order->status,
+                    'created_at' => optional($order->created_at)->format('M d, Y H:i'),
+                    'subtotal' => format_price($order->sub_total),
+                    'shipping_amount' => format_price($order->shipping_amount),
+                    'discount_amount' => format_price($order->discount_amount),
+                    'total' => format_price($order->amount),
+                    'description' => $order->description ?: '-',
+                ],
+                'payment' => [
+                    'status' => (string) ($order->payment->status ?? '-'),
+                    'method' => (string) ($order->payment->payment_channel ?? '-'),
+                ],
+                'shipping' => [
+                    'method' => $order->shipping_method_name,
+                    'shipment_status' => (string) ($order->shipment->status ?? '-'),
+                    'cod_amount' => format_price($order->shipment->cod_amount ?? 0),
+                    'cod_status' => (string) ($order->shipment->cod_status ?? '-'),
+                    'company' => $order->shipment->shipping_company_name ?: '-',
+                    'tracking_id' => $order->shipment->tracking_id ?: '-',
+                    'tracking_link' => $order->shipment->tracking_link ?: null,
+                ],
+                'courier' => [
+                    'name' => $courierName,
+                    'driver' => $courierDriver ?: '-',
+                    'consignment_id' => $parcel?->steadfast_consignment_id ?: '-',
+                    'tracking_code' => $parcel?->tracking_code ?: '-',
+                    'delivery_status' => $parcel?->stdf_delivery_status ?: '-',
+                    'sent' => (bool) ($parcel?->steadfast_is_sent),
+                    'amount' => format_price($parcel?->steadfast_amount ?: $order->amount),
+                    'error' => $parcel?->error ?: null,
+                ],
+                'products' => $order->products->map(fn ($product) => [
+                    'name' => $product->product_name,
+                    'image' => $product->product_image_url,
+                    'sku' => $product->product->sku ?: '-',
+                    'quantity' => (int) $product->qty,
+                    'price' => format_price($product->price),
+                    'total' => format_price($product->price * $product->qty),
+                ])->values(),
+            ],
+        ]);
+    }
+
     public function bulkPrintInvoice(Request $request)
     {
         try {
