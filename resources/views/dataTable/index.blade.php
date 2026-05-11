@@ -313,6 +313,81 @@
                 padding: 28px;
                 color: #64748b;
             }
+            .bdcm-balance-wrap {
+                position: relative;
+            }
+            .bdcm-balance-dropdown {
+                position: absolute;
+                top: calc(100% + 8px);
+                right: 0;
+                z-index: 1050;
+                width: 360px;
+                display: none;
+                background: #fff;
+                border: 1px solid #dbe3ef;
+                border-radius: 8px;
+                box-shadow: 0 18px 45px rgba(15, 23, 42, .16);
+                overflow: hidden;
+            }
+            .bdcm-balance-dropdown.is-open {
+                display: block;
+            }
+            .bdcm-balance-head {
+                display: flex;
+                justify-content: space-between;
+                gap: 12px;
+                align-items: center;
+                padding: 13px 14px;
+                border-bottom: 1px solid #edf1f7;
+                font-weight: 700;
+            }
+            .bdcm-balance-row {
+                display: grid;
+                grid-template-columns: 38px minmax(0, 1fr) auto;
+                gap: 10px;
+                align-items: center;
+                padding: 12px 14px;
+                border-bottom: 1px solid #edf1f7;
+            }
+            .bdcm-balance-row:last-child {
+                border-bottom: 0;
+            }
+            .bdcm-balance-logo {
+                width: 38px;
+                height: 38px;
+                border: 1px solid #dbe3ef;
+                border-radius: 8px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                background: #fff;
+                padding: 5px;
+                font-weight: 700;
+            }
+            .bdcm-balance-logo img {
+                max-width: 30px;
+                max-height: 24px;
+                object-fit: contain;
+            }
+            .bdcm-balance-name {
+                font-weight: 700;
+                color: #0f172a;
+            }
+            .bdcm-balance-sub {
+                margin-top: 2px;
+                color: #64748b;
+                font-size: 12px;
+            }
+            .bdcm-balance-value {
+                font-weight: 800;
+                color: #047857;
+                white-space: nowrap;
+            }
+            .bdcm-balance-muted {
+                color: #64748b;
+                font-weight: 700;
+                white-space: nowrap;
+            }
             @media(max-width: 1200px) {
                 .bdcm-order-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
                 .bdcm-date-filter { grid-template-columns: 1fr; }
@@ -385,10 +460,38 @@
 
 
 
-                        <div class="balance-button" id="balanceButton">
+                        <div class="bdcm-balance-wrap">
+                        <div class="balance-button" id="balanceButton" role="button" aria-expanded="false">
                         <span class="balance-icon">৳</span>
                         <span class="balance-text">Check Balance</span>
-                        <div class="balance-amount" ><span class="symbole" > ৳ </span><div id="balanceAmount">0</div> </div>
+                        <i class="fa fa-chevron-down ms-1"></i>
+                        </div>
+                        <div class="bdcm-balance-dropdown" id="bdcmBalanceDropdown">
+                            <div class="bdcm-balance-head">
+                                <span>Courier Balance</span>
+                                <button class="btn btn-sm btn-outline-primary" id="bdcmRefreshBalances" type="button">
+                                    <i class="fa fa-refresh"></i>
+                                </button>
+                            </div>
+                            @foreach ($courierDrivers as $driver)
+                                <div class="bdcm-balance-row" data-balance-driver="{{ $driver['code'] }}">
+                                    <span class="bdcm-balance-logo">
+                                        @if (! empty($driver['logo']))
+                                            <img src="{{ $driver['logo'] }}" alt="{{ $driver['name'] }}">
+                                        @else
+                                            {{ $driver['badge'] }}
+                                        @endif
+                                    </span>
+                                    <span>
+                                        <span class="bdcm-balance-name">{{ $driver['name'] }}</span>
+                                        <span class="bdcm-balance-sub">{{ $driver['enabled'] ? 'Ready' : 'Not connected yet' }}</span>
+                                    </span>
+                                    <span class="{{ $driver['code'] === 'steadfast' ? 'bdcm-balance-value' : 'bdcm-balance-muted' }}" data-balance-value="{{ $driver['code'] }}">
+                                        {{ $driver['code'] === 'steadfast' ? 'Click refresh' : 'Coming soon' }}
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
                         </div>
 
 

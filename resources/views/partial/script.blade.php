@@ -947,41 +947,55 @@ $('#searchBtn').on('click', function() {
 
 
 <script>
- $('#balanceButton').on('click', function () {
-    const button = $(this);
-    const balanceAmount = $('#balanceAmount');
-    balanceAmount.text('');
-    // Add loading class for animation
+ function loadCourierBalances() {
+    const button = $('#balanceButton');
+    const steadfastBalance = $('[data-balance-value="steadfast"]');
+
+    steadfastBalance.text('Loading...');
     button.addClass('loading');
 
-    // Perform AJAX request
     $.ajax({
-      url: '{{route('steadfast.check-amount')}}', // Replace with the actual route to your controller method
+      url: '{{route('steadfast.check-amount')}}',
       type: 'get',
       dataType: 'json',
       success: function (response) {
-        // Check for successful response
-       
         if (response.status === 200) {
-          // Update balance amount and add loaded class to show it
-          balanceAmount.text(response.current_balance);
-          button.removeClass('loading').addClass('balance-loaded');
-
-          setTimeout(function() {
-             button.removeClass('balance-loaded');
-           }, 5000);
+          steadfastBalance.text('৳ ' + response.current_balance);
         } else {
-
-          Botble.showError(response.message)
-          button.removeClass('loading');
+          steadfastBalance.text('Error');
+          Botble.showError(response.message);
         }
       },
       error: function (xhr, status, error) {
-
-        Botble.showError('Error retrieving balance: ' + error)
+        steadfastBalance.text('Error');
+        Botble.showError('Error retrieving balance: ' + error);
+      },
+      complete: function () {
         button.removeClass('loading');
       }
     });
+  }
+
+ $('#balanceButton').on('click', function (event) {
+    event.stopPropagation();
+    $('#bdcmBalanceDropdown').toggleClass('is-open');
+    $(this).attr('aria-expanded', $('#bdcmBalanceDropdown').hasClass('is-open') ? 'true' : 'false');
+
+    if ($('#bdcmBalanceDropdown').hasClass('is-open') && $('[data-balance-value="steadfast"]').text().trim() === 'Click refresh') {
+        loadCourierBalances();
+    }
+  });
+
+ $('#bdcmRefreshBalances').on('click', function (event) {
+    event.stopPropagation();
+    loadCourierBalances();
+  });
+
+ $(document).on('click', function (event) {
+    if (!$(event.target).closest('.bdcm-balance-wrap').length) {
+        $('#bdcmBalanceDropdown').removeClass('is-open');
+        $('#balanceButton').attr('aria-expanded', 'false');
+    }
   });
 </script>
 
