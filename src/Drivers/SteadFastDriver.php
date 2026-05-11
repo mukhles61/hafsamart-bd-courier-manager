@@ -28,7 +28,7 @@ class SteadFastDriver implements CourierDriverInterface
 
     public function logo(): ?string
     {
-        return 'https://api.bdcourier.com/c-logo/steadfast-logo.png';
+        return route('steadfast.couriers.logo', ['driver' => $this->code()]);
     }
 
     public function isEnabled(): bool

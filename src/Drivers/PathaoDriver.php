@@ -16,6 +16,6 @@ class PathaoDriver extends AbstractDisabledCourierDriver
 
     public function logo(): ?string
     {
-        return 'https://api.bdcourier.com/c-logo/pathao-logo.png';
+        return route('steadfast.couriers.logo', ['driver' => $this->code()]);
     }
 }

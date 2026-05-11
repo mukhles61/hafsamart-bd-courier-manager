@@ -16,6 +16,6 @@ class RedXDriver extends AbstractDisabledCourierDriver
 
     public function logo(): ?string
     {
-        return 'https://api.bdcourier.com/c-logo/redx-logo.png';
+        return route('steadfast.couriers.logo', ['driver' => $this->code()]);
     }
 }

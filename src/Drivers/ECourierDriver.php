@@ -21,6 +21,6 @@ class ECourierDriver extends AbstractDisabledCourierDriver
 
     public function logo(): ?string
     {
-        return 'https://upload.wikimedia.org/wikipedia/commons/d/d4/Ecourier-logo-01.png';
+        return route('steadfast.couriers.logo', ['driver' => $this->code()]);
     }
 }

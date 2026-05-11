@@ -6,6 +6,7 @@ use Botble\Base\Http\Controllers\BaseController;
 use Illuminate\Http\Request;
 use Khairulkabir\Steadfast\Services\CourierManager;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class CouriersController extends BaseController
 {
@@ -47,5 +48,21 @@ class CouriersController extends BaseController
         $config->fill($data)->save();
 
         return redirect()->route('steadfast.couriers.index')->with('success_msg', 'Courier API settings saved successfully.');
+    }
+
+    public function logo(string $driver): BinaryFileResponse
+    {
+        $driver = strtolower($driver);
+        $allowedDrivers = ['steadfast', 'pathao', 'redx', 'ecourier'];
+
+        abort_unless(in_array($driver, $allowedDrivers, true), 404);
+
+        $path = dirname(__DIR__, 3) . "/resources/images/couriers/{$driver}.png";
+
+        abort_unless(is_file($path), 404);
+
+        return response()->file($path, [
+            'Cache-Control' => 'public, max-age=604800',
+        ]);
     }
 }
