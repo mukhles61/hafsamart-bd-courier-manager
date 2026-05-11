@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Shipping Label</title>
+    <title>{{ $courier_name ?? 'Courier' }} Shipping Label</title>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
         @page {
@@ -90,24 +90,46 @@
         }
 
         .qr-barcode {
-            display: flex;
-            justify-content: space-between;
+            display: grid;
+            grid-template-columns: 96px 2px minmax(0, 1fr);
+            gap: 10px;
             align-items: center;
             margin-top: 5px;
         }
 
         .qr-barcode svg {
-            height: 100px;
-            width: 100px;
+            height: 88px;
+            width: 88px;
         }
 
         .barcode {
+            min-width: 0;
             font-size: 10px;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .barcode img {
+            display: block;
+            width: 100%;
+            max-width: 210px;
+            height: 58px;
+            object-fit: contain;
+            margin: 0 auto 4px;
+        }
+
+        .barcode h1 {
+            max-width: 100%;
+            font-size: 20px;
+            line-height: 1.1;
+            word-break: break-all;
+            overflow-wrap: anywhere;
         }
 
         hr {
             border: solid 2px black;
-            height: 100%;
+            height: 92px;
+            margin: 0;
         }
 
     </style>
@@ -144,7 +166,7 @@
                 <tr>
                     <td style="padding-bottom: 5px;">
                         <span>Parcel ID:</span>
-                        <h3>{{ $steadfast_consignment_id }}</h3>
+                        <h3>{{ $courier_consignment_id ?? $steadfast_consignment_id }}</h3>
                     </td>
                     <td style="padding-bottom: 5px;">
                         <span>Order ID:</span>
@@ -158,11 +180,11 @@
                 <tr>
                     <td>
                         <span>Shipping Method:</span>
-                        <h3>SteadFast</h3>
+                        <h3>{{ $courier_name ?? 'SteadFast' }}</h3>
                     </td>
                     <td colspan="2">
                         <span>COD Amount:</span>
-                        <h3>{{ !empty($steadfast_amount) ? $steadfast_amount : $total_amount }}</h3>
+                        <h3>{{ !empty($courier_amount ?? $steadfast_amount) ? ($courier_amount ?? $steadfast_amount) : $total_amount }}</h3>
                     </td>
                 </tr>
             </table>
@@ -174,8 +196,8 @@
             <hr>
             <div class="barcode">
                 {!! $barcode_image !!}
-                <h1 style="text-align: center;">
-                    {{ $steadfast_consignment_id }}
+                <h1>
+                    {{ $courier_consignment_id ?? $steadfast_consignment_id }}
                 </h1>
             </div>
         </div>

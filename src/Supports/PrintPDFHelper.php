@@ -135,13 +135,18 @@ class PrintPDFHelper
 
 
 
-        // Fetch SteadFast consignment details from the related SteadFast model
+        // Fetch courier consignment details from the related parcel model.
         $steadfastDetails = DB::table('steadfasts')->where('order_id', $order->id)->first();
+        $courierDriver = $steadfastDetails->courier_driver ?? ($steadfastDetails?->steadfast_is_sent ? 'steadfast' : null);
+        $courierName = $this->courierName($courierDriver);
+        $consignmentId = $steadfastDetails->steadfast_consignment_id ?? 'N/A';
+        $trackingCode = $steadfastDetails->tracking_code ?? $consignmentId;
+        $courierAmount = $steadfastDetails->steadfast_amount ?? 'N/A';
 
         $qrCode = '';
         $barcodeImage = '';
 
-        if (!empty($steadfastDetails->steadfast_consignment_id) || $steadfastDetails->steadfast_consignment_id != null || $steadfastDetails->steadfast_consignment_id != ''){
+        if ($steadfastDetails && ! empty($steadfastDetails->steadfast_consignment_id)) {
            // Generate QR Code
            $renderer = new ImageRenderer(
                 new RendererStyle(400),
@@ -149,10 +154,9 @@ class PrintPDFHelper
             );
 
             $writer = new Writer($renderer);
-            $qrCode = $writer->writeString($steadfastDetails->steadfast_consignment_id);
-            // $qrCodeImage = $qrWriter->writeString($steadfastDetails->steadfast_consignment_id);
+            $qrCode = $writer->writeString($consignmentId);
             $barcodeGenerator = new BarcodeGeneratorPNG();
-            $barcode = base64_encode($barcodeGenerator->getBarcode($steadfastDetails->steadfast_consignment_id, $barcodeGenerator::TYPE_CODE_128));
+            $barcode = base64_encode($barcodeGenerator->getBarcode($consignmentId, $barcodeGenerator::TYPE_CODE_128));
             $barcodeImage = '<img src="data:image/png;base64,' . $barcode . '" alt="Barcode" />';
         }
 
@@ -176,14 +180,29 @@ class PrintPDFHelper
             'shipping_amount' => $order->shipping_amount,
             'order_note' => $order->description,
             'sub_total' => $order->sub_total,
-            'steadfast_consignment_id' => $steadfastDetails->steadfast_consignment_id ?? 'N/A', 
-            'created_at' => $steadfastDetails->created_at ,
-            'steadfast_amount' => $steadfastDetails->steadfast_amount ?? 'N/A',
-            'steadfast_is_sent' => $steadfastDetails->steadfast_is_sent ,
-            'tracking_code' => $steadfastDetails->tracking_code ,
+            'courier_driver' => $courierDriver,
+            'courier_name' => $courierName,
+            'courier_consignment_id' => $consignmentId,
+            'courier_tracking_code' => $trackingCode,
+            'courier_amount' => $courierAmount,
+            'steadfast_consignment_id' => $consignmentId,
+            'created_at' => $steadfastDetails->created_at ?? null,
+            'steadfast_amount' => $courierAmount,
+            'steadfast_is_sent' => $steadfastDetails->steadfast_is_sent ?? false,
+            'tracking_code' => $trackingCode,
             'qr_code_image' =>  $qrCode,  // SVG QR code
             'barcode_image' => $barcodeImage // Base64-encoded barcode image
         ];
+    }
+
+    protected function courierName(?string $driver): string
+    {
+        return match ($driver) {
+            'pathao' => 'Pathao',
+            'redx' => 'RedX',
+            'ecourier' => 'eCourier',
+            default => 'SteadFast',
+        };
     }
 
     /**

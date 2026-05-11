@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>SteadFast Invoice</title>
+    <title>Courier Invoice</title>
     <style>
         
 
@@ -629,7 +629,7 @@
                                     <br>
                                     {{ $data['company_address'] }}
                                     <br>
-                                    {{ $data['company_email'] }}
+                                    {{ $data['company_phone'] }}
                                 </p>
                             </div>
                         </div>
@@ -637,16 +637,16 @@
                             <div class="tm_padd_15_20 tm_round_border">
                                 <div class="tm_mb10 tm_invoice_head tm_align_center">
                                     <div class="tm_invoice_left">
-                                        <p class="tm_mb3"><b class="tm_primary_color">For SteadFast Courier LTD</b></p>
+                                        <p class="tm_mb3"><b class="tm_primary_color">For {{ $data['courier_name'] ?? 'SteadFast' }} Courier</b></p>
                                     </div>
                                     <div class="tm_invoice_right tm_text_right invoice_img stdf-courier-logo ">
-                                        <img class="SteadFast_logo" src="" id="SteadFast_logo" alt="SteadFast Logo">
+                                        <img class="courier-logo" src="{{ route('steadfast.couriers.logo', ['driver' => $data['courier_driver'] ?? 'steadfast']) }}" alt="{{ $data['courier_name'] ?? 'Courier' }} Logo">
                                     </div>
                                 </div>
                                 <hr class="hr">
                                 <div class="tm_invoice_head tm_mb10">
                                     <div class="tm_invoice_left">
-                                        <h5 class="tm_mb2"><b class="tm_primary_color">Parcel ID: #{{ $data['steadfast_consignment_id'] }}</b></h5>
+                                        <h5 class="tm_mb2"><b class="tm_primary_color">Parcel ID: #{{ $data['courier_consignment_id'] ?? $data['steadfast_consignment_id'] }}</b></h5>
                                     </div>
 
                                     <div class="qr-code-container">
@@ -658,7 +658,7 @@
                                         <h5 class="tm_mb2">
                                             <b class="tm_primary_color">
                                                 COD Amount: &#2547;
-                                                {{ !empty($data['steadfast_amount']) ? $data['steadfast_amount'] : $data['total_amount'] }}
+                                                {{ !empty($data['courier_amount'] ?? $data['steadfast_amount']) ? ($data['courier_amount'] ?? $data['steadfast_amount']) : $data['total_amount'] }}
                                             </b>
                                         </h5>
                                     </div>
