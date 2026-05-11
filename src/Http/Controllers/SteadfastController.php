@@ -398,15 +398,11 @@ class SteadfastController extends BaseController
             return response()->json(['status' => false, 'message' => "{$driver->name()} is not enabled yet."]);
         }
 
-        if ($driver->code() !== 'steadfast') {
-            return response()->json(['status' => false, 'message' => 'This courier is ready in UI, but API sending is not connected yet.']);
-        }
-
-        $response = $this->steadfastHandler->placeOrder($ids, $amounts);
+        $response = $this->steadfastHandler->placeOrder($ids, $amounts, $driver->code());
 
         return response()->json([
             'status' => (bool) ($response['status'] ?? false),
-            'message' => $response['message'] ?? 'Unable to send order to Steadfast.',
+            'message' => $response['message'] ?? "Unable to send order to {$driver->name()}.",
         ]);
     }
 

@@ -20,11 +20,12 @@ class SteadfastHenddler
         $this->statusSmsService = $statusSmsService;
     }
 
-    public function placeOrder($ids, $amounts)
+    public function placeOrder($ids, $amounts, ?string $courier = null)
     {
         $response = null;
         $allSuccessful = true;
         $errorMessages = [];
+        $courier = $courier ?: 'steadfast';
 
         try {
             if (is_array($ids)) {
@@ -39,8 +40,8 @@ class SteadfastHenddler
 
                     if ($order) {
                         $data = $this->filterData($order, $amounts[$key]);
-                        $response = $this->courierManager->placeOrder($data);
-                        $isSuccessful = $this->handleSingleResponse($order, $response, $errorMessages);
+                        $response = $this->courierManager->placeOrder($data, $courier);
+                        $isSuccessful = $this->handleSingleResponse($order, $response, $errorMessages, $courier);
                         $allSuccessful = $allSuccessful && $isSuccessful;
                     } else {
                         $allSuccessful = false;
@@ -52,15 +53,17 @@ class SteadfastHenddler
 
                 if ($order) {
                     $data = $this->filterData($order, $amounts);
-                    $response = $this->courierManager->placeOrder($data);
-                    $allSuccessful = $this->handleSingleResponse($order, $response, $errorMessages);
+                    $response = $this->courierManager->placeOrder($data, $courier);
+                    $allSuccessful = $this->handleSingleResponse($order, $response, $errorMessages, $courier);
                 } else {
                     throw new \Exception("Order with ID: $ids not found.");
                 }
             }
 
+            $courierName = $this->courierManager->driver($courier)->name();
+
             if ($allSuccessful) {
-                return ['status' => true, 'message' => 'All orders were successfully sent to Steadfast'];
+                return ['status' => true, 'message' => "All orders were successfully sent to {$courierName}"];
             }
 
             return ['status' => false, 'message' => 'please see the error. Some orders failed to send : ' . implode(', ', $errorMessages)];
@@ -105,11 +108,14 @@ class SteadfastHenddler
      * @param array &$errorMessages
      * @return bool
      */
-    public function handleSingleResponse($order, $response, &$errorMessages): bool
+    public function handleSingleResponse($order, $response, &$errorMessages, ?string $courier = null): bool
     {
+        $courier = $courier ?: 'steadfast';
+        $courierName = $this->courierManager->driver($courier)->name();
+
         try {
             if (!is_array($response)) {
-                $message = 'Steadfast returned an invalid response.';
+                $message = "{$courierName} returned an invalid response.";
                 $this->storeOrderError($order, $message, $response);
                 $errorMessages[] = $message;
 
@@ -133,10 +139,14 @@ class SteadfastHenddler
                     return false;
                 }
 
-                $deliveryStatusResponse = $this->courierManager->checkDeliveryStatusByInvoiceId($invoice);
-                $deliveryStatus = is_array($deliveryStatusResponse)
-                    ? ($deliveryStatusResponse['delivery_status'] ?? null)
-                    : null;
+                $deliveryStatus = $response['delivery_status'] ?? null;
+
+                if (! $deliveryStatus && $this->courierManager->driver($courier)->supports('tracking')) {
+                    $deliveryStatusResponse = $this->courierManager->checkDeliveryStatusByInvoiceId($invoice, $courier);
+                    $deliveryStatus = is_array($deliveryStatusResponse)
+                        ? ($deliveryStatusResponse['delivery_status'] ?? null)
+                        : null;
+                }
 
                 if (!$deliveryStatus) {
                     $deliveryStatus = 'unknown';
@@ -151,7 +161,7 @@ class SteadfastHenddler
                         'tracking_code' => $trackingCode,
                         'steadfast_consignment_id' => $consignmentId,
                         'steadfast_is_sent' => 1,
-                        'courier_driver' => 'steadfast',
+                        'courier_driver' => $courier,
                         'steadfast_amount' => $codAmount,
                         'error' => '',
                     ]
@@ -165,15 +175,15 @@ class SteadfastHenddler
 
                 if ($shipment) {
                     $shipment->tracking_id = $trackingCode;
-                    $shipment->shipping_company_name = 'Stead Fast';
-                    $shipment->tracking_link = 'https://steadfast.com.bd/tracking';
+                    $shipment->shipping_company_name = $courierName;
+                    $shipment->tracking_link = $courier === 'steadfast' ? 'https://steadfast.com.bd/tracking' : null;
                     $shipment->save();
                 }
 
                 return true;
             }
 
-            $message = $response['message'] ?? 'Steadfast rejected the order.';
+            $message = $response['message'] ?? "{$courierName} rejected the order.";
             $this->storeOrderError($order, $message, $response);
             $errorMessages[] = $message;
 

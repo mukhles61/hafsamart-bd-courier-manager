@@ -326,6 +326,10 @@
                                 <span class="form-check-label">Enable Pathao API credentials</span>
                             </label>
                             <div>
+                                <label class="form-label">API Base URL</label>
+                                <input class="form-control" name="pathao_base_url" value="{{ old('pathao_base_url', $config->pathao_base_url ?: 'https://api-hermes.pathao.com') }}">
+                            </div>
+                            <div>
                                 <label class="form-label">Client ID</label>
                                 <input class="form-control" name="pathao_client_id" value="{{ old('pathao_client_id', $config->pathao_client_id) }}">
                             </div>
@@ -334,10 +338,95 @@
                                 <input class="form-control" name="pathao_client_secret" type="password" value="{{ old('pathao_client_secret', $config->pathao_client_secret) }}" autocomplete="off">
                             </div>
                             <div>
-                                <label class="form-label">Store ID</label>
-                                <input class="form-control" name="pathao_store_id" value="{{ old('pathao_store_id', $config->pathao_store_id) }}">
+                                <label class="form-label">Username</label>
+                                <input class="form-control" name="pathao_username" value="{{ old('pathao_username', $config->pathao_username) }}">
                             </div>
-                            <div class="bdcm-courier-note full">Pathao credentials are saved now. Real API sending will be connected in the next courier-specific phase.</div>
+                            <div>
+                                <label class="form-label">Password</label>
+                                <input class="form-control" name="pathao_password" type="password" value="{{ old('pathao_password', $config->pathao_password) }}" autocomplete="off">
+                            </div>
+                            <div>
+                                <label class="form-label">Store</label>
+                                <select class="form-select" name="pathao_store_id">
+                                    <option value="">Select store</option>
+                                    @if($config->pathao_store_id && ! $pathaoStores->contains('pathao_id', (int) $config->pathao_store_id))
+                                        <option value="{{ $config->pathao_store_id }}" selected>Saved store #{{ $config->pathao_store_id }}</option>
+                                    @endif
+                                    @foreach($pathaoStores as $store)
+                                        <option value="{{ $store->pathao_id }}" @selected((string) old('pathao_store_id', $config->pathao_store_id) === (string) $store->pathao_id)>
+                                            {{ $store->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Default City</label>
+                                <select class="form-select" name="pathao_city_id">
+                                    <option value="">Select city</option>
+                                    @if($config->pathao_city_id && ! $pathaoCities->contains('pathao_id', (int) $config->pathao_city_id))
+                                        <option value="{{ $config->pathao_city_id }}" selected>Saved city #{{ $config->pathao_city_id }}</option>
+                                    @endif
+                                    @foreach($pathaoCities as $city)
+                                        <option value="{{ $city->pathao_id }}" @selected((string) old('pathao_city_id', $config->pathao_city_id) === (string) $city->pathao_id)>
+                                            {{ $city->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Default Zone</label>
+                                <select class="form-select" name="pathao_zone_id">
+                                    <option value="">Select zone</option>
+                                    @if($config->pathao_zone_id && ! $pathaoZones->contains('pathao_id', (int) $config->pathao_zone_id))
+                                        <option value="{{ $config->pathao_zone_id }}" selected>Saved zone #{{ $config->pathao_zone_id }}</option>
+                                    @endif
+                                    @foreach($pathaoZones as $zone)
+                                        <option value="{{ $zone->pathao_id }}" @selected((string) old('pathao_zone_id', $config->pathao_zone_id) === (string) $zone->pathao_id)>
+                                            {{ $zone->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Default Area</label>
+                                <select class="form-select" name="pathao_area_id">
+                                    <option value="">Select area</option>
+                                    @if($config->pathao_area_id && ! $pathaoAreas->contains('pathao_id', (int) $config->pathao_area_id))
+                                        <option value="{{ $config->pathao_area_id }}" selected>Saved area #{{ $config->pathao_area_id }}</option>
+                                    @endif
+                                    @foreach($pathaoAreas as $area)
+                                        <option value="{{ $area->pathao_id }}" @selected((string) old('pathao_area_id', $config->pathao_area_id) === (string) $area->pathao_id)>
+                                            {{ $area->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Delivery Type</label>
+                                <input class="form-control" name="pathao_delivery_type" value="{{ old('pathao_delivery_type', $config->pathao_delivery_type ?: 48) }}">
+                            </div>
+                            <div>
+                                <label class="form-label">Item Type</label>
+                                <input class="form-control" name="pathao_item_type" value="{{ old('pathao_item_type', $config->pathao_item_type ?: 2) }}">
+                            </div>
+                            <div>
+                                <label class="form-label">Item Weight</label>
+                                <input class="form-control" name="pathao_item_weight" value="{{ old('pathao_item_weight', $config->pathao_item_weight ?: 0.5) }}">
+                            </div>
+                            <div class="full d-flex flex-wrap gap-2 align-items-center">
+                                <button
+                                    class="btn btn-info"
+                                    type="submit"
+                                    formaction="{{ route('steadfast.couriers.pathao.sync-locations') }}"
+                                    formmethod="POST"
+                                >
+                                    <x-core::icon name="ti ti-cloud-download" />
+                                    Sync Pathao Locations
+                                </button>
+                                <span class="bdcm-courier-note flex-grow-1">
+                                    Sync pulls stores, cities, zones, and areas from Pathao so you do not need to type raw IDs.
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </details>

@@ -60,12 +60,19 @@ class CourierStatusSmsService
             ]);
         }
 
+        $courierName = match ($parcel->courier_driver) {
+            'pathao' => 'Pathao',
+            'redx' => 'RedX',
+            'ecourier' => 'eCourier',
+            default => 'SteadFast',
+        };
+
         $message = $this->renderer->renderForOrder(
             template: $template,
             order: $order,
             parcel: $parcel,
             status: $rawStatus ?: $statusKey,
-            courierName: 'SteadFast'
+            courierName: $courierName
         );
 
         return $this->bridge->sendRaw(
