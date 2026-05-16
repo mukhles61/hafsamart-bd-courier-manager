@@ -21,6 +21,11 @@ class SteadfastRequest extends Request
             'secret_key' => 'nullable|string|max:255',
 
             'auth_token'=> 'required||string|max:255',
+            'steadfast_webhook_enabled' => 'nullable|boolean',
+            'steadfast_webhook_secret' => 'nullable|string|max:500',
+            'pathao_webhook_enabled' => 'nullable|boolean',
+            'pathao_webhook_secret' => 'nullable|string|max:500',
+            'pathao_webhook_integration_secret' => 'nullable|string|max:500',
 
             'use_as_invoice_info' => 'nullable|boolean',
 

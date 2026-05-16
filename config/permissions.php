@@ -46,6 +46,11 @@ return [
         'parent_flag' => 'steadfast.index',
     ],
     [
+        'name' => 'Webhook Logs',
+        'flag' => 'steadfast.logs.webhooks',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
         'name' => 'General Courier Settings',
         'flag' => 'steadfast.steadfasts_configs',
         'parent_flag' => 'steadfast.index',

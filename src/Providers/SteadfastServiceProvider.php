@@ -11,6 +11,7 @@ use Botble\Setting\PanelSections\SettingOthersPanelSection;
 use Botble\Base\PanelSections\PanelSectionItem;
 use Khairulkabir\Steadfast\Console\Commands\DebugCourierStatusMappingCommand;
 use Khairulkabir\Steadfast\Console\Commands\SyncCourierStatusCommand;
+use Khairulkabir\Steadfast\Console\Commands\TestCourierWebhookCommand;
 use Khairulkabir\Steadfast\Console\Commands\TestCourierStatusSmsCommand;
 use Khairulkabir\Steadfast\Contracts\CourierDriverInterface;
 use Khairulkabir\Steadfast\Drivers\ECourierDriver;
@@ -47,6 +48,7 @@ class SteadfastServiceProvider extends ServiceProvider
             DebugCourierStatusMappingCommand::class,
             SyncCourierStatusCommand::class,
             TestCourierStatusSmsCommand::class,
+            TestCourierWebhookCommand::class,
         ]);
     }
 
@@ -155,8 +157,18 @@ class SteadfastServiceProvider extends ServiceProvider
                 ]);
 
                 DashboardMenu::registerItem([
-                    'id' => 'cms-plugins-bd-courier-manager-general-settings',
+                    'id' => 'cms-plugins-bd-courier-manager-webhook-logs',
                     'priority' => 8,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Webhook Logs',
+                    'icon' => 'ti ti-webhook',
+                    'url' => route('steadfast.logs.webhooks'),
+                    'permissions' => ['steadfast.logs.webhooks'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-general-settings',
+                    'priority' => 9,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'General Courier Settings',
                     'icon' => 'ti ti-settings',

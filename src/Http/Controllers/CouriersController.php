@@ -33,6 +33,8 @@ class CouriersController extends BaseController
             'notes' => ['nullable', 'boolean'],
             'api_key' => ['nullable', 'string', 'max:255'],
             'secret_key' => ['nullable', 'string', 'max:255'],
+            'steadfast_webhook_enabled' => ['nullable', 'boolean'],
+            'steadfast_webhook_secret' => ['nullable', 'string', 'max:500'],
             'pathao_enabled' => ['nullable', 'boolean'],
             'pathao_base_url' => ['nullable', 'url', 'max:255'],
             'pathao_client_id' => ['nullable', 'string', 'max:255'],
@@ -40,6 +42,9 @@ class CouriersController extends BaseController
             'pathao_username' => ['nullable', 'string', 'max:255'],
             'pathao_password' => ['nullable', 'string', 'max:500'],
             'pathao_store_id' => ['nullable', 'string', 'max:255'],
+            'pathao_webhook_enabled' => ['nullable', 'boolean'],
+            'pathao_webhook_secret' => ['nullable', 'string', 'max:500'],
+            'pathao_webhook_integration_secret' => ['nullable', 'string', 'max:500'],
             'redx_enabled' => ['nullable', 'boolean'],
             'redx_api_token' => ['nullable', 'string', 'max:500'],
             'redx_store_id' => ['nullable', 'string', 'max:255'],
@@ -49,7 +54,7 @@ class CouriersController extends BaseController
             'ecourier_user_id' => ['nullable', 'string', 'max:255'],
         ]);
 
-        foreach (['enable_disable', 'notes', 'pathao_enabled', 'redx_enabled', 'ecourier_enabled'] as $field) {
+        foreach (['enable_disable', 'notes', 'steadfast_webhook_enabled', 'pathao_enabled', 'pathao_webhook_enabled', 'redx_enabled', 'ecourier_enabled'] as $field) {
             $data[$field] = (bool) ($data[$field] ?? false);
         }
 

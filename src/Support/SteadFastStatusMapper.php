@@ -12,19 +12,24 @@ class SteadFastStatusMapper
         $status = str_replace([' ', '-'], '_', $status);
 
         return match ($status) {
-            '', 'unknown' => CourierStatusEnum::Pending,
+            '', 'unknown' => CourierStatusEnum::Unknown,
             'pending' => CourierStatusEnum::Pending,
             'processing' => CourierStatusEnum::Processing,
             'sent', 'sent_to_courier', 'consignment_created' => CourierStatusEnum::SentToCourier,
+            'pickup_assigned', 'assigned_for_pickup' => CourierStatusEnum::PickupAssigned,
             'picked', 'picked_up', 'pickup_complete' => CourierStatusEnum::Picked,
+            'hub_received', 'at_the_sorting_hub' => CourierStatusEnum::HubReceived,
             'in_transit', 'shipped' => CourierStatusEnum::InTransit,
-            'out_for_delivery' => CourierStatusEnum::OutForDelivery,
-            'delivered', 'partial_delivered' => CourierStatusEnum::Delivered,
+            'last_mile_hub', 'received_at_last_mile_hub' => CourierStatusEnum::LastMileHub,
+            'out_for_delivery', 'assigned_for_delivery' => CourierStatusEnum::OutForDelivery,
+            'delivered' => CourierStatusEnum::Delivered,
+            'partial_delivered', 'partial_delivery' => CourierStatusEnum::PartialDelivered,
             'cancelled', 'canceled' => CourierStatusEnum::Cancelled,
             'returned', 'return', 'returned_to_merchant' => CourierStatusEnum::Returned,
-            'hold', 'on_hold' => CourierStatusEnum::Hold,
+            'hold' => CourierStatusEnum::Hold,
+            'on_hold' => CourierStatusEnum::OnHold,
             'failed', 'error', 'delivery_failed' => CourierStatusEnum::Failed,
-            default => CourierStatusEnum::Pending,
+            default => CourierStatusEnum::Unknown,
         };
     }
 

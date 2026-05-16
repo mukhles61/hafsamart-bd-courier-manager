@@ -6,6 +6,12 @@ use Botble\Base\Facades\AdminHelper;
 Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], function () {
 
     Route::any('steadfast/webhook', 'SteadfastController@webhookHandler')->name('steadfast.webhook');
+    Route::post('courier/webhooks/steadfast', 'CourierWebhookController@steadfast')
+        ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+        ->name('steadfast.webhooks.steadfast');
+    Route::post('courier/webhooks/pathao', 'CourierWebhookController@pathao')
+        ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+        ->name('steadfast.webhooks.pathao');
 
     AdminHelper::registerRoutes(function () {
         Route::group(['prefix' => 'steadfasts', 'as' => 'steadfast.'], function () {
@@ -23,6 +29,8 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::post('fraud/usage', 'FraudCheckController@usage')->name('fraud.usage');
             Route::get('logs/sms', 'LogsController@sms')->name('logs.sms');
             Route::get('logs/courier', 'LogsController@courier')->name('logs.courier');
+            Route::get('logs/webhooks', 'LogsController@webhooks')->name('logs.webhooks');
+            Route::post('logs/webhooks/{log}/retry', 'LogsController@retryWebhook')->name('logs.webhooks.retry');
             Route::get('orders/{order}/quick-view', 'SteadfastController@quickViewOrder')->name('orders.quick-view');
 
             Route::resource('', 'SteadfastController')->parameters(['' => 'steadfast']);

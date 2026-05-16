@@ -309,6 +309,24 @@
                                 <label class="form-label">Secret Key</label>
                                 <input class="form-control" name="secret_key" type="password" value="{{ old('secret_key', $config->secret_key) }}" autocomplete="off">
                             </div>
+                            <label class="form-check form-switch full">
+                                <input type="hidden" name="steadfast_webhook_enabled" value="0">
+                                <input class="form-check-input" name="steadfast_webhook_enabled" type="checkbox" value="1" @checked((bool) $config->steadfast_webhook_enabled)>
+                                <span class="form-check-label">Enable SteadFast webhook</span>
+                            </label>
+                            <div>
+                                <label class="form-label">Webhook Callback URL</label>
+                                <div class="input-group">
+                                    <input class="form-control" value="{{ route('steadfast.webhooks.steadfast') }}" readonly>
+                                    <button class="btn btn-outline-secondary bdcm-copy-webhook" type="button" data-copy="{{ route('steadfast.webhooks.steadfast') }}">
+                                        <x-core::icon name="ti ti-copy" />
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">Webhook Secret (optional)</label>
+                                <input class="form-control" name="steadfast_webhook_secret" type="password" value="{{ old('steadfast_webhook_secret', $config->steadfast_webhook_secret) }}" autocomplete="off">
+                            </div>
                         </div>
                     </div>
                 </details>
@@ -358,6 +376,28 @@
                                         </option>
                                     @endforeach
                                 </select>
+                            </div>
+                            <label class="form-check form-switch full">
+                                <input type="hidden" name="pathao_webhook_enabled" value="0">
+                                <input class="form-check-input" name="pathao_webhook_enabled" type="checkbox" value="1" @checked((bool) $config->pathao_webhook_enabled)>
+                                <span class="form-check-label">Enable Pathao webhook</span>
+                            </label>
+                            <div>
+                                <label class="form-label">Webhook Callback URL</label>
+                                <div class="input-group">
+                                    <input class="form-control" value="{{ route('steadfast.webhooks.pathao') }}" readonly>
+                                    <button class="btn btn-outline-secondary bdcm-copy-webhook" type="button" data-copy="{{ route('steadfast.webhooks.pathao') }}">
+                                        <x-core::icon name="ti ti-copy" />
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">Webhook Secret</label>
+                                <input class="form-control" name="pathao_webhook_secret" type="password" value="{{ old('pathao_webhook_secret', $config->pathao_webhook_secret) }}" autocomplete="off">
+                            </div>
+                            <div>
+                                <label class="form-label">Integration Verification Secret</label>
+                                <input class="form-control" name="pathao_webhook_integration_secret" type="password" value="{{ old('pathao_webhook_integration_secret', $config->pathao_webhook_integration_secret) }}" autocomplete="off">
                             </div>
                         </div>
                     </div>
@@ -419,4 +459,15 @@
             </div>
         </form>
     </div>
+    <script>
+        document.querySelectorAll('.bdcm-copy-webhook').forEach((button) => {
+            button.addEventListener('click', () => {
+                navigator.clipboard.writeText(button.dataset.copy || '').then(() => {
+                    if (window.Botble) {
+                        Botble.showSuccess('Webhook URL copied.');
+                    }
+                });
+            });
+        });
+    </script>
 @endsection

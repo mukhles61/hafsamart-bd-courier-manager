@@ -84,12 +84,19 @@ class SteadfastForm extends SettingForm
                     ->value($config->terms_conditions)
                 )
 
-             // Add Terms & Conditions field
-             ->add('callback_url', 
+             ->add('steadfast_webhook_callback_url', 
              TextField::class, 
              TextFieldOption::make()
-                 ->label(__('callback_url'))
-                 ->value(route('steadfast.webhook'))
+                 ->label(__('SteadFast Webhook Callback URL'))
+                 ->value(route('steadfast.webhooks.steadfast'))
+                 ->disabled()
+             )
+
+             ->add('pathao_webhook_callback_url', 
+             TextField::class, 
+             TextFieldOption::make()
+                 ->label(__('Pathao Webhook Callback URL'))
+                 ->value(route('steadfast.webhooks.pathao'))
                  ->disabled()
              )
 

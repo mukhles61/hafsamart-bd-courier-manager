@@ -1,0 +1,234 @@
+<?php
+
+namespace Khairulkabir\Steadfast\Services\Webhooks;
+
+use Botble\Ecommerce\Models\Order;
+use Carbon\Carbon;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
+use Khairulkabir\Steadfast\Models\CourierWebhookLog;
+use Khairulkabir\Steadfast\Models\Steadfast;
+use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
+
+class CourierWebhookProcessor
+{
+    public function __construct(protected CourierStatusSmsService $statusSmsService)
+    {
+    }
+
+    public function processSteadFast(array $payload): CourierWebhookLog
+    {
+        return $this->process('steadfast', [
+            'event' => (string) ($payload['notification_type'] ?? 'delivery_status'),
+            'consignment_id' => $this->stringValue($payload['consignment_id'] ?? null),
+            'merchant_order_id' => $this->stringValue($payload['invoice'] ?? $payload['merchant_order_id'] ?? null),
+            'status' => $this->normalizeSteadFastStatus($payload['status'] ?? null),
+            'has_status' => array_key_exists('status', $payload),
+            'raw_status' => $this->stringValue($payload['status'] ?? null),
+            'tracking_message' => $this->stringValue($payload['tracking_message'] ?? null),
+            'updated_at' => $this->dateValue($payload['updated_at'] ?? null),
+            'payload' => $payload,
+        ]);
+    }
+
+    public function processPathao(array $payload): CourierWebhookLog
+    {
+        $event = $this->stringValue($payload['event'] ?? $payload['type'] ?? 'order.updated') ?: 'order.updated';
+        $data = Arr::get($payload, 'data', []);
+        $body = is_array($data) ? array_merge($payload, $data) : $payload;
+
+        return $this->process('pathao', [
+            'event' => $event,
+            'consignment_id' => $this->stringValue($body['consignment_id'] ?? $body['tracking_number'] ?? $body['tracking_id'] ?? $body['consignmentId'] ?? null),
+            'merchant_order_id' => $this->stringValue($body['merchant_order_id'] ?? $body['merchant_order_code'] ?? $body['merchantOrderId'] ?? null),
+            'status' => $this->normalizePathaoStatus($event, $body['status'] ?? null),
+            'has_status' => true,
+            'raw_status' => $this->stringValue($body['status'] ?? $event),
+            'tracking_message' => $this->stringValue($body['tracking_message'] ?? $body['message'] ?? $event),
+            'updated_at' => $this->dateValue($body['updated_at'] ?? $body['updatedAt'] ?? $payload['updated_at'] ?? null),
+            'payload' => $payload,
+        ]);
+    }
+
+    public function retry(CourierWebhookLog $log): CourierWebhookLog
+    {
+        $payload = json_decode((string) $log->payload_json, true) ?: [];
+
+        return $log->courier === 'pathao'
+            ? $this->processPathao($payload)
+            : $this->processSteadFast($payload);
+    }
+
+    protected function process(string $courier, array $data): CourierWebhookLog
+    {
+        $payload = $data['payload'] ?? [];
+        $parcel = $this->findParcel(
+            courier: $courier,
+            consignmentId: $data['consignment_id'] ?? null,
+            merchantOrderId: $data['merchant_order_id'] ?? null
+        );
+
+        $order = $parcel?->order;
+        $oldStatus = $parcel?->stdf_delivery_status;
+        $hasStatus = (bool) ($data['has_status'] ?? true);
+        $newStatus = $hasStatus ? ($data['status'] ?: CourierStatusEnum::Unknown->value) : null;
+        $changed = $parcel && $newStatus !== null && $oldStatus !== $newStatus;
+        $smsLog = null;
+        $errorMessage = null;
+
+        try {
+            DB::transaction(function () use ($parcel, $order, $newStatus, $changed, $data, &$smsLog): void {
+                if (! $parcel) {
+                    return;
+                }
+
+                if ($changed) {
+                    $parcel->forceFill([
+                        'stdf_delivery_status' => $newStatus,
+                    ])->save();
+
+                    if ($order && $newStatus !== CourierStatusEnum::Unknown->value) {
+                        $smsLog = $this->statusSmsService->sendForStatus(
+                            order: $order,
+                            parcel: $parcel,
+                            status: $newStatus,
+                            rawStatus: $data['raw_status'] ?: $newStatus
+                        );
+                    }
+                }
+            });
+        } catch (\Throwable $exception) {
+            $errorMessage = $exception->getMessage();
+        }
+
+        return CourierWebhookLog::query()->create([
+            'courier' => $courier,
+            'event' => $data['event'] ?? null,
+            'consignment_id' => $data['consignment_id'] ?? null,
+            'merchant_order_id' => $data['merchant_order_id'] ?? null,
+            'order_id' => $order?->getKey(),
+            'steadfast_id' => $parcel?->getKey(),
+            'old_status' => $oldStatus,
+            'new_status' => $newStatus,
+            'tracking_message' => $data['tracking_message'] ?? null,
+            'payload_json' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'sms_sent' => (bool) $smsLog,
+            'sms_result' => $smsLog ? sprintf('%s #%s', $smsLog->status, $smsLog->getKey()) : null,
+            'processed' => (bool) ($parcel && ! $errorMessage),
+            'error_message' => $errorMessage ?: ($parcel ? null : 'Courier order not found.'),
+            'courier_updated_at' => $data['updated_at'] ?? null,
+        ]);
+    }
+
+    protected function findParcel(string $courier, ?string $consignmentId, ?string $merchantOrderId): ?Steadfast
+    {
+        $query = Steadfast::query()->with('order');
+
+        if ($consignmentId) {
+            $parcel = (clone $query)
+                ->where(function ($query) use ($consignmentId) {
+                    $query
+                        ->where('steadfast_consignment_id', $consignmentId)
+                        ->orWhere('tracking_code', $consignmentId);
+                })
+                ->first();
+
+            if ($parcel) {
+                return $parcel;
+            }
+        }
+
+        if (! $merchantOrderId) {
+            return null;
+        }
+
+        $merchantOrderId = trim($merchantOrderId);
+        $orderId = ltrim($merchantOrderId, '#');
+
+        return Steadfast::query()
+            ->with('order')
+            ->where(function ($query) use ($orderId, $merchantOrderId) {
+                if (is_numeric($orderId)) {
+                    $query->where('order_id', (int) $orderId);
+                }
+
+                $query->orWhereHas('order', function ($query) use ($merchantOrderId, $orderId) {
+                    $query
+                        ->where('code', $merchantOrderId)
+                        ->orWhere('code', '#' . $orderId)
+                        ->orWhere('id', $orderId);
+                });
+            })
+            ->where(function ($query) use ($courier) {
+                $query->where('courier_driver', $courier);
+
+                if ($courier === 'steadfast') {
+                    $query->orWhereNull('courier_driver')->orWhere('courier_driver', '');
+                }
+            })
+            ->first();
+    }
+
+    protected function normalizeSteadFastStatus(mixed $status): string
+    {
+        $status = str_replace([' ', '-'], '_', strtolower(trim((string) $status)));
+
+        return match ($status) {
+            'pending' => CourierStatusEnum::Pending->value,
+            'delivered' => CourierStatusEnum::Delivered->value,
+            'partial_delivered' => CourierStatusEnum::PartialDelivered->value,
+            'cancelled', 'canceled' => CourierStatusEnum::Returned->value,
+            'unknown', '' => CourierStatusEnum::Unknown->value,
+            default => $status ?: CourierStatusEnum::Unknown->value,
+        };
+    }
+
+    protected function normalizePathaoStatus(string $event, mixed $status = null): string
+    {
+        $event = str_replace('_', '-', strtolower(trim($event)));
+        $status = str_replace([' ', '-'], '_', strtolower(trim((string) $status)));
+
+        return match ($event) {
+            'order.pickup-requested' => CourierStatusEnum::SentToCourier->value,
+            'order.assigned-for-pickup' => CourierStatusEnum::PickupAssigned->value,
+            'order.pickup' => CourierStatusEnum::Picked->value,
+            'order.at-the-sorting-hub' => CourierStatusEnum::HubReceived->value,
+            'order.in-transit' => CourierStatusEnum::InTransit->value,
+            'order.received-at-last-mile-hub' => CourierStatusEnum::LastMileHub->value,
+            'order.assigned-for-delivery' => CourierStatusEnum::OutForDelivery->value,
+            'order.delivered' => CourierStatusEnum::Delivered->value,
+            'order.partial-delivery' => CourierStatusEnum::PartialDelivered->value,
+            'order.return', 'order.returned-to-merchant' => CourierStatusEnum::Returned->value,
+            'order.delivery-failed' => CourierStatusEnum::Failed->value,
+            'order.on-hold' => CourierStatusEnum::OnHold->value,
+            default => match ($status) {
+                'delivered' => CourierStatusEnum::Delivered->value,
+                'pending' => CourierStatusEnum::Pending->value,
+                default => CourierStatusEnum::Unknown->value,
+            },
+        };
+    }
+
+    protected function stringValue(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return trim((string) $value);
+    }
+
+    protected function dateValue(mixed $value): ?Carbon
+    {
+        if (! $value) {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+}
