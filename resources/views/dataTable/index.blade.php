@@ -71,6 +71,19 @@
                 column-gap: 10px;
                 align-items: start;
                 box-shadow: 0 6px 18px rgba(15, 23, 42, .03);
+                color: inherit;
+                text-decoration: none;
+                transition: .15s ease;
+            }
+            .bdcm-order-kpi:hover {
+                border-color: #206bc4;
+                box-shadow: 0 10px 24px rgba(32, 107, 196, .10);
+                text-decoration: none;
+                transform: translateY(-1px);
+            }
+            .bdcm-order-kpi.is-active {
+                border-color: #206bc4;
+                background: #f8fbff;
             }
             .bdcm-order-kpi-icon {
                 width: 34px;
@@ -483,7 +496,7 @@
                 </div>
                 <div class="bdcm-courier-filter-strip" aria-label="Courier filters">
                     @php
-                        $courierFilterBaseQuery = request()->except(['page', 'courier_filter']);
+                        $courierFilterBaseQuery = request()->except(['page', 'courier_filter', 'delivery_status_filter', 'delivery_status_group']);
                         $allCourierQuery = array_filter($courierFilterBaseQuery, static fn ($value) => $value !== null && $value !== '');
                     @endphp
                     <a href="{{ route('steadfast.index', $allCourierQuery) }}" class="bdcm-courier-filter-button {{ empty($selectedCourier) ? 'is-active' : '' }}">
@@ -530,6 +543,14 @@
                                 </button>
                             </div>
                             @foreach ($courierDrivers as $driver)
+                                @php
+                                    $hasLiveDriver = (bool) ($driver['enabled'] ?? false);
+                                    $balanceLabel = match (true) {
+                                        $driver['code'] === 'steadfast' => 'Refresh',
+                                        $hasLiveDriver => 'Live',
+                                        default => 'Soon',
+                                    };
+                                @endphp
                                 <div class="bdcm-balance-row" data-balance-driver="{{ $driver['code'] }}">
                                     <span class="bdcm-balance-logo">
                                         @if (! empty($driver['logo']))
@@ -541,8 +562,8 @@
                                     <span>
                                         <span class="bdcm-balance-name">{{ $driver['name'] }}</span>
                                     </span>
-                                    <span class="{{ $driver['code'] === 'steadfast' ? 'bdcm-balance-value' : 'bdcm-balance-muted' }}" data-balance-value="{{ $driver['code'] }}">
-                                        {{ $driver['code'] === 'steadfast' ? 'Refresh' : 'Soon' }}
+                                    <span class="{{ $driver['code'] === 'steadfast' || $hasLiveDriver ? 'bdcm-balance-value' : 'bdcm-balance-muted' }}" data-balance-value="{{ $driver['code'] }}">
+                                        {{ $balanceLabel }}
                                     </span>
                                 </div>
                             @endforeach
@@ -567,14 +588,19 @@
         <div class="bdcm-order-toolbar">
             <div class="bdcm-order-kpis">
                 @foreach ($orderManageCards as $card)
-                    <div class="bdcm-order-kpi bdcm-kpi-{{ $card['tone'] }}">
+                    @php
+                        $kpiQuery = array_filter(array_merge(request()->except(['page', 'delivery_status_filter', 'delivery_status_group']), [
+                            'delivery_status_group' => $card['group'],
+                        ]), static fn ($value) => $value !== null && $value !== '');
+                    @endphp
+                    <a href="{{ route('steadfast.index', $kpiQuery) }}" class="bdcm-order-kpi bdcm-kpi-{{ $card['tone'] }} {{ $selectedDeliveryStatusGroup === $card['group'] ? 'is-active' : '' }}">
                         <span class="bdcm-order-kpi-icon"><i class="{{ $card['icon'] }}"></i></span>
                         <div>
                             <div class="bdcm-order-kpi-label">{{ $card['label'] }}</div>
                             <div class="bdcm-order-kpi-value">{{ number_format($card['value']) }}</div>
                         </div>
                         <div class="bdcm-order-kpi-trend"><strong>Live</strong> total</div>
-                    </div>
+                    </a>
                 @endforeach
             </div>
             <form method="GET" action="{{ route('steadfast.index') }}" class="bdcm-date-filter">

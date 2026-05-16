@@ -91,6 +91,9 @@ class SteadfastHenddler
             'invoice' => $orderCode,
             'recipient_name' => $order->shippingAddress->name,
             'recipient_phone' => PhoneNumber::normalize($order->shippingAddress->phone),
+            'recipient_city_name' => (string) ($order->shippingAddress->city_name ?: $order->shippingAddress->city),
+            'recipient_zone_name' => (string) ($order->shippingAddress->state_name ?: $order->shippingAddress->state),
+            'recipient_area_name' => (string) ($order->shippingAddress->address ?: ''),
             'recipient_address' => $order->shippingAddress->address . ', ' .
                                    $order->shippingAddress->city_name . ', ' .
                                    $order->shippingAddress->state_name . ', ' .

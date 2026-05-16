@@ -74,6 +74,7 @@ class SteadfastController extends BaseController
         $search = $request->get('search');
         $statusFilter = $request->get('status_filter');
         $deliveryStatusFilter = $request->get('delivery_status_filter');
+        $deliveryStatusGroupFilter = $request->get('delivery_status_group');
         $courierFilter = $request->get('courier_filter');
         $dateFrom = $request->get('date_from');
         $dateTo = $request->get('date_to');
@@ -94,7 +95,26 @@ class SteadfastController extends BaseController
             $statusFilter = null;
         }
 
+        $statusGroups = [
+            'pickup_requested' => ['in_review'],
+            'courier_pending' => ['pending', 'unknown', 'unknown_approval_pending', null, ''],
+            'on_hold' => ['hold'],
+            'delivered_approval' => ['delivered_approval_pending'],
+            'partial_approval' => ['partial_delivered_approval_pending'],
+            'delivered' => ['delivered'],
+            'partial_delivered' => ['partial_delivered'],
+            'returned' => ['cancelled', 'cancelled_approval_pending', 'returned'],
+        ];
+
         if (! array_key_exists((string) $deliveryStatusFilter, $deliveryStatusChoices)) {
+            $deliveryStatusFilter = null;
+        }
+
+        if (! array_key_exists((string) $deliveryStatusGroupFilter, $statusGroups)) {
+            $deliveryStatusGroupFilter = null;
+        }
+
+        if ($deliveryStatusGroupFilter) {
             $deliveryStatusFilter = null;
         }
 
@@ -106,6 +126,7 @@ class SteadfastController extends BaseController
         $data = Steadfast::orderList($perPage, $search, [
             'status' => $statusFilter,
             'delivery_status' => $deliveryStatusFilter,
+            'delivery_statuses' => $deliveryStatusGroupFilter ? $statusGroups[$deliveryStatusGroupFilter] : null,
             'courier' => $courierFilter,
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
@@ -121,6 +142,10 @@ class SteadfastController extends BaseController
 
         if (! empty($dateTo)) {
             $courierStatusQuery->whereDate('ec_orders.created_at', '<=', $dateTo);
+        }
+
+        if (! empty($statusFilter)) {
+            $courierStatusQuery->where('ec_orders.status', $statusFilter);
         }
 
         if ($courierFilter === 'not_sent') {
@@ -144,60 +169,72 @@ class SteadfastController extends BaseController
         }
 
         $courierStatusCounts = $courierStatusQuery
-            ->select('stdf_delivery_status', DB::raw('count(*) as total'))
-            ->groupBy('stdf_delivery_status')
-            ->pluck('total', 'stdf_delivery_status');
+            ->selectRaw("LOWER(COALESCE(NULLIF(steadfasts.stdf_delivery_status, ''), '__empty__')) as delivery_status_key, count(*) as total")
+            ->groupBy('delivery_status_key')
+            ->pluck('total', 'delivery_status_key');
 
         $countCourierStatuses = static function (array $statuses) use ($courierStatusCounts): int {
-            return array_sum(array_map(static fn ($status) => (int) ($courierStatusCounts[$status] ?? 0), $statuses));
+            return array_sum(array_map(static function ($status) use ($courierStatusCounts): int {
+                $key = ($status === null || $status === '') ? '__empty__' : strtolower((string) $status);
+
+                return (int) ($courierStatusCounts[$key] ?? 0);
+            }, $statuses));
         };
 
         $orderManageCards = [
             [
                 'label' => 'Pickup Requested',
+                'group' => 'pickup_requested',
                 'value' => $countCourierStatuses(['in_review']),
                 'tone' => 'purple',
                 'icon' => 'fa fa-box',
             ],
             [
                 'label' => 'Courier Pending',
+                'group' => 'courier_pending',
                 'value' => $countCourierStatuses(['pending', 'unknown', 'unknown_approval_pending', null, '']),
                 'tone' => 'blue',
                 'icon' => 'fa fa-clock',
             ],
             [
                 'label' => 'On Hold',
+                'group' => 'on_hold',
                 'value' => $countCourierStatuses(['hold']),
                 'tone' => 'orange',
                 'icon' => 'fa fa-pause-circle',
             ],
             [
                 'label' => 'Delivered Approval',
+                'group' => 'delivered_approval',
                 'value' => $countCourierStatuses(['delivered_approval_pending']),
                 'tone' => 'orange',
                 'icon' => 'fa fa-truck-fast',
             ],
             [
                 'label' => 'Partial Approval',
+                'group' => 'partial_approval',
                 'value' => $countCourierStatuses(['partial_delivered_approval_pending']),
                 'tone' => 'amber',
                 'icon' => 'fa fa-circle-half-stroke',
             ],
             [
                 'label' => 'Delivered',
+                'group' => 'delivered',
                 'value' => $countCourierStatuses(['delivered']),
                 'tone' => 'green',
                 'icon' => 'fa fa-check',
             ],
             [
                 'label' => 'Partial Delivered',
+                'group' => 'partial_delivered',
                 'value' => $countCourierStatuses(['partial_delivered']),
                 'tone' => 'amber',
                 'icon' => 'fa fa-circle-half-stroke',
             ],
             [
                 'label' => 'Returned',
-                'value' => $countCourierStatuses(['cancelled', 'cancelled_approval_pending']),
+                'group' => 'returned',
+                'value' => $countCourierStatuses(['cancelled', 'cancelled_approval_pending', 'returned']),
                 'tone' => 'red',
                 'icon' => 'fa fa-rotate-left',
             ],
@@ -221,6 +258,7 @@ class SteadfastController extends BaseController
             'courierChoices' => $courierChoices,
             'selectedStatus' => $statusFilter,
             'selectedDeliveryStatus' => $deliveryStatusFilter,
+            'selectedDeliveryStatusGroup' => $deliveryStatusGroupFilter,
             'selectedCourier' => $courierFilter,
             'selectedDateFrom' => $dateFrom,
             'selectedDateTo' => $dateTo,

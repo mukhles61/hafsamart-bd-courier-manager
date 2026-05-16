@@ -26,15 +26,13 @@ class PathaoApiService
             && filled($this->config->pathao_client_secret)
             && filled($this->config->pathao_username)
             && filled($this->config->pathao_password)
-            && filled($this->config->pathao_store_id)
-            && filled($this->config->pathao_city_id)
-            && filled($this->config->pathao_zone_id);
+            && filled($this->config->pathao_store_id);
     }
 
     public function placeOrder(array $data): array
     {
         if (! $this->isConfigured()) {
-            return $this->failed('Please enable Pathao and fill client, login, store, city, and zone settings.');
+            return $this->failed('Please enable Pathao and fill client, login, and store settings.');
         }
 
         $token = $this->accessToken();
@@ -148,9 +146,6 @@ class PathaoApiService
             'recipient_name' => (string) ($data['recipient_name'] ?? ''),
             'recipient_phone' => (string) ($data['recipient_phone'] ?? ''),
             'recipient_address' => (string) ($data['recipient_address'] ?? ''),
-            'recipient_city' => (int) $this->config->pathao_city_id,
-            'recipient_zone' => (int) $this->config->pathao_zone_id,
-            'recipient_area' => filled($this->config->pathao_area_id) ? (int) $this->config->pathao_area_id : null,
             'delivery_type' => (int) ($this->config->pathao_delivery_type ?: 48),
             'item_type' => (int) ($this->config->pathao_item_type ?: 2),
             'special_instruction' => (string) ($data['note'] ?? ''),
@@ -161,6 +156,151 @@ class PathaoApiService
         ];
 
         return array_filter($payload, static fn ($value) => $value !== null);
+    }
+
+    protected function resolveRecipientLocation(array $data, ?string $accessToken = null): array
+    {
+        $cityName = (string) ($data['recipient_city_name'] ?? '');
+        $zoneName = (string) ($data['recipient_zone_name'] ?? '');
+        $areaText = trim((string) (($data['recipient_area_name'] ?? '') . ' ' . ($data['recipient_address'] ?? '')));
+
+        $city = $this->findPathaoLocation('city', $cityName);
+
+        if (! $city && $accessToken) {
+            $this->syncCities($accessToken);
+            $city = $this->findPathaoLocation('city', $cityName);
+        }
+
+        if (! $city) {
+            return [
+                'ok' => false,
+                'message' => "Pathao city was not matched from order address ({$cityName}). Sync Pathao locations and fix the order city before sending.",
+            ];
+        }
+
+        $zone = $this->findPathaoLocation('zone', $zoneName, $city->pathao_id)
+            ?: $this->findPathaoLocationFromText('zone', $areaText, $city->pathao_id);
+
+        if (! $zone && $accessToken) {
+            $this->syncZonesForCity($city->pathao_id, $accessToken);
+
+            $zone = $this->findPathaoLocation('zone', $zoneName, $city->pathao_id)
+                ?: $this->findPathaoLocationFromText('zone', $areaText, $city->pathao_id);
+        }
+
+        if (! $zone) {
+            return [
+                'ok' => false,
+                'message' => "Pathao zone was not matched for {$city->name}. Fix the order zone/address before sending.",
+            ];
+        }
+
+        $area = $this->findPathaoLocation('area', (string) ($data['recipient_area_name'] ?? ''), $zone->pathao_id)
+            ?: $this->findPathaoLocationFromText('area', $areaText, $zone->pathao_id);
+
+        if (! $area && $accessToken) {
+            $this->syncAreasForZone($zone->pathao_id, $accessToken);
+
+            $area = $this->findPathaoLocation('area', (string) ($data['recipient_area_name'] ?? ''), $zone->pathao_id)
+                ?: $this->findPathaoLocationFromText('area', $areaText, $zone->pathao_id);
+        }
+
+        return [
+            'ok' => true,
+            'city_id' => $city->pathao_id,
+            'zone_id' => $zone->pathao_id,
+            'area_id' => $area?->pathao_id,
+        ];
+    }
+
+    protected function syncCities(string $accessToken): void
+    {
+        try {
+            $this->getApiCollection(
+                '/aladdin/api/v1/countries/1/city-list',
+                ['Authorization' => 'Bearer ' . $accessToken],
+                'city_id',
+                'city_name',
+                'city'
+            );
+        } catch (\Throwable) {
+            // The caller will return a readable "not matched" message.
+        }
+    }
+
+    protected function syncZonesForCity(int $cityId, string $accessToken): void
+    {
+        try {
+            $this->getApiCollection(
+                "/aladdin/api/v1/cities/{$cityId}/zone-list",
+                ['Authorization' => 'Bearer ' . $accessToken],
+                'zone_id',
+                'zone_name',
+                'zone',
+                $cityId
+            );
+        } catch (\Throwable) {
+            // The caller will return a readable "not matched" message.
+        }
+    }
+
+    protected function syncAreasForZone(int $zoneId, string $accessToken): void
+    {
+        try {
+            $this->getApiCollection(
+                "/aladdin/api/v1/zones/{$zoneId}/area-list",
+                ['Authorization' => 'Bearer ' . $accessToken],
+                'area_id',
+                'area_name',
+                'area',
+                $zoneId
+            );
+        } catch (\Throwable) {
+            // Area is optional for Pathao, so failure should not block zone-safe sending.
+        }
+    }
+
+    protected function findPathaoLocation(string $type, string $name, ?int $parentId = null): ?PathaoLocation
+    {
+        $normalized = $this->normalizeLocationText($name);
+
+        if ($normalized === '') {
+            return null;
+        }
+
+        return PathaoLocation::query()
+            ->where('type', $type)
+            ->when($parentId, fn ($query) => $query->where('parent_pathao_id', $parentId))
+            ->get()
+            ->first(fn (PathaoLocation $location) => $this->normalizeLocationText($location->name) === $normalized);
+    }
+
+    protected function findPathaoLocationFromText(string $type, string $text, ?int $parentId = null): ?PathaoLocation
+    {
+        $normalized = $this->normalizeLocationText($text);
+
+        if ($normalized === '') {
+            return null;
+        }
+
+        return PathaoLocation::query()
+            ->where('type', $type)
+            ->when($parentId, fn ($query) => $query->where('parent_pathao_id', $parentId))
+            ->get()
+            ->sortByDesc(fn (PathaoLocation $location) => strlen($this->normalizeLocationText($location->name)))
+            ->first(function (PathaoLocation $location) use ($normalized) {
+                $locationName = $this->normalizeLocationText($location->name);
+
+                return $locationName !== '' && str_contains($normalized, $locationName);
+            });
+    }
+
+    protected function normalizeLocationText(string $text): string
+    {
+        $text = strtolower(trim($text));
+        $text = preg_replace('/[^a-z0-9]+/', ' ', $text) ?: '';
+
+        return trim(preg_replace('/\s+/', ' ', $text) ?: '');
     }
 
     protected function isCredentialReady(): bool

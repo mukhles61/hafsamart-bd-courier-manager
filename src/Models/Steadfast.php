@@ -102,15 +102,44 @@ class Steadfast extends BaseModel
             }
         }
 
-        if (! empty($filters['delivery_status'])) {
-            if ($filters['delivery_status'] === 'unknown') {
+        if (! empty($filters['delivery_statuses']) && is_array($filters['delivery_statuses'])) {
+            $statuses = array_values(array_filter(
+                array_map(
+                    static fn ($status) => is_string($status) ? strtolower($status) : $status,
+                    $filters['delivery_statuses']
+                ),
+                static fn ($status) => $status !== null && $status !== ''
+            ));
+
+            $includeEmptyStatus = in_array(null, $filters['delivery_statuses'], true)
+                || in_array('', $filters['delivery_statuses'], true);
+
+            $query->where(function ($query) use ($statuses, $includeEmptyStatus) {
+                if ($statuses !== []) {
+                    $query->whereIn(DB::raw('LOWER(steadfasts.stdf_delivery_status)'), $statuses);
+                }
+
+                if ($includeEmptyStatus) {
+                    if ($statuses !== []) {
+                        $query->orWhereNull('steadfasts.stdf_delivery_status')
+                            ->orWhere('steadfasts.stdf_delivery_status', '');
+                    } else {
+                        $query->whereNull('steadfasts.stdf_delivery_status')
+                            ->orWhere('steadfasts.stdf_delivery_status', '');
+                    }
+                }
+            });
+        } elseif (! empty($filters['delivery_status'])) {
+            $deliveryStatus = strtolower((string) $filters['delivery_status']);
+
+            if ($deliveryStatus === 'unknown') {
                 $query->where(function ($query) {
                     $query
                         ->whereNull('steadfasts.stdf_delivery_status')
-                        ->orWhere('steadfasts.stdf_delivery_status', 'unknown');
+                        ->orWhere(DB::raw('LOWER(steadfasts.stdf_delivery_status)'), 'unknown');
                 });
             } else {
-                $query->where('steadfasts.stdf_delivery_status', $filters['delivery_status']);
+                $query->where(DB::raw('LOWER(steadfasts.stdf_delivery_status)'), $deliveryStatus);
             }
         }
 

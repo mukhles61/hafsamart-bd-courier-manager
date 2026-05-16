@@ -40,12 +40,6 @@ class CouriersController extends BaseController
             'pathao_username' => ['nullable', 'string', 'max:255'],
             'pathao_password' => ['nullable', 'string', 'max:500'],
             'pathao_store_id' => ['nullable', 'string', 'max:255'],
-            'pathao_city_id' => ['nullable', 'string', 'max:255'],
-            'pathao_zone_id' => ['nullable', 'string', 'max:255'],
-            'pathao_area_id' => ['nullable', 'string', 'max:255'],
-            'pathao_delivery_type' => ['nullable', 'integer'],
-            'pathao_item_type' => ['nullable', 'integer'],
-            'pathao_item_weight' => ['nullable', 'numeric', 'min:0.1'],
             'redx_enabled' => ['nullable', 'boolean'],
             'redx_api_token' => ['nullable', 'string', 'max:500'],
             'redx_store_id' => ['nullable', 'string', 'max:255'],
@@ -75,12 +69,6 @@ class CouriersController extends BaseController
             'pathao_username' => ['required', 'string', 'max:255'],
             'pathao_password' => ['required', 'string', 'max:500'],
             'pathao_store_id' => ['nullable', 'string', 'max:255'],
-            'pathao_city_id' => ['nullable', 'string', 'max:255'],
-            'pathao_zone_id' => ['nullable', 'string', 'max:255'],
-            'pathao_area_id' => ['nullable', 'string', 'max:255'],
-            'pathao_delivery_type' => ['nullable', 'integer'],
-            'pathao_item_type' => ['nullable', 'integer'],
-            'pathao_item_weight' => ['nullable', 'numeric', 'min:0.1'],
         ]);
 
         $data['pathao_enabled'] = (bool) ($data['pathao_enabled'] ?? false);
