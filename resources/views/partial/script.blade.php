@@ -224,6 +224,135 @@ function showBulkChange(){
 
 $(document).ready(function () {
 
+    var bdcmTimelinePayloads = [];
+
+    function timelineTone(status) {
+        switch (String(status || '').toLowerCase()) {
+            case 'delivered':
+            case 'sms_sent':
+                return { icon: 'fa fa-check', className: 'bdcm-status-green' };
+            case 'failed':
+            case 'returned':
+            case 'cancelled':
+                return { icon: 'fa fa-times', className: 'bdcm-status-red' };
+            case 'out_for_delivery':
+            case 'on_hold':
+                return { icon: 'fa fa-truck', className: 'bdcm-status-orange' };
+            case 'in_transit':
+            case 'sent_to_courier':
+            case 'sms_queued':
+                return { icon: 'fa fa-paper-plane', className: 'bdcm-status-blue' };
+            case 'picked':
+            case 'hub_received':
+                return { icon: 'fa fa-box', className: 'bdcm-status-purple' };
+            case 'partial_delivered':
+                return { icon: 'fa fa-adjust', className: 'bdcm-status-amber' };
+            default:
+                return { icon: 'fa fa-history', className: 'bdcm-status-slate' };
+        }
+    }
+
+    function renderTimelineItem(item, index) {
+        var tone = timelineTone(item.normalized_status || item.event_key);
+        var statusLabel = item.normalized_status ? String(item.normalized_status).replace(/_/g, ' ') : '-';
+        var payloadButton = item.payload_json
+            ? '<button type="button" class="bdcm-timeline-payload" data-payload-index="' + index + '">View Payload</button>'
+            : '';
+
+        return '<div class="bdcm-timeline-item">'
+            + '<span class="bdcm-timeline-icon"><i class="' + tone.icon + '"></i></span>'
+            + '<div class="bdcm-timeline-card">'
+            + '<div class="bdcm-timeline-head">'
+            + '<div><div class="bdcm-timeline-title">' + escapeHtml(item.title || '-') + '</div>'
+            + '<div class="bdcm-timeline-description">' + escapeHtml(item.description || '') + '</div></div>'
+            + '<div class="bdcm-timeline-time">' + escapeHtml(item.occurred_at || '-') + '<br><span class="text-muted">' + escapeHtml(item.occurred_at_human || '') + '</span></div>'
+            + '</div>'
+            + '<div class="bdcm-timeline-meta">'
+            + '<span class="bdcm-timeline-chip"><i class="fa fa-truck"></i>' + escapeHtml(item.courier || '-') + '</span>'
+            + '<span class="bdcm-timeline-chip"><i class="fa fa-barcode"></i>' + escapeHtml(item.tracking_id || '-') + '</span>'
+            + '<span class="bdcm-timeline-chip"><i class="fa fa-bolt"></i>' + escapeHtml(item.source || '-') + '</span>'
+            + '<span class="bdcm-status-badge ' + tone.className + '">' + escapeHtml(statusLabel) + '</span>'
+            + (item.raw_status ? '<span class="bdcm-timeline-chip" title="Raw courier status"><i class="fa fa-code"></i>' + escapeHtml(item.raw_status) + '</span>' : '')
+            + payloadButton
+            + '</div>'
+            + '</div>'
+            + '</div>';
+    }
+
+    $('#bdcmTimelineModal').on('show.bs.modal', function (event) {
+        var trigger = $(event.relatedTarget);
+        var timelineUrl = trigger.data('timeline-url');
+
+        bdcmTimelinePayloads = [];
+        $('#bdcmTimelineOrderCode').text(trigger.data('order-code') || '');
+        $('#bdcmTimelineLoading').show();
+        $('#bdcmTimelineContent').hide();
+        $('#bdcmTimelineList').html('');
+
+        if (!timelineUrl) {
+            $('#bdcmTimelineLoading').hide();
+            $('#bdcmTimelineContent').show();
+            $('#bdcmTimelineList').html('<div class="bdcm-timeline-empty">Timeline URL is missing.</div>');
+            return;
+        }
+
+        $.ajax({
+            url: timelineUrl,
+            method: 'GET',
+            success: function (response) {
+                if (!response.status || !response.data) {
+                    $('#bdcmTimelineList').html('<div class="bdcm-timeline-empty">Timeline could not be loaded.</div>');
+                    return;
+                }
+
+                var data = response.data;
+                var order = data.order || {};
+                var courier = data.courier || {};
+                var timeline = data.timeline || [];
+
+                $('#bdcmTimelineOrderCode').text(order.code || '');
+                $('#bdcmTimelineCustomer').text(order.customer || '-');
+                $('#bdcmTimelinePhone').text(order.phone || '-');
+                $('#bdcmTimelineCourier').text(courier.name || '-');
+                $('#bdcmTimelineTracking').text(courier.tracking_id || '-');
+                $('#bdcmTimelineFullOrderLink').attr('href', order.edit_url || '#');
+
+                if (!timeline.length) {
+                    $('#bdcmTimelineList').html('<div class="bdcm-timeline-empty">No courier timeline events yet. New send, sync, webhook, and SMS activity will appear here.</div>');
+                    return;
+                }
+
+                bdcmTimelinePayloads = timeline.map(function (item) {
+                    return item.payload_json || '';
+                });
+
+                $('#bdcmTimelineList').html(timeline.map(function (item, index) {
+                    return renderTimelineItem(item, index);
+                }).join(''));
+            },
+            error: function () {
+                $('#bdcmTimelineList').html('<div class="bdcm-timeline-empty">Timeline request failed.</div>');
+            },
+            complete: function () {
+                $('#bdcmTimelineLoading').hide();
+                $('#bdcmTimelineContent').show();
+            }
+        });
+    });
+
+    $(document).on('click', '.bdcm-timeline-payload', function () {
+        var payload = bdcmTimelinePayloads[$(this).data('payload-index')] || '';
+
+        try {
+            payload = JSON.stringify(JSON.parse(payload), null, 2);
+        } catch (e) {
+            // Keep the original payload when it is not valid JSON.
+        }
+
+        $('#bdcmTimelinePayloadPre').text(payload || 'No payload available.');
+        $('#bdcmTimelinePayloadModal').modal('show');
+    });
+
     $('#bdcmOrderQuickViewModal').on('show.bs.modal', function (event) {
         var trigger = $(event.relatedTarget);
         var quickUrl = trigger.data('quick-url');

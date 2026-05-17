@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Khairulkabir\Steadfast\Models\CourierWebhookLog;
 use Khairulkabir\Steadfast\Models\Steadfast;
+use Khairulkabir\Steadfast\Services\CourierTimelineService;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
 use Khairulkabir\Steadfast\Support\RedxStatusMapper;
 
@@ -16,6 +17,7 @@ class CourierWebhookProcessor
 {
     public function __construct(
         protected CourierStatusSmsService $statusSmsService,
+        protected CourierTimelineService $timelineService,
         protected RedxStatusMapper $redxStatusMapper
     )
     {
@@ -103,8 +105,18 @@ class CourierWebhookProcessor
         $errorMessage = null;
 
         try {
-            DB::transaction(function () use ($parcel, $order, $newStatus, $changed, $data, &$smsLog): void {
+            DB::transaction(function () use ($courier, $payload, $parcel, $order, $oldStatus, $newStatus, $changed, $data, &$smsLog): void {
                 if (! $parcel) {
+                    $this->timelineService->recordWebhookEvent($courier, $payload, [
+                        'event_key' => $data['event'] ?? ($newStatus ?: CourierStatusEnum::Unknown->value),
+                        'normalized_status' => $newStatus ?: CourierStatusEnum::Unknown->value,
+                        'raw_status' => $data['raw_status'] ?? null,
+                        'tracking_id' => $data['consignment_id'] ?? null,
+                        'invoice_number' => $data['merchant_order_id'] ?? null,
+                        'tracking_message' => $data['tracking_message'] ?? null,
+                        'occurred_at' => $data['updated_at'] ?? null,
+                    ]);
+
                     return;
                 }
 
@@ -115,6 +127,16 @@ class CourierWebhookProcessor
                         'courier_status' => $newStatus,
                     ])->save();
 
+                    $this->timelineService->recordWebhookEvent($courier, $payload, [
+                        'courier_order' => $parcel,
+                        'event_key' => $newStatus,
+                        'normalized_status' => $newStatus,
+                        'raw_status' => $data['raw_status'] ?: $newStatus,
+                        'tracking_message' => $data['tracking_message'] ?? null,
+                        'description' => $data['tracking_message'] ?? 'Courier status changed by webhook.',
+                        'occurred_at' => $data['updated_at'] ?? null,
+                    ]);
+
                     if ($order && $newStatus !== CourierStatusEnum::Unknown->value) {
                         $smsLog = $this->statusSmsService->sendForStatus(
                             order: $order,
@@ -123,6 +145,16 @@ class CourierWebhookProcessor
                             rawStatus: $data['raw_status'] ?: $newStatus
                         );
                     }
+                } else {
+                    $this->timelineService->recordWebhookEvent($courier, $payload, [
+                        'courier_order' => $parcel,
+                        'event_key' => $data['event'] ?? ($newStatus ?: CourierStatusEnum::Unknown->value),
+                        'normalized_status' => $newStatus ?: $oldStatus ?: CourierStatusEnum::Unknown->value,
+                        'raw_status' => $data['raw_status'] ?? null,
+                        'tracking_message' => $data['tracking_message'] ?? null,
+                        'description' => $data['tracking_message'] ?? 'Webhook received without status change.',
+                        'occurred_at' => $data['updated_at'] ?? null,
+                    ]);
                 }
             });
         } catch (\Throwable $exception) {

@@ -279,6 +279,23 @@
                 color: #1b5ca8;
                 text-decoration: underline;
             }
+            .bdcm-order-timeline-link {
+                width: 24px;
+                height: 24px;
+                border: 1px solid #dbe3ef;
+                border-radius: 6px;
+                background: #fff;
+                color: #206bc4;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0;
+                transition: .15s ease;
+            }
+            .bdcm-order-timeline-link:hover {
+                background: #eff6ff;
+                border-color: #206bc4;
+            }
             .bdcm-order-modal-grid {
                 display: grid;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -351,6 +368,117 @@
                 gap: 8px;
                 padding: 28px;
                 color: #64748b;
+            }
+            .bdcm-timeline-summary {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+                margin-bottom: 14px;
+            }
+            .bdcm-timeline-list {
+                position: relative;
+                display: grid;
+                gap: 0;
+                padding-left: 18px;
+            }
+            .bdcm-timeline-list:before {
+                content: "";
+                position: absolute;
+                left: 17px;
+                top: 8px;
+                bottom: 8px;
+                width: 2px;
+                background: #e5eaf2;
+            }
+            .bdcm-timeline-item {
+                position: relative;
+                display: grid;
+                grid-template-columns: 34px minmax(0, 1fr);
+                gap: 10px;
+                padding: 0 0 14px;
+            }
+            .bdcm-timeline-icon {
+                position: relative;
+                z-index: 1;
+                width: 34px;
+                height: 34px;
+                border-radius: 50%;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                background: #eff6ff;
+                color: #206bc4;
+                border: 2px solid #fff;
+                box-shadow: 0 0 0 1px #dbe3ef;
+            }
+            .bdcm-timeline-card {
+                border: 1px solid #e5eaf2;
+                border-radius: 8px;
+                background: #fff;
+                padding: 11px 12px;
+            }
+            .bdcm-timeline-head {
+                display: flex;
+                align-items: start;
+                justify-content: space-between;
+                gap: 12px;
+            }
+            .bdcm-timeline-title {
+                font-weight: 800;
+                color: #0f172a;
+                margin-bottom: 3px;
+            }
+            .bdcm-timeline-time {
+                color: #64748b;
+                font-size: 12px;
+                white-space: nowrap;
+            }
+            .bdcm-timeline-meta {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-top: 8px;
+            }
+            .bdcm-timeline-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                border-radius: 999px;
+                background: #f1f5f9;
+                color: #475569;
+                padding: 4px 8px;
+                font-size: 11px;
+                font-weight: 700;
+            }
+            .bdcm-timeline-description {
+                color: #475569;
+                margin-top: 4px;
+            }
+            .bdcm-timeline-payload {
+                border: 0;
+                background: transparent;
+                color: #206bc4;
+                padding: 0;
+                font-size: 12px;
+                font-weight: 700;
+            }
+            .bdcm-timeline-empty {
+                border: 1px dashed #cbd5e1;
+                border-radius: 8px;
+                padding: 22px;
+                color: #64748b;
+                text-align: center;
+                background: #f8fafc;
+            }
+            #bdcmTimelinePayloadPre {
+                max-height: 420px;
+                overflow: auto;
+                background: #0f172a;
+                color: #e2e8f0;
+                border-radius: 8px;
+                padding: 14px;
+                white-space: pre-wrap;
+                word-break: break-word;
             }
             .bdcm-balance-wrap {
                 position: relative;
@@ -946,6 +1074,17 @@
                                         <a href="{{ route('orders.edit', $item->id) }}" title="Open full order page">
                                             <i class="fa fa-external-link-alt"></i>
                                         </a>
+                                        <button
+                                            type="button"
+                                            class="bdcm-order-timeline-link"
+                                            title="View courier timeline"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#bdcmTimelineModal"
+                                            data-timeline-url="{{ route('steadfast.orders.timeline', $item->id) }}"
+                                            data-order-code="{{ e($item->code) }}"
+                                        >
+                                            <i class="fa fa-history"></i>
+                                        </button>
                                     </div>
                                 </td>
                                 <td>
@@ -1275,6 +1414,68 @@
                         {{ $data->appends(request()->query())->links() }}
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="bdcmTimelineModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title">Courier Timeline <span id="bdcmTimelineOrderCode"></span></h5>
+                    <div class="text-muted small">Normalized courier activity, sync, webhook, and SMS history</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="bdcmTimelineLoading" class="bdcm-order-loading">
+                    <i class="fa fa-spinner fa-spin"></i>
+                    Loading courier timeline...
+                </div>
+                <div id="bdcmTimelineContent" style="display: none;">
+                    <div class="bdcm-timeline-summary">
+                        <div class="bdcm-order-modal-field">
+                            <div class="bdcm-order-modal-label">Customer</div>
+                            <div class="bdcm-order-modal-value" id="bdcmTimelineCustomer"></div>
+                        </div>
+                        <div class="bdcm-order-modal-field">
+                            <div class="bdcm-order-modal-label">Phone</div>
+                            <div class="bdcm-order-modal-value" id="bdcmTimelinePhone"></div>
+                        </div>
+                        <div class="bdcm-order-modal-field">
+                            <div class="bdcm-order-modal-label">Courier</div>
+                            <div class="bdcm-order-modal-value" id="bdcmTimelineCourier"></div>
+                        </div>
+                        <div class="bdcm-order-modal-field">
+                            <div class="bdcm-order-modal-label">Tracking ID</div>
+                            <div class="bdcm-order-modal-value" id="bdcmTimelineTracking"></div>
+                        </div>
+                    </div>
+                    <div id="bdcmTimelineList" class="bdcm-timeline-list"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a class="btn btn-primary" id="bdcmTimelineFullOrderLink" href="#">
+                    <x-core::icon name="ti ti-external-link" />
+                    Open Full Order
+                </a>
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="bdcmTimelinePayloadModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Timeline Payload</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <pre id="bdcmTimelinePayloadPre"></pre>
             </div>
         </div>
     </div>

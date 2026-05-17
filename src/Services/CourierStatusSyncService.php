@@ -12,6 +12,7 @@ class CourierStatusSyncService
     public function __construct(
         protected CourierManager $courierManager,
         protected CourierStatusSmsService $statusSmsService,
+        protected CourierTimelineService $timelineService,
         protected SteadFastStatusMapper $statusMapper
     ) {
     }
@@ -67,9 +68,21 @@ class CourierStatusSyncService
             $order = Order::query()->find($parcel->order_id);
 
             if ($order) {
+                $this->timelineService->recordApiSyncEvent($parcel, $response, [
+                    'normalized_status' => $newNormalizedStatus,
+                    'raw_status' => $newRawStatus,
+                    'description' => 'Courier status changed during scheduled/API sync.',
+                ]);
+
                 $smsLog = $this->statusSmsService->sendForStatus($order, $parcel, $newNormalizedStatus, $newRawStatus);
                 $smsLogId = $smsLog?->getKey();
             }
+        } elseif ($changed) {
+            $this->timelineService->recordApiSyncEvent($parcel, $response, [
+                'normalized_status' => $newNormalizedStatus,
+                'raw_status' => $newRawStatus,
+                'description' => 'Courier status changed during scheduled/API sync.',
+            ]);
         }
 
         return [

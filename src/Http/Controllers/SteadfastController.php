@@ -14,6 +14,7 @@ use Khairulkabir\Steadfast\Supports\PrintPDFHelper;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Khairulkabir\Steadfast\Henddler\SteadfastHenddler;
 use Khairulkabir\Steadfast\Services\CourierManager;
+use Khairulkabir\Steadfast\Services\CourierTimelineService;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
 use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Botble\Ecommerce\Enums\OrderStatusEnum;
@@ -49,13 +50,15 @@ class SteadfastController extends BaseController
     protected $courierManager;
     protected $statusSmsService;
     protected $statusMapper;
+    protected $timelineService;
 
     public function __construct(
         SteadfastHenddler $steadfastHandler,
         Composer $composer,
         CourierManager $courierManager,
         CourierStatusSmsService $statusSmsService,
-        SteadFastStatusMapper $statusMapper
+        SteadFastStatusMapper $statusMapper,
+        CourierTimelineService $timelineService
     )
     {
         $this->composer = $composer;
@@ -63,6 +66,7 @@ class SteadfastController extends BaseController
         $this->courierManager = $courierManager;
         $this->statusSmsService = $statusSmsService;
         $this->statusMapper = $statusMapper;
+        $this->timelineService = $timelineService;
         $this
             ->breadcrumb()
             ->add(trans(trans('plugins/steadfast::steadfast.name')), route('steadfast.index'));
@@ -396,6 +400,59 @@ class SteadfastController extends BaseController
                     'price' => format_price($product->price),
                     'total' => format_price($product->price * $product->qty),
                 ])->values(),
+            ],
+        ]);
+    }
+
+    public function timelineOrder(int $order)
+    {
+        $order = Order::query()
+            ->with(['shippingAddress', 'billingAddress', 'user'])
+            ->findOrFail($order);
+
+        $parcel = Steadfast::query()->where('order_id', $order->id)->first();
+        $shippingAddress = $order->shippingAddress;
+        $billingAddress = $order->billingAddress;
+        $customerName = $shippingAddress->name ?: $billingAddress->name ?: $order->user->name ?: 'Guest';
+        $phone = $shippingAddress->phone ?: $billingAddress->phone ?: $order->user->phone ?: '-';
+        $courierDriver = $parcel?->courier_driver ?: ($parcel?->steadfast_is_sent ? 'steadfast' : null);
+        $courierName = $courierDriver === 'steadfast' ? 'SteadFast' : ($courierDriver ? ucfirst($courierDriver) : '-');
+
+        $timeline = $this->timelineService
+            ->getTimelineForOrder($order->id)
+            ->map(fn ($log) => [
+                'id' => $log->id,
+                'title' => $log->title,
+                'description' => $log->description,
+                'courier' => $log->courier ?: $courierName,
+                'tracking_id' => $log->tracking_id ?: $parcel?->tracking_code ?: $parcel?->steadfast_consignment_id ?: '-',
+                'invoice_number' => $log->invoice_number ?: $order->code,
+                'raw_status' => $log->raw_status,
+                'normalized_status' => $log->normalized_status,
+                'source' => $log->source,
+                'occurred_at' => optional($log->occurred_at ?: $log->created_at)->format('M d, Y H:i'),
+                'occurred_at_human' => optional($log->occurred_at ?: $log->created_at)->diffForHumans(),
+                'payload_json' => $log->payload_json,
+            ])
+            ->values();
+
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'order' => [
+                    'id' => $order->id,
+                    'code' => $order->code,
+                    'customer' => $customerName,
+                    'phone' => $phone,
+                    'edit_url' => route('orders.edit', $order->id),
+                ],
+                'courier' => [
+                    'name' => $courierName,
+                    'driver' => $courierDriver ?: '-',
+                    'tracking_id' => $parcel?->tracking_code ?: $parcel?->steadfast_consignment_id ?: '-',
+                    'status' => $parcel?->courier_status ?: $parcel?->stdf_delivery_status ?: (string) $order->status,
+                ],
+                'timeline' => $timeline,
             ],
         ]);
     }

@@ -13,6 +13,7 @@ use Khairulkabir\Steadfast\Console\Commands\DebugCourierStatusMappingCommand;
 use Khairulkabir\Steadfast\Console\Commands\RedxCourierCommand;
 use Khairulkabir\Steadfast\Console\Commands\SyncCourierStatusCommand;
 use Khairulkabir\Steadfast\Console\Commands\TestCourierWebhookCommand;
+use Khairulkabir\Steadfast\Console\Commands\TestCourierTimelineCommand;
 use Khairulkabir\Steadfast\Console\Commands\TestCourierStatusSmsCommand;
 use Khairulkabir\Steadfast\Contracts\CourierDriverInterface;
 use Khairulkabir\Steadfast\Drivers\CarryBeeDriver;
@@ -52,6 +53,7 @@ class SteadfastServiceProvider extends ServiceProvider
             RedxCourierCommand::class,
             SyncCourierStatusCommand::class,
             TestCourierStatusSmsCommand::class,
+            TestCourierTimelineCommand::class,
             TestCourierWebhookCommand::class,
         ]);
     }

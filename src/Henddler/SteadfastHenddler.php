@@ -7,6 +7,7 @@ use Khairulkabir\Steadfast\Models\Steadfast;
 use Botble\Ecommerce\Models\Order;
 use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Khairulkabir\Steadfast\Services\CourierManager;
+use Khairulkabir\Steadfast\Services\CourierTimelineService;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
 use Khairulkabir\Steadfast\Support\PhoneNumber;
 
@@ -14,10 +15,17 @@ class SteadfastHenddler
 {
     protected $courierManager;
     protected $statusSmsService;
-    public function __construct(CourierManager $courierManager, CourierStatusSmsService $statusSmsService)
+    protected $timelineService;
+
+    public function __construct(
+        CourierManager $courierManager,
+        CourierStatusSmsService $statusSmsService,
+        CourierTimelineService $timelineService
+    )
     {
         $this->courierManager = $courierManager;
         $this->statusSmsService = $statusSmsService;
+        $this->timelineService = $timelineService;
     }
 
     public function placeOrder($ids, $amounts, ?string $courier = null)
@@ -173,6 +181,13 @@ class SteadfastHenddler
                 );
 
                 if (! $existingParcel?->steadfast_is_sent) {
+                    $this->timelineService->recordStatusChange($parcel, $existingParcel?->courier_status, CourierStatusEnum::SentToCourier, [
+                        'source' => 'system',
+                        'raw_status' => $deliveryStatus,
+                        'description' => 'Parcel created successfully with courier.',
+                        'payload' => $response,
+                    ]);
+
                     $this->statusSmsService->sendForStatus($order, $parcel, CourierStatusEnum::SentToCourier, 'sent_to_courier');
                 }
 

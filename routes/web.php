@@ -37,6 +37,7 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::get('logs/webhooks', 'LogsController@webhooks')->name('logs.webhooks');
             Route::post('logs/webhooks/{log}/retry', 'LogsController@retryWebhook')->name('logs.webhooks.retry');
             Route::get('orders/{order}/quick-view', 'SteadfastController@quickViewOrder')->name('orders.quick-view');
+            Route::get('orders/{order}/timeline', 'SteadfastController@timelineOrder')->name('orders.timeline');
 
             Route::resource('', 'SteadfastController')->parameters(['' => 'steadfast']);
             Route::get('print-invoice/{id}', 'SteadfastController@printInvoice')->name('print-invoice');
