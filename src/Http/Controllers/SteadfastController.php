@@ -16,7 +16,6 @@ use Khairulkabir\Steadfast\Henddler\SteadfastHenddler;
 use Khairulkabir\Steadfast\Services\CourierManager;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
 use Botble\Ecommerce\Enums\OrderStatusEnum;
-use Khairulkabir\Steadfast\Enums\SteadfastDeliveryStatusEnum;
 use Exception;
 use Botble\Ecommerce\Facades\OrderHelper;
 use Botble\Ecommerce\Models\OrderHistory;
@@ -86,7 +85,6 @@ class SteadfastController extends BaseController
         }
 
         $statusChoices = OrderStatusEnum::labels();
-        $deliveryStatusChoices = SteadfastDeliveryStatusEnum::labels();
         $courierDrivers = $this->courierManager->drivers();
         $enabledCourierDrivers = $this->courierManager->enabledDrivers();
         $courierChoices = collect($courierDrivers)->pluck('name', 'code')->all();
@@ -95,15 +93,40 @@ class SteadfastController extends BaseController
             $statusFilter = null;
         }
 
+        $statusCardMeta = [
+            'pending' => ['label' => 'Pending', 'tone' => 'amber', 'icon' => 'fa fa-clock'],
+            'confirmed' => ['label' => 'Confirmed', 'tone' => 'blue', 'icon' => 'fa fa-shield-alt'],
+            'sent_to_courier' => ['label' => 'Sent to Courier', 'tone' => 'blue', 'icon' => 'fa fa-paper-plane'],
+            'picked' => ['label' => 'Picked', 'tone' => 'purple', 'icon' => 'fa fa-box'],
+            'hub_received' => ['label' => 'Hub Received', 'tone' => 'slate', 'icon' => 'fa fa-warehouse'],
+            'in_transit' => ['label' => 'In Transit', 'tone' => 'cyan', 'icon' => 'fa fa-truck'],
+            'out_for_delivery' => ['label' => 'Out for Delivery', 'tone' => 'orange', 'icon' => 'fa fa-shipping-fast'],
+            'delivered' => ['label' => 'Delivered', 'tone' => 'green', 'icon' => 'fa fa-check-circle'],
+            'partial_delivered' => ['label' => 'Partial Delivered', 'tone' => 'amber', 'icon' => 'fa fa-adjust'],
+            'returned' => ['label' => 'Returned', 'tone' => 'red', 'icon' => 'fa fa-rotate-left'],
+            'failed' => ['label' => 'Failed', 'tone' => 'red', 'icon' => 'fa fa-times-circle'],
+            'on_hold' => ['label' => 'On Hold', 'tone' => 'orange', 'icon' => 'fa fa-pause-circle'],
+            'cancelled' => ['label' => 'Cancelled', 'tone' => 'gray-red', 'icon' => 'fa fa-ban'],
+        ];
+
+        $deliveryStatusChoices = collect($statusCardMeta)
+            ->mapWithKeys(fn (array $meta, string $status) => [$status => $meta['label']])
+            ->all();
+
         $statusGroups = [
-            'pickup_requested' => ['in_review'],
-            'courier_pending' => ['pending', 'unknown', 'unknown_approval_pending', null, ''],
-            'on_hold' => ['hold'],
-            'delivered_approval' => ['delivered_approval_pending'],
-            'partial_approval' => ['partial_delivered_approval_pending'],
+            'pending' => ['pending', 'processing', 'unknown', 'unknown_approval_pending', null, ''],
+            'confirmed' => ['confirmed'],
+            'sent_to_courier' => ['sent_to_courier', 'sent', 'consignment_created', 'pickup_requested', 'pickup_assigned', 'assigned_for_pickup', 'in_review'],
+            'picked' => ['picked', 'picked_up', 'pickup_complete'],
+            'hub_received' => ['hub_received', 'at_the_sorting_hub', 'last_mile_hub', 'received_at_last_mile_hub'],
+            'in_transit' => ['in_transit', 'shipped'],
+            'out_for_delivery' => ['out_for_delivery', 'assigned_for_delivery'],
             'delivered' => ['delivered'],
-            'partial_delivered' => ['partial_delivered'],
-            'returned' => ['cancelled', 'cancelled_approval_pending', 'returned'],
+            'partial_delivered' => ['partial_delivered', 'partial_delivery'],
+            'returned' => ['returned', 'return', 'returned_to_merchant'],
+            'failed' => ['failed', 'error', 'delivery_failed'],
+            'on_hold' => ['on_hold', 'hold'],
+            'cancelled' => ['cancelled', 'canceled', 'cancelled_approval_pending'],
         ];
 
         if (! array_key_exists((string) $deliveryStatusFilter, $deliveryStatusChoices)) {
@@ -118,6 +141,10 @@ class SteadfastController extends BaseController
             $deliveryStatusFilter = null;
         }
 
+        $deliveryStatusAliases = $deliveryStatusGroupFilter
+            ? $statusGroups[$deliveryStatusGroupFilter]
+            : ($deliveryStatusFilter ? $statusGroups[$deliveryStatusFilter] : null);
+
         if ($courierFilter !== 'not_sent' && ! array_key_exists((string) $courierFilter, $courierChoices)) {
             $courierFilter = null;
         }
@@ -125,8 +152,8 @@ class SteadfastController extends BaseController
         // Call the orderList() method and pass the desired perPage value
         $data = Steadfast::orderList($perPage, $search, [
             'status' => $statusFilter,
-            'delivery_status' => $deliveryStatusFilter,
-            'delivery_statuses' => $deliveryStatusGroupFilter ? $statusGroups[$deliveryStatusGroupFilter] : null,
+            'delivery_status' => null,
+            'delivery_statuses' => $deliveryStatusAliases,
             'courier' => $courierFilter,
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
@@ -173,72 +200,58 @@ class SteadfastController extends BaseController
             ->groupBy('delivery_status_key')
             ->pluck('total', 'delivery_status_key');
 
-        $countCourierStatuses = static function (array $statuses) use ($courierStatusCounts): int {
-            return array_sum(array_map(static function ($status) use ($courierStatusCounts): int {
-                $key = ($status === null || $status === '') ? '__empty__' : strtolower((string) $status);
+        $normalizeUiStatus = function (?string $status): string {
+            $key = strtolower(trim((string) $status));
+            $key = str_replace([' ', '-'], '_', $key);
+            $normalized = $key === '' || $key === '__empty__'
+                ? 'pending'
+                : $this->statusMapper->map($key);
 
-                return (int) ($courierStatusCounts[$key] ?? 0);
-            }, $statuses));
+            return match ($normalized) {
+                'unknown', 'processing' => 'pending',
+                'pickup_assigned' => 'sent_to_courier',
+                'last_mile_hub' => 'hub_received',
+                'hold' => 'on_hold',
+                default => $normalized,
+            };
         };
 
-        $orderManageCards = [
-            [
-                'label' => 'Pickup Requested',
-                'group' => 'pickup_requested',
-                'value' => $countCourierStatuses(['in_review']),
-                'tone' => 'purple',
-                'icon' => 'fa fa-box',
-            ],
-            [
-                'label' => 'Courier Pending',
-                'group' => 'courier_pending',
-                'value' => $countCourierStatuses(['pending', 'unknown', 'unknown_approval_pending', null, '']),
-                'tone' => 'blue',
-                'icon' => 'fa fa-clock',
-            ],
-            [
-                'label' => 'On Hold',
-                'group' => 'on_hold',
-                'value' => $countCourierStatuses(['hold']),
-                'tone' => 'orange',
-                'icon' => 'fa fa-pause-circle',
-            ],
-            [
-                'label' => 'Delivered Approval',
-                'group' => 'delivered_approval',
-                'value' => $countCourierStatuses(['delivered_approval_pending']),
-                'tone' => 'orange',
-                'icon' => 'fa fa-truck-fast',
-            ],
-            [
-                'label' => 'Partial Approval',
-                'group' => 'partial_approval',
-                'value' => $countCourierStatuses(['partial_delivered_approval_pending']),
-                'tone' => 'amber',
-                'icon' => 'fa fa-circle-half-stroke',
-            ],
-            [
-                'label' => 'Delivered',
-                'group' => 'delivered',
-                'value' => $countCourierStatuses(['delivered']),
-                'tone' => 'green',
-                'icon' => 'fa fa-check',
-            ],
-            [
-                'label' => 'Partial Delivered',
-                'group' => 'partial_delivered',
-                'value' => $countCourierStatuses(['partial_delivered']),
-                'tone' => 'amber',
-                'icon' => 'fa fa-circle-half-stroke',
-            ],
-            [
-                'label' => 'Returned',
-                'group' => 'returned',
-                'value' => $countCourierStatuses(['cancelled', 'cancelled_approval_pending', 'returned']),
-                'tone' => 'red',
-                'icon' => 'fa fa-rotate-left',
-            ],
-        ];
+        $normalizedStatusByRaw = [];
+        foreach ($statusGroups as $status => $aliases) {
+            foreach ($aliases as $alias) {
+                $rawKey = ($alias === null || $alias === '') ? '__empty__' : strtolower(str_replace([' ', '-'], '_', (string) $alias));
+                $normalizedStatusByRaw[$rawKey] = $status;
+            }
+        }
+
+        $normalizedCounts = array_fill_keys(array_keys($statusCardMeta), 0);
+        foreach ($courierStatusCounts as $rawStatus => $total) {
+            $normalized = $normalizedStatusByRaw[$rawStatus] ?? $normalizeUiStatus((string) $rawStatus);
+
+            if (array_key_exists($normalized, $normalizedCounts)) {
+                $normalizedCounts[$normalized] += (int) $total;
+            }
+        }
+
+        $totalFilteredCourierStatuses = array_sum($normalizedCounts);
+
+        $orderManageCards = [[
+            'label' => 'All',
+            'group' => null,
+            'value' => $totalFilteredCourierStatuses,
+            'tone' => 'blue',
+            'icon' => 'fa fa-layer-group',
+        ]];
+
+        foreach ($statusCardMeta as $status => $meta) {
+            $orderManageCards[] = [
+                'label' => $meta['label'],
+                'group' => $status,
+                'value' => $normalizedCounts[$status] ?? 0,
+                'tone' => $meta['tone'],
+                'icon' => $meta['icon'],
+            ];
+        }
 
         $courierQuickButtons = collect($courierDrivers)
             ->map(fn (array $driver) => [
@@ -263,6 +276,8 @@ class SteadfastController extends BaseController
             'selectedDateFrom' => $dateFrom,
             'selectedDateTo' => $dateTo,
             'orderManageCards' => $orderManageCards,
+            'courierStatusMeta' => $statusCardMeta,
+            'normalizedStatusByRaw' => $normalizedStatusByRaw,
             'courierQuickButtons' => $courierQuickButtons,
             'courierDrivers' => $courierDrivers,
             'enabledCourierDrivers' => $enabledCourierDrivers,

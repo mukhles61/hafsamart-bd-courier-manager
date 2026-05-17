@@ -57,20 +57,20 @@
             }
             .bdcm-order-kpis {
                 display: grid;
-                grid-template-columns: repeat(8, minmax(120px, 1fr));
-                gap: 10px;
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 8px;
             }
             .bdcm-order-kpi {
-                min-height: 74px;
+                min-height: 58px;
                 border: 1px solid #dbe3ef;
                 border-radius: 8px;
                 background: #fff;
-                padding: 12px;
+                padding: 9px 10px;
                 display: grid;
-                grid-template-columns: auto 1fr;
-                column-gap: 10px;
-                align-items: start;
-                box-shadow: 0 6px 18px rgba(15, 23, 42, .03);
+                grid-template-columns: auto 1fr auto;
+                gap: 8px;
+                align-items: center;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
                 color: inherit;
                 text-decoration: none;
                 transition: .15s ease;
@@ -83,34 +83,32 @@
             }
             .bdcm-order-kpi.is-active {
                 border-color: #206bc4;
-                background: #f8fbff;
+                background: #eff6ff;
+                box-shadow: 0 8px 20px rgba(32, 107, 196, .12);
             }
             .bdcm-order-kpi-icon {
-                width: 34px;
-                height: 34px;
+                width: 30px;
+                height: 30px;
                 border-radius: 8px;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                font-size: 16px;
+                font-size: 14px;
             }
             .bdcm-order-kpi-label {
-                color: #64748b;
+                color: #52677a;
                 font-size: 12px;
-                line-height: 1.1;
+                line-height: 1.15;
+                font-weight: 600;
             }
             .bdcm-order-kpi-value {
-                margin-top: 4px;
                 color: #0f172a;
-                font-size: 22px;
+                font-size: 18px;
                 line-height: 1;
                 font-weight: 800;
             }
             .bdcm-order-kpi-trend {
-                grid-column: 2;
-                margin-top: 6px;
-                font-size: 11px;
-                color: #64748b;
+                display: none;
             }
             .bdcm-order-kpi-trend strong { color: #16a34a; }
             .bdcm-kpi-amber .bdcm-order-kpi-icon { color: #d97706; background: #fef3c7; }
@@ -119,6 +117,33 @@
             .bdcm-kpi-green .bdcm-order-kpi-icon { color: #16a34a; background: #dcfce7; }
             .bdcm-kpi-red .bdcm-order-kpi-icon { color: #dc2626; background: #fee2e2; }
             .bdcm-kpi-purple .bdcm-order-kpi-icon { color: #7c3aed; background: #ede9fe; }
+            .bdcm-kpi-cyan .bdcm-order-kpi-icon { color: #0891b2; background: #cffafe; }
+            .bdcm-kpi-slate .bdcm-order-kpi-icon { color: #475569; background: #e2e8f0; }
+            .bdcm-kpi-gray-red .bdcm-order-kpi-icon { color: #b91c1c; background: #f1f5f9; }
+            .bdcm-status-badge {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 5px;
+                min-width: 96px;
+                padding: 7px 10px;
+                border-radius: 8px;
+                font-weight: 700;
+                font-size: 12px;
+                line-height: 1;
+                border: 1px solid transparent;
+                white-space: nowrap;
+            }
+            .bdcm-status-badge i { font-size: 11px; }
+            .bdcm-status-amber { color: #b45309; background: #fef3c7; border-color: #fde68a; }
+            .bdcm-status-blue { color: #1d4ed8; background: #dbeafe; border-color: #bfdbfe; }
+            .bdcm-status-purple { color: #6d28d9; background: #ede9fe; border-color: #ddd6fe; }
+            .bdcm-status-slate { color: #334155; background: #e2e8f0; border-color: #cbd5e1; }
+            .bdcm-status-cyan { color: #0e7490; background: #cffafe; border-color: #a5f3fc; }
+            .bdcm-status-orange { color: #c2410c; background: #ffedd5; border-color: #fed7aa; }
+            .bdcm-status-green { color: #15803d; background: #dcfce7; border-color: #bbf7d0; }
+            .bdcm-status-red { color: #b91c1c; background: #fee2e2; border-color: #fecaca; }
+            .bdcm-status-gray-red { color: #991b1b; background: #f8fafc; border-color: #e2e8f0; }
             .bdcm-date-filter {
                 display: grid;
                 grid-template-columns: 1fr auto;
@@ -467,13 +492,13 @@
                 object-fit: contain;
             }
             @media(max-width: 1200px) {
-                .bdcm-order-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+                .bdcm-order-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
                 .bdcm-date-filter { grid-template-columns: 1fr; }
                 .bdcm-date-filter-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
                 .bdcm-courier-filter-strip { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; padding-top: 6px; }
             }
             @media(max-width: 700px) {
-                .bdcm-order-kpis { grid-template-columns: 1fr; }
+                .bdcm-order-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
                 .bdcm-date-filter-fields { grid-template-columns: 1fr; }
                 .bdcm-date-filter-actions { width: 100%; }
                 .bdcm-date-filter-actions .btn { flex: 1; justify-content: center; }
@@ -589,16 +614,23 @@
             <div class="bdcm-order-kpis">
                 @foreach ($orderManageCards as $card)
                     @php
-                        $kpiQuery = array_filter(array_merge(request()->except(['page', 'delivery_status_filter', 'delivery_status_group']), [
-                            'delivery_status_group' => $card['group'],
-                        ]), static fn ($value) => $value !== null && $value !== '');
+                        $kpiQuery = request()->except(['page', 'delivery_status_filter', 'delivery_status_group']);
+
+                        if (! empty($card['group'])) {
+                            $kpiQuery['delivery_status_group'] = $card['group'];
+                        }
+
+                        $kpiQuery = array_filter($kpiQuery, static fn ($value) => $value !== null && $value !== '');
+                        $isActiveKpi = empty($card['group'])
+                            ? empty($selectedDeliveryStatusGroup) && empty($selectedDeliveryStatus)
+                            : $selectedDeliveryStatusGroup === $card['group'];
                     @endphp
-                    <a href="{{ route('steadfast.index', $kpiQuery) }}" class="bdcm-order-kpi bdcm-kpi-{{ $card['tone'] }} {{ $selectedDeliveryStatusGroup === $card['group'] ? 'is-active' : '' }}">
+                    <a href="{{ route('steadfast.index', $kpiQuery) }}" class="bdcm-order-kpi bdcm-kpi-{{ $card['tone'] }} {{ $isActiveKpi ? 'is-active' : '' }}">
                         <span class="bdcm-order-kpi-icon"><i class="{{ $card['icon'] }}"></i></span>
                         <div>
                             <div class="bdcm-order-kpi-label">{{ $card['label'] }}</div>
-                            <div class="bdcm-order-kpi-value">{{ number_format($card['value']) }}</div>
                         </div>
+                        <div class="bdcm-order-kpi-value">{{ number_format($card['value']) }}</div>
                         <div class="bdcm-order-kpi-trend"><strong>Live</strong> total</div>
                     </a>
                 @endforeach
@@ -1131,8 +1163,20 @@
                                 </td>
                                 <td class="text-center" ><div class=" text-center btn-send-to-steadfast py-2 px-2" >{{ $item->steadfast_consignment_id ?: '' }}</div></td>
                                 <td class="text-center" style="white-space: nowrap;" >
+                                    @php
+                                        $rawDeliveryStatus = (string) ($item->stdf_delivery_status ?: '');
+                                        $rawDeliveryKey = strtolower(str_replace([' ', '-'], '_', trim($rawDeliveryStatus)));
+                                        $rawDeliveryKey = $rawDeliveryKey === '' ? '__empty__' : $rawDeliveryKey;
+                                        $normalizedDeliveryStatus = $normalizedStatusByRaw[$rawDeliveryKey] ?? ($item->steadfast_is_sent ? 'pending' : null);
+                                        $deliveryMeta = $normalizedDeliveryStatus ? ($courierStatusMeta[$normalizedDeliveryStatus] ?? null) : null;
+                                    @endphp
                                     <span class="status-icon">
                                         @if ($item->stdf_delivery_status == 'error')
+                                            @if ($deliveryMeta)
+                                                <span class="bdcm-status-badge bdcm-status-{{ $deliveryMeta['tone'] }}" title="Raw courier status: {{ $rawDeliveryStatus ?: 'empty' }}">
+                                                    <i class="{{ $deliveryMeta['icon'] }}"></i> {{ $deliveryMeta['label'] }}
+                                                </span>
+                                            @endif
                                             <button onclick="showError({{ $item->id }}, this)" class="btn btn-light" style="    border-color: red;color: black;background-color: lightcoral;">
                                                 <i class="fa fa-exclamation-circle"></i> Show Error
                                             </button>
@@ -1142,9 +1186,13 @@
                                             onclick="updateDeliveryStatus('{{ $item->id }}', this)">
                                             <i class="fa fa-refresh icon-loading p-0 m-0" style="cursor: pointer;"></i>
                                         </div>
-                                        <span class="status-text" id="status-text-{{ $item->id }}">
-                                            {{ $item->stdf_delivery_status ?: 'Unknown' }}
-                                        </span>
+                                        @if ($deliveryMeta)
+                                            <span class="status-text bdcm-status-badge bdcm-status-{{ $deliveryMeta['tone'] }}" id="status-text-{{ $item->id }}" title="Raw courier status: {{ $rawDeliveryStatus ?: 'empty' }}">
+                                                <i class="{{ $deliveryMeta['icon'] }}"></i> {{ $deliveryMeta['label'] }}
+                                            </span>
+                                        @else
+                                            <span class="status-text" id="status-text-{{ $item->id }}">-</span>
+                                        @endif
                                         @else
                                             <span class="status-text">-</span>
 
