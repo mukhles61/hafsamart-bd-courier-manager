@@ -4,6 +4,7 @@ namespace Khairulkabir\Steadfast\Services;
 
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Khairulkabir\Steadfast\Models\RedxLocation;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
@@ -32,29 +33,28 @@ class RedxApiService
     public function isConfigured(): bool
     {
         return (bool) ($this->config->redx_enabled ?? false)
-            && filled($this->apiToken())
-            && filled($this->pickupStoreId());
+            && filled($this->apiToken());
     }
 
     public function placeOrder(array $data): array
     {
         if (! $this->isConfigured()) {
-            return $this->failed('Please enable RedX and fill API token plus pickup store settings.');
+            return $this->failed('Please enable RedX and fill the API token.');
         }
 
         $payload = $this->payload($data);
-
-        if (empty($payload['delivery_area_id']) && empty($payload['delivery_area'])) {
-            return $this->failed('RedX needs a delivery area or delivery area ID. Sync RedX areas and update the order address before sending.');
-        }
+        $endpoint = $this->parcelEndpoint($payload);
+        $requestPayload = $endpoint === '/wordpress/parcel'
+            ? $this->wordpressPayload($payload)
+            : $payload;
 
         try {
-            $response = $this->client()->post($this->baseUrl . '/parcel', $payload);
+            $response = $this->client()->post($this->baseUrl . $endpoint, $requestPayload);
         } catch (\Throwable $exception) {
             return $this->failed('RedX parcel create request failed: ' . $exception->getMessage());
         }
 
-        return $this->normalizeCreateResponse($response->json(), $response->status(), $payload, $response->body());
+        return $this->normalizeCreateResponse($response->json(), $response->status(), $requestPayload, $response->body());
     }
 
     public function trackParcel(string|int $trackingId): array
@@ -162,7 +162,7 @@ class RedxApiService
             'customer_name' => (string) ($data['recipient_name'] ?? ''),
             'customer_phone' => (string) ($data['recipient_phone'] ?? ''),
             'delivery_area' => (string) ($data['recipient_area_name'] ?? $data['recipient_zone_name'] ?? ''),
-            'delivery_area_id' => $data['delivery_area_id'] ?? null,
+            'delivery_area_id' => $data['delivery_area_id'] ?? $this->resolveDeliveryAreaId($data),
             'customer_address' => (string) ($data['recipient_address'] ?? ''),
             'merchant_invoice_id' => $invoice,
             'cash_collection_amount' => $codAmount,
@@ -178,6 +178,29 @@ class RedxApiService
                 ],
             ],
         ], static fn ($value) => $value !== null && $value !== '');
+    }
+
+    protected function parcelEndpoint(array $payload): string
+    {
+        if (filled($payload['delivery_area_id'] ?? null) && filled($payload['pickup_store_id'] ?? null)) {
+            return '/parcel';
+        }
+
+        return '/wordpress/parcel';
+    }
+
+    protected function wordpressPayload(array $payload): array
+    {
+        return Arr::only($payload, [
+            'customer_name',
+            'customer_phone',
+            'customer_address',
+            'merchant_invoice_id',
+            'cash_collection_amount',
+            'parcel_weight',
+            'instruction',
+            'value',
+        ]);
     }
 
     protected function get(string $path, array $query = []): array
@@ -316,6 +339,61 @@ class RedxApiService
         }
 
         return $count;
+    }
+
+    protected function resolveDeliveryAreaId(array $data): ?string
+    {
+        $parts = array_filter([
+            $data['recipient_area_name'] ?? null,
+            $data['recipient_zone_name'] ?? null,
+            $data['recipient_city_name'] ?? null,
+            $data['recipient_address'] ?? null,
+        ]);
+
+        if ($parts === []) {
+            return null;
+        }
+
+        $haystack = $this->normalizeLocationText(implode(' ', $parts));
+
+        if ($haystack === '') {
+            return null;
+        }
+
+        $areas = RedxLocation::query()
+            ->where('type', 'area')
+            ->orderByDesc('updated_at')
+            ->get(['redx_id', 'name']);
+
+        foreach ($areas as $area) {
+            $name = $this->normalizeLocationText((string) $area->name);
+
+            if ($name !== '' && $name === $haystack) {
+                return (string) $area->redx_id;
+            }
+        }
+
+        foreach ($areas as $area) {
+            $name = $this->normalizeLocationText((string) $area->name);
+
+            if (strlen($name) < 3) {
+                continue;
+            }
+
+            if (Str::contains($haystack, $name) || Str::contains($name, $haystack)) {
+                return (string) $area->redx_id;
+            }
+        }
+
+        return null;
+    }
+
+    protected function normalizeLocationText(string $value): string
+    {
+        $value = Str::lower($value);
+        $value = preg_replace('/[^a-z0-9\x{0980}-\x{09FF}]+/u', ' ', $value) ?: '';
+
+        return trim(preg_replace('/\s+/', ' ', $value) ?: '');
     }
 
     protected function pickupStoreId(): ?string
