@@ -160,7 +160,9 @@ class SteadfastHenddler
                 $parcel = Steadfast::updateOrCreate(
                     ['order_id' => $order->id],
                     [
-                        'stdf_delivery_status' => $deliveryStatus,
+                        'stdf_delivery_status' => CourierStatusEnum::SentToCourier->value,
+                        'raw_courier_status' => $deliveryStatus,
+                        'courier_status' => CourierStatusEnum::SentToCourier->value,
                         'tracking_code' => $trackingCode,
                         'steadfast_consignment_id' => $consignmentId,
                         'steadfast_is_sent' => 1,
@@ -210,6 +212,8 @@ class SteadfastHenddler
             ['order_id' => $order->id],
             [
                 'stdf_delivery_status' => 'error',
+                'raw_courier_status' => 'error',
+                'courier_status' => CourierStatusEnum::Failed->value,
                 'steadfast_is_sent' => 0,
                 'error' => json_encode($errorPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             ]

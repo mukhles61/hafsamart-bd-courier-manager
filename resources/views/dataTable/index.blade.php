@@ -208,6 +208,7 @@
             .bdcm-courier-pathao { color: #111827; background: #e5e7eb; }
             .bdcm-courier-redx { color: #dc2626; background: #fee2e2; }
             .bdcm-courier-ecourier { color: #d97706; background: #fef3c7; }
+            .bdcm-courier-carrybee { color: #b45309; background: #fef3c7; }
             .bdcm-courier-empty {
                 display: inline-block;
                 width: 52px;
@@ -381,8 +382,8 @@
             }
             .bdcm-balance-row {
                 display: grid;
-                grid-template-columns: 38px 1fr auto;
-                gap: 8px;
+                grid-template-columns: 1fr auto;
+                gap: 14px;
                 align-items: center;
                 padding: 12px 14px;
                 border-bottom: 1px solid #edf1f7;
@@ -525,14 +526,12 @@
                         $allCourierQuery = array_filter($courierFilterBaseQuery, static fn ($value) => $value !== null && $value !== '');
                     @endphp
                     <a href="{{ route('steadfast.index', $allCourierQuery) }}" class="bdcm-courier-filter-button {{ empty($selectedCourier) ? 'is-active' : '' }}">
-                        <span class="bdcm-courier-filter-logo"><i class="fa fa-layer-group"></i></span>
                         All
                     </a>
                     @php
                         $notSentCourierQuery = array_filter(array_merge($courierFilterBaseQuery, ['courier_filter' => 'not_sent']), static fn ($value) => $value !== null && $value !== '');
                     @endphp
                     <a href="{{ route('steadfast.index', $notSentCourierQuery) }}" class="bdcm-courier-filter-button is-warning {{ $selectedCourier === 'not_sent' ? 'is-active' : '' }}">
-                        <span class="bdcm-courier-filter-logo"><i class="fa fa-paper-plane"></i></span>
                         Not Sent
                     </a>
                     @foreach ($courierDrivers as $driver)
@@ -540,13 +539,6 @@
                             $courierQuery = array_filter(array_merge($courierFilterBaseQuery, ['courier_filter' => $driver['code']]), static fn ($value) => $value !== null && $value !== '');
                         @endphp
                         <a href="{{ route('steadfast.index', $courierQuery) }}" class="bdcm-courier-filter-button {{ $selectedCourier === $driver['code'] ? 'is-active' : '' }}">
-                            <span class="bdcm-courier-filter-logo">
-                                @if (! empty($driver['logo']))
-                                    <img src="{{ $driver['logo'] }}" alt="{{ $driver['name'] }}">
-                                @else
-                                    {{ $driver['badge'] }}
-                                @endif
-                            </span>
                             {{ $driver['name'] }}
                         </a>
                     @endforeach
@@ -569,25 +561,14 @@
                             </div>
                             @foreach ($courierDrivers as $driver)
                                 @php
-                                    $hasLiveDriver = (bool) ($driver['enabled'] ?? false);
                                     $balanceLabel = match (true) {
                                         $driver['code'] === 'steadfast' => 'Refresh',
-                                        $hasLiveDriver => 'Live',
-                                        default => 'Soon',
+                                        default => 'Coming soon',
                                     };
                                 @endphp
                                 <div class="bdcm-balance-row" data-balance-driver="{{ $driver['code'] }}">
-                                    <span class="bdcm-balance-logo">
-                                        @if (! empty($driver['logo']))
-                                            <img src="{{ $driver['logo'] }}" alt="{{ $driver['name'] }}">
-                                        @else
-                                            {{ $driver['badge'] }}
-                                        @endif
-                                    </span>
-                                    <span>
-                                        <span class="bdcm-balance-name">{{ $driver['name'] }}</span>
-                                    </span>
-                                    <span class="{{ $driver['code'] === 'steadfast' || $hasLiveDriver ? 'bdcm-balance-value' : 'bdcm-balance-muted' }}" data-balance-value="{{ $driver['code'] }}">
+                                    <span class="bdcm-balance-name">{{ $driver['name'] }}</span>
+                                    <span class="{{ $driver['code'] === 'steadfast' ? 'bdcm-balance-value' : 'bdcm-balance-muted' }}" data-balance-value="{{ $driver['code'] }}">
                                         {{ $balanceLabel }}
                                     </span>
                                 </div>
@@ -960,7 +941,7 @@
                                             data-total="{{ e(number_format($item->amount, 2)) }}"
                                             data-courier="{{ e($quickCourierName) }}"
                                             data-consignment="{{ e($item->steadfast_consignment_id ?: '-') }}"
-                                            data-delivery="{{ e($item->stdf_delivery_status ?: '-') }}"
+                                            data-delivery="{{ e($item->steadfast_is_sent ? ($item->courier_status ?: $item->stdf_delivery_status ?: '-') : ($item->status ?: '-')) }}"
                                         >{{ $item->code }}</button>
                                         <a href="{{ route('orders.edit', $item->id) }}" title="Open full order page">
                                             <i class="fa fa-external-link-alt"></i>
@@ -1001,18 +982,38 @@
                                 </td>
                                 <td  class="text-center column-key-4">
                                     @php
+                                        $statusRawDelivery = (string) ($item->raw_courier_status ?: $item->stdf_delivery_status ?: '');
+                                        $statusRawKey = strtolower(str_replace([' ', '-'], '_', trim($statusRawDelivery)));
+                                        $statusRawKey = $statusRawKey === '' ? '__empty__' : $statusRawKey;
+                                        $statusOrderKey = strtolower(str_replace([' ', '-'], '_', trim((string) $item->status)));
+                                        $statusOrderKey = $statusOrderKey === 'processing' ? 'confirmed' : $statusOrderKey;
+                                        $statusDisplayKey = $item->steadfast_is_sent
+                                            ? ((string) ($item->courier_status ?: '') ?: ($normalizedStatusByRaw[$statusRawKey] ?? 'sent_to_courier'))
+                                            : ($statusOrderKey === 'confirmed' || $statusOrderKey === 'pending' ? $statusOrderKey : $statusOrderKey);
+                                        $statusDisplayMeta = $courierStatusMeta[$statusDisplayKey] ?? null;
                                         $badgeClass = '';
-                                        switch ($item->status) {
+                                        switch ($statusDisplayKey) {
                                             case 'canceled':
+                                            case 'cancelled':
+                                            case 'failed':
+                                            case 'returned':
                                                 $badgeClass = 'badge bg-danger text-white';
                                                 break;
                                             case 'pending':
                                                 $badgeClass = 'badge bg-warning text-warning-fg text-white';
                                                 break;
                                             case 'completed':
+                                            case 'delivered':
+                                            case 'partial_delivered':
                                                 $badgeClass = 'badge bg-success text-success-fg text-white';
                                                 break;
                                             case 'processing':
+                                            case 'confirmed':
+                                            case 'sent_to_courier':
+                                            case 'picked':
+                                            case 'hub_received':
+                                            case 'in_transit':
+                                            case 'out_for_delivery':
                                                 $badgeClass = 'badge bg-info text-success-fg text-white';
                                                 break;                                                
                                             default:
@@ -1022,7 +1023,7 @@
                                     @endphp
 
                                     <span class="badge {{ $badgeClass }}">
-                                        {{ $item->status }}
+                                        {{ $statusDisplayMeta['label'] ?? str_replace('_', ' ', $statusDisplayKey) }}
                                     </span>
                                 </td>
 
@@ -1052,6 +1053,7 @@
                                             'pathao' => ['label' => 'Pathao', 'short' => 'P'],
                                             'redx' => ['label' => 'RedX', 'short' => 'R'],
                                             'ecourier' => ['label' => 'eCourier', 'short' => 'e'],
+                                            'carrybee' => ['label' => 'CarryBee', 'short' => 'C'],
                                         ][$courierDriver] ?? null;
                                     @endphp
                                     @if ($courierMeta)
@@ -1164,14 +1166,18 @@
                                 <td class="text-center" ><div class=" text-center btn-send-to-steadfast py-2 px-2" >{{ $item->steadfast_consignment_id ?: '' }}</div></td>
                                 <td class="text-center" style="white-space: nowrap;" >
                                     @php
-                                        $rawDeliveryStatus = (string) ($item->stdf_delivery_status ?: '');
+                                        $rawDeliveryStatus = (string) ($item->raw_courier_status ?: $item->stdf_delivery_status ?: '');
                                         $rawDeliveryKey = strtolower(str_replace([' ', '-'], '_', trim($rawDeliveryStatus)));
                                         $rawDeliveryKey = $rawDeliveryKey === '' ? '__empty__' : $rawDeliveryKey;
-                                        $normalizedDeliveryStatus = $normalizedStatusByRaw[$rawDeliveryKey] ?? ($item->steadfast_is_sent ? 'pending' : null);
+                                        $orderStatusKey = strtolower(str_replace([' ', '-'], '_', trim((string) $item->status)));
+                                        $normalizedOrderStatus = $orderStatusKey === 'processing' ? 'confirmed' : $orderStatusKey;
+                                        $normalizedDeliveryStatus = $item->steadfast_is_sent
+                                            ? ((string) ($item->courier_status ?: '') ?: ($normalizedStatusByRaw[$rawDeliveryKey] ?? 'sent_to_courier'))
+                                            : ($normalizedOrderStatus === 'confirmed' || $normalizedOrderStatus === 'pending' ? $normalizedOrderStatus : null);
                                         $deliveryMeta = $normalizedDeliveryStatus ? ($courierStatusMeta[$normalizedDeliveryStatus] ?? null) : null;
                                     @endphp
                                     <span class="status-icon">
-                                        @if ($item->stdf_delivery_status == 'error')
+                                        @if (in_array($normalizedDeliveryStatus, ['failed'], true) || in_array($rawDeliveryKey, ['error', 'failed'], true))
                                             @if ($deliveryMeta)
                                                 <span class="bdcm-status-badge bdcm-status-{{ $deliveryMeta['tone'] }}" title="Raw courier status: {{ $rawDeliveryStatus ?: 'empty' }}">
                                                     <i class="{{ $deliveryMeta['icon'] }}"></i> {{ $deliveryMeta['label'] }}
@@ -1180,19 +1186,17 @@
                                             <button onclick="showError({{ $item->id }}, this)" class="btn btn-light" style="    border-color: red;color: black;background-color: lightcoral;">
                                                 <i class="fa fa-exclamation-circle"></i> Show Error
                                             </button>
-                                        @elseif ($item->steadfast_is_sent )
-                                        <div class="btn" 
-                                            style="border-radius: 10px; background: lightblue; border: solid 2px lightcyan;" 
-                                            onclick="updateDeliveryStatus('{{ $item->id }}', this)">
-                                            <i class="fa fa-refresh icon-loading p-0 m-0" style="cursor: pointer;"></i>
-                                        </div>
-                                        @if ($deliveryMeta)
-                                            <span class="status-text bdcm-status-badge bdcm-status-{{ $deliveryMeta['tone'] }}" id="status-text-{{ $item->id }}" title="Raw courier status: {{ $rawDeliveryStatus ?: 'empty' }}">
+                                        @elseif ($deliveryMeta)
+                                            @if ($item->steadfast_is_sent)
+                                                <div class="btn" 
+                                                    style="border-radius: 10px; background: lightblue; border: solid 2px lightcyan;" 
+                                                    onclick="updateDeliveryStatus('{{ $item->id }}', this)">
+                                                    <i class="fa fa-refresh icon-loading p-0 m-0" style="cursor: pointer;"></i>
+                                                </div>
+                                            @endif
+                                            <span class="status-text bdcm-status-badge bdcm-status-{{ $deliveryMeta['tone'] }}" id="status-text-{{ $item->id }}" title="{{ $item->steadfast_is_sent ? 'Raw courier status: ' . ($rawDeliveryStatus ?: 'empty') : 'Botble order status' }}">
                                                 <i class="{{ $deliveryMeta['icon'] }}"></i> {{ $deliveryMeta['label'] }}
                                             </span>
-                                        @else
-                                            <span class="status-text" id="status-text-{{ $item->id }}">-</span>
-                                        @endif
                                         @else
                                             <span class="status-text">-</span>
 

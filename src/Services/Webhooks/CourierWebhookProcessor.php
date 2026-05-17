@@ -70,7 +70,7 @@ class CourierWebhookProcessor
         );
 
         $order = $parcel?->order;
-        $oldStatus = $parcel?->stdf_delivery_status;
+        $oldStatus = $parcel?->courier_status ?: $parcel?->stdf_delivery_status;
         $hasStatus = (bool) ($data['has_status'] ?? true);
         $newStatus = $hasStatus ? ($data['status'] ?: CourierStatusEnum::Unknown->value) : null;
         $changed = $parcel && $newStatus !== null && $oldStatus !== $newStatus;
@@ -86,6 +86,8 @@ class CourierWebhookProcessor
                 if ($changed) {
                     $parcel->forceFill([
                         'stdf_delivery_status' => $newStatus,
+                        'raw_courier_status' => $data['raw_status'] ?: $newStatus,
+                        'courier_status' => $newStatus,
                     ])->save();
 
                     if ($order && $newStatus !== CourierStatusEnum::Unknown->value) {

@@ -32,10 +32,25 @@ class TestCourierStatusSmsCommand extends Command
 
         $statusKey = (string) $this->argument('status');
         $status = CourierStatusEnum::tryFrom($statusKey);
+        $allowedStatuses = [
+            CourierStatusEnum::Pending->value,
+            CourierStatusEnum::Confirmed->value,
+            CourierStatusEnum::SentToCourier->value,
+            CourierStatusEnum::Picked->value,
+            CourierStatusEnum::HubReceived->value,
+            CourierStatusEnum::InTransit->value,
+            CourierStatusEnum::OutForDelivery->value,
+            CourierStatusEnum::Delivered->value,
+            CourierStatusEnum::PartialDelivered->value,
+            CourierStatusEnum::Returned->value,
+            CourierStatusEnum::Failed->value,
+            CourierStatusEnum::OnHold->value,
+            CourierStatusEnum::Cancelled->value,
+        ];
 
-        if (! $status) {
+        if (! $status || ! in_array($status->value, $allowedStatuses, true)) {
             $this->error(sprintf('Invalid normalized status [%s].', $statusKey));
-            $this->line('Allowed statuses: ' . implode(', ', array_keys(CourierStatusEnum::labels())));
+            $this->line('Allowed statuses: ' . implode(', ', $allowedStatuses));
 
             return self::FAILURE;
         }
@@ -55,11 +70,15 @@ class TestCourierStatusSmsCommand extends Command
                 'steadfast_amount' => $order->amount,
                 'steadfast_is_sent' => false,
                 'stdf_delivery_status' => CourierStatusEnum::Pending->value,
+                'raw_courier_status' => CourierStatusEnum::Pending->value,
+                'courier_status' => CourierStatusEnum::Pending->value,
             ]
         );
 
-        $oldStatus = $parcel->stdf_delivery_status ?: CourierStatusEnum::Pending->value;
+        $oldStatus = $parcel->courier_status ?: $parcel->stdf_delivery_status ?: CourierStatusEnum::Pending->value;
         $parcel->stdf_delivery_status = $status->value;
+        $parcel->raw_courier_status = $status->value;
+        $parcel->courier_status = $status->value;
 
         $template = CourierSmsTemplate::query()
             ->where('status_key', $status->value)

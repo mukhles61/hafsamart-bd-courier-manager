@@ -37,7 +37,7 @@ class CourierStatusSyncService
             ];
         }
 
-        $oldRawStatus = $parcel->stdf_delivery_status;
+        $oldRawStatus = $parcel->raw_courier_status ?: $parcel->stdf_delivery_status;
         $newRawStatus = (string) $response['delivery_status'];
 
         if ($this->shouldSkipUnknownDowngrade($oldRawStatus, $newRawStatus)) {
@@ -51,11 +51,13 @@ class CourierStatusSyncService
             ];
         }
 
-        $oldNormalizedStatus = $this->statusMapper->map($oldRawStatus);
+        $oldNormalizedStatus = $parcel->courier_status ?: $this->statusMapper->map($oldRawStatus);
         $newNormalizedStatus = $this->statusMapper->map($newRawStatus);
-        $changed = $oldNormalizedStatus !== $newNormalizedStatus || $oldRawStatus !== $newRawStatus;
+        $changed = $oldNormalizedStatus !== $newNormalizedStatus;
 
-        $parcel->stdf_delivery_status = $newRawStatus;
+        $parcel->raw_courier_status = $newRawStatus;
+        $parcel->courier_status = $newNormalizedStatus;
+        $parcel->stdf_delivery_status = $newNormalizedStatus;
         $parcel->save();
 
         $smsLogId = null;
@@ -64,7 +66,7 @@ class CourierStatusSyncService
             $order = Order::query()->find($parcel->order_id);
 
             if ($order) {
-                $smsLog = $this->statusSmsService->sendForRawStatus($order, $parcel, $newRawStatus);
+                $smsLog = $this->statusSmsService->sendForStatus($order, $parcel, $newNormalizedStatus, $newRawStatus);
                 $smsLogId = $smsLog?->getKey();
             }
         }

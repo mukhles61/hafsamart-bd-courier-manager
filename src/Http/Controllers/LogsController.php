@@ -48,7 +48,7 @@ class LogsController extends BaseController
             ->latest('id');
 
         if ($status = $request->string('status')->toString()) {
-            $query->where('stdf_delivery_status', $status);
+            $query->where('courier_status', $status);
         }
 
         if ($search = $request->string('search')->toString()) {

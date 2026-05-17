@@ -15,7 +15,10 @@ class DebugCourierStatusMappingCommand extends Command
     {
         $statuses = $this->argument('statuses') ?: [
             'pending',
+            'confirmed',
             'processing',
+            'sent_to_courier',
+            'consignment_created',
             'delivered',
             'partial_delivered',
             'cancelled',

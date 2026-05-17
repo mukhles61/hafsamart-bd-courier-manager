@@ -71,7 +71,7 @@ class CourierStatusSmsService
             template: $template,
             order: $order,
             parcel: $parcel,
-            status: $rawStatus ?: $statusKey,
+            status: $statusKey,
             courierName: $courierName
         );
 

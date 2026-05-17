@@ -4,6 +4,7 @@ namespace Khairulkabir\Steadfast\Http\Controllers;
 
 use Botble\Base\Http\Controllers\BaseController;
 use Botble\Ecommerce\Models\Order;
+use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Khairulkabir\Steadfast\Models\CourierSmsLog;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Khairulkabir\Steadfast\Services\CourierManager;
@@ -18,9 +19,9 @@ class DashboardController extends BaseController
         $currentMonthParcels = Steadfast::query()->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year);
 
         $sentToCourier = Steadfast::query()->where('steadfast_is_sent', true)->count();
-        $delivered = Steadfast::query()->whereIn('stdf_delivery_status', ['delivered', 'partial_delivered'])->count();
-        $returned = Steadfast::query()->whereIn('stdf_delivery_status', ['returned', 'cancelled'])->count();
-        $failed = Steadfast::query()->whereIn('stdf_delivery_status', ['error', 'failed'])->count();
+        $delivered = Steadfast::query()->whereIn('courier_status', [CourierStatusEnum::Delivered->value, CourierStatusEnum::PartialDelivered->value])->count();
+        $returned = Steadfast::query()->whereIn('courier_status', [CourierStatusEnum::Returned->value, CourierStatusEnum::Cancelled->value])->count();
+        $failed = Steadfast::query()->where('courier_status', CourierStatusEnum::Failed->value)->count();
         $totalCourier = max(1, Steadfast::query()->where('steadfast_is_sent', true)->count());
 
         $deliveryRate = round(($delivered / $totalCourier) * 100, 1);
@@ -60,7 +61,12 @@ class DashboardController extends BaseController
                 },
                 'balance' => null,
                 'on_hold' => (clone $driverQuery)
-                    ->whereNotIn('stdf_delivery_status', ['delivered', 'partial_delivered', 'cancelled', 'returned'])
+                    ->whereNotIn('courier_status', [
+                        CourierStatusEnum::Delivered->value,
+                        CourierStatusEnum::PartialDelivered->value,
+                        CourierStatusEnum::Cancelled->value,
+                        CourierStatusEnum::Returned->value,
+                    ])
                     ->sum('steadfast_amount'),
                 'available' => null,
                 'used_mtd' => $monthQuery->sum('steadfast_amount'),
@@ -73,7 +79,11 @@ class DashboardController extends BaseController
                 'today_orders' => (clone $ordersQuery)->whereDate('created_at', today())->count(),
                 'total_orders' => (clone $ordersQuery)->count(),
                 'sent_to_courier' => $sentToCourier,
-                'out_for_delivery' => Steadfast::query()->whereIn('stdf_delivery_status', ['out_for_delivery', 'in_transit', 'picked'])->count(),
+                'out_for_delivery' => Steadfast::query()->whereIn('courier_status', [
+                    CourierStatusEnum::OutForDelivery->value,
+                    CourierStatusEnum::InTransit->value,
+                    CourierStatusEnum::Picked->value,
+                ])->count(),
                 'delivered' => $delivered,
                 'returned' => $returned,
                 'failed' => $failed,

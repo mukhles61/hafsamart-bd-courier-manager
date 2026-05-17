@@ -8,6 +8,7 @@ use Botble\Ecommerce\Models\Order;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 
 class Steadfast extends BaseModel
 {
@@ -20,6 +21,8 @@ class Steadfast extends BaseModel
         'steadfast_is_sent',
         'courier_driver',
         'stdf_delivery_status',
+        'raw_courier_status',
+        'courier_status',
         'tracking_code',
         'error',
         'status',
@@ -54,6 +57,8 @@ class Steadfast extends BaseModel
                 'steadfasts.steadfast_is_sent',
                 'steadfasts.courier_driver',
                 'steadfasts.stdf_delivery_status',
+                'steadfasts.raw_courier_status',
+                'steadfasts.courier_status',
                 'steadfasts.tracking_code as tracking_code',
                 'steadfasts.status as steadfast_status',
                 'ec_order_product.product_name' 
@@ -102,7 +107,34 @@ class Steadfast extends BaseModel
             }
         }
 
-        if (! empty($filters['delivery_statuses']) && is_array($filters['delivery_statuses'])) {
+        if (! empty($filters['normalized_status'])) {
+            $normalizedStatus = strtolower((string) $filters['normalized_status']);
+
+            if ($normalizedStatus === CourierStatusEnum::Pending->value) {
+                $query->where(function ($query) {
+                    $query
+                        ->where(function ($query) {
+                            $query
+                                ->whereNull('steadfasts.steadfast_is_sent')
+                                ->orWhere('steadfasts.steadfast_is_sent', false);
+                        })
+                        ->where('ec_orders.status', CourierStatusEnum::Pending->value);
+                });
+            } elseif ($normalizedStatus === CourierStatusEnum::Confirmed->value) {
+                $query->where(function ($query) {
+                    $query
+                        ->where(function ($query) {
+                            $query
+                                ->whereNull('steadfasts.steadfast_is_sent')
+                                ->orWhere('steadfasts.steadfast_is_sent', false);
+                        })
+                        ->whereIn('ec_orders.status', [CourierStatusEnum::Confirmed->value, 'processing']);
+                });
+            } else {
+                $query->where('steadfasts.steadfast_is_sent', true)
+                    ->where(DB::raw("LOWER(COALESCE(NULLIF(steadfasts.courier_status, ''), NULLIF(steadfasts.stdf_delivery_status, ''), 'unknown'))"), $normalizedStatus);
+            }
+        } elseif (! empty($filters['delivery_statuses']) && is_array($filters['delivery_statuses'])) {
             $statuses = array_values(array_filter(
                 array_map(
                     static fn ($status) => is_string($status) ? strtolower($status) : $status,

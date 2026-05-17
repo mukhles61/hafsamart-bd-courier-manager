@@ -44,7 +44,7 @@ class CourierSmsTemplateRenderer
             'phone' => (string) (OrderContact::phone($order) ?: ''),
             'courier_name' => (string) ($courierName ?: 'SteadFast'),
             'tracking_id' => (string) ($parcel?->tracking_code ?: $parcel?->steadfast_consignment_id ?: ''),
-            'shipping_status' => (string) ($status ?: $parcel?->stdf_delivery_status ?: $order->status),
+            'shipping_status' => (string) ($status ?: $parcel?->courier_status ?: $parcel?->stdf_delivery_status ?: $order->status),
             'shop_name' => (string) (get_ecommerce_setting('store_name') ?: setting('admin_title') ?: config('app.name')),
         ];
     }

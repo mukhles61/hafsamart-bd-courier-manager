@@ -5,6 +5,7 @@ namespace Khairulkabir\Steadfast\Enums;
 enum CourierStatusEnum: string
 {
     case Pending = 'pending';
+    case Confirmed = 'confirmed';
     case Processing = 'processing';
     case SentToCourier = 'sent_to_courier';
     case PickupAssigned = 'pickup_assigned';
@@ -26,6 +27,7 @@ enum CourierStatusEnum: string
     {
         return match ($this) {
             self::Pending => 'Pending',
+            self::Confirmed => 'Confirmed',
             self::Processing => 'Processing',
             self::SentToCourier => 'Sent to Courier',
             self::PickupAssigned => 'Pickup Assigned',

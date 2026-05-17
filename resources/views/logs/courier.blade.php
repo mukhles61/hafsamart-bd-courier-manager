@@ -73,8 +73,9 @@
                                 <td>{{ $parcel->steadfast_consignment_id ?: '-' }}</td>
                                 <td>{{ $parcel->tracking_code ?: '-' }}</td>
                                 <td>
-                                    <span class="bdcm-pill {{ in_array($parcel->stdf_delivery_status, ['error', 'cancelled', 'returned'], true) ? 'bdcm-pill-red' : 'bdcm-pill-green' }}">
-                                        {{ $parcel->stdf_delivery_status ?: 'pending' }}
+                                    @php($logCourierStatus = $parcel->courier_status ?: $parcel->stdf_delivery_status ?: 'pending')
+                                    <span class="bdcm-pill {{ in_array($logCourierStatus, ['failed', 'error', 'cancelled', 'returned'], true) ? 'bdcm-pill-red' : 'bdcm-pill-green' }}">
+                                        {{ str_replace('_', ' ', $logCourierStatus) }}
                                     </span>
                                 </td>
                                 <td>{{ $parcel->error ? \Illuminate\Support\Str::limit($parcel->error, 100) : '-' }}</td>

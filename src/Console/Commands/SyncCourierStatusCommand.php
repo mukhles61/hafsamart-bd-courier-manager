@@ -55,7 +55,7 @@ class SyncCourierStatusCommand extends Command
                 $rows[] = [
                     $parcel->order_id,
                     $parcel->steadfast_consignment_id,
-                    $parcel->stdf_delivery_status,
+                    $parcel->courier_status ?: $parcel->stdf_delivery_status,
                     'queued',
                     '-',
                     '-',
@@ -78,7 +78,7 @@ class SyncCourierStatusCommand extends Command
             $rows[] = [
                 $parcel->order_id,
                 $parcel->steadfast_consignment_id,
-                $result['old_status'] ?? $parcel->stdf_delivery_status,
+                $result['old_status'] ?? $parcel->courier_status ?? $parcel->stdf_delivery_status,
                 $result['new_status'] ?? '-',
                 ($result['changed'] ?? false) ? 'yes' : 'no',
                 $result['sms_log_id'] ?? '-',

@@ -15,6 +15,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Khairulkabir\Steadfast\Henddler\SteadfastHenddler;
 use Khairulkabir\Steadfast\Services\CourierManager;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
+use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Botble\Ecommerce\Enums\OrderStatusEnum;
 use Exception;
 use Botble\Ecommerce\Facades\OrderHelper;
@@ -141,9 +142,7 @@ class SteadfastController extends BaseController
             $deliveryStatusFilter = null;
         }
 
-        $deliveryStatusAliases = $deliveryStatusGroupFilter
-            ? $statusGroups[$deliveryStatusGroupFilter]
-            : ($deliveryStatusFilter ? $statusGroups[$deliveryStatusFilter] : null);
+        $normalizedDeliveryStatusFilter = $deliveryStatusGroupFilter ?: $deliveryStatusFilter;
 
         if ($courierFilter !== 'not_sent' && ! array_key_exists((string) $courierFilter, $courierChoices)) {
             $courierFilter = null;
@@ -153,36 +152,37 @@ class SteadfastController extends BaseController
         $data = Steadfast::orderList($perPage, $search, [
             'status' => $statusFilter,
             'delivery_status' => null,
-            'delivery_statuses' => $deliveryStatusAliases,
+            'delivery_statuses' => null,
+            'normalized_status' => $normalizedDeliveryStatusFilter,
             'courier' => $courierFilter,
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
         ]);
 
-        $courierStatusQuery = Steadfast::query()
-            ->leftJoin('ec_orders', 'steadfasts.order_id', '=', 'ec_orders.id')
+        $lifecycleStatusQuery = Order::query()
+            ->leftJoin('steadfasts', 'ec_orders.id', '=', 'steadfasts.order_id')
             ->where('ec_orders.is_finished', 1);
 
         if (! empty($dateFrom)) {
-            $courierStatusQuery->whereDate('ec_orders.created_at', '>=', $dateFrom);
+            $lifecycleStatusQuery->whereDate('ec_orders.created_at', '>=', $dateFrom);
         }
 
         if (! empty($dateTo)) {
-            $courierStatusQuery->whereDate('ec_orders.created_at', '<=', $dateTo);
+            $lifecycleStatusQuery->whereDate('ec_orders.created_at', '<=', $dateTo);
         }
 
         if (! empty($statusFilter)) {
-            $courierStatusQuery->where('ec_orders.status', $statusFilter);
+            $lifecycleStatusQuery->where('ec_orders.status', $statusFilter);
         }
 
         if ($courierFilter === 'not_sent') {
-            $courierStatusQuery->where(function ($query) {
+            $lifecycleStatusQuery->where(function ($query) {
                 $query
                     ->whereNull('steadfasts.steadfast_is_sent')
                     ->orWhere('steadfasts.steadfast_is_sent', false);
             });
         } elseif (! empty($courierFilter)) {
-            $courierStatusQuery
+            $lifecycleStatusQuery
                 ->where('steadfasts.steadfast_is_sent', true)
                 ->where(function ($query) use ($courierFilter) {
                     $query->where('steadfasts.courier_driver', $courierFilter);
@@ -194,11 +194,6 @@ class SteadfastController extends BaseController
                     }
                 });
         }
-
-        $courierStatusCounts = $courierStatusQuery
-            ->selectRaw("LOWER(COALESCE(NULLIF(steadfasts.stdf_delivery_status, ''), '__empty__')) as delivery_status_key, count(*) as total")
-            ->groupBy('delivery_status_key')
-            ->pluck('total', 'delivery_status_key');
 
         $normalizeUiStatus = function (?string $status): string {
             $key = strtolower(trim((string) $status));
@@ -225,8 +220,35 @@ class SteadfastController extends BaseController
         }
 
         $normalizedCounts = array_fill_keys(array_keys($statusCardMeta), 0);
-        foreach ($courierStatusCounts as $rawStatus => $total) {
-            $normalized = $normalizedStatusByRaw[$rawStatus] ?? $normalizeUiStatus((string) $rawStatus);
+
+        $statusRows = (clone $lifecycleStatusQuery)
+            ->selectRaw("
+                CASE
+                    WHEN COALESCE(steadfasts.steadfast_is_sent, 0) = 0 AND ec_orders.status = ? THEN ?
+                    WHEN COALESCE(steadfasts.steadfast_is_sent, 0) = 0 AND ec_orders.status IN (?, ?) THEN ?
+                    WHEN COALESCE(steadfasts.steadfast_is_sent, 0) = 1 THEN LOWER(COALESCE(NULLIF(steadfasts.courier_status, ''), NULLIF(steadfasts.stdf_delivery_status, ''), ?))
+                    ELSE ?
+                END as lifecycle_status,
+                COUNT(DISTINCT ec_orders.id) as total
+            ", [
+                CourierStatusEnum::Pending->value,
+                CourierStatusEnum::Pending->value,
+                CourierStatusEnum::Confirmed->value,
+                'processing',
+                CourierStatusEnum::Confirmed->value,
+                CourierStatusEnum::Unknown->value,
+                CourierStatusEnum::Pending->value,
+            ])
+            ->groupBy('lifecycle_status')
+            ->pluck('total', 'lifecycle_status');
+
+        foreach ($statusRows as $status => $total) {
+            $status = str_replace([' ', '-'], '_', strtolower((string) $status));
+            $normalized = $normalizedStatusByRaw[$status] ?? $normalizeUiStatus($status);
+
+            if ($normalized === CourierStatusEnum::Unknown->value) {
+                $normalized = CourierStatusEnum::SentToCourier->value;
+            }
 
             if (array_key_exists($normalized, $normalizedCounts)) {
                 $normalizedCounts[$normalized] += (int) $total;
@@ -478,19 +500,21 @@ class SteadfastController extends BaseController
             $response = $this->courierManager->checkDeliveryStatusByConsignmentId($consignmentId);
             // Check if the response is successful
             if ($response['status'] == 200 && isset($response['delivery_status'])) {
-                $oldStatus = $steadfast->stdf_delivery_status;
-                $oldNormalizedStatus = $this->statusMapper->map($oldStatus);
+                $oldStatus = $steadfast->raw_courier_status ?: $steadfast->stdf_delivery_status;
+                $oldNormalizedStatus = $steadfast->courier_status ?: $this->statusMapper->map($oldStatus);
                 $newNormalizedStatus = $this->statusMapper->map($response['delivery_status']);
 
                 // Update the delivery status in the database
-                $steadfast->stdf_delivery_status = $response['delivery_status'];
+                $steadfast->raw_courier_status = $response['delivery_status'];
+                $steadfast->courier_status = $newNormalizedStatus;
+                $steadfast->stdf_delivery_status = $newNormalizedStatus;
                 $steadfast->save();
 
                 if ($oldNormalizedStatus !== $newNormalizedStatus) {
                     $order = Order::find($steadfast->order_id);
 
                     if ($order) {
-                        $this->statusSmsService->sendForRawStatus($order, $steadfast, $response['delivery_status']);
+                        $this->statusSmsService->sendForStatus($order, $steadfast, $newNormalizedStatus, $response['delivery_status']);
                     }
                 }
 
@@ -591,15 +615,17 @@ class SteadfastController extends BaseController
             $order->status = $statusMap[$data['status']] ?? 'pending';
             $order->save();
 
-            $oldStatus = $steadfast->stdf_delivery_status;
-            $oldNormalizedStatus = $this->statusMapper->map($oldStatus);
+            $oldStatus = $steadfast->raw_courier_status ?: $steadfast->stdf_delivery_status;
+            $oldNormalizedStatus = $steadfast->courier_status ?: $this->statusMapper->map($oldStatus);
             $newNormalizedStatus = $this->statusMapper->map($data['status']);
 
-            $steadfast->stdf_delivery_status = $data['status'];
+            $steadfast->raw_courier_status = $data['status'];
+            $steadfast->courier_status = $newNormalizedStatus;
+            $steadfast->stdf_delivery_status = $newNormalizedStatus;
             $steadfast->save();
 
             if ($oldNormalizedStatus !== $newNormalizedStatus) {
-                $this->statusSmsService->sendForRawStatus($order, $steadfast, $data['status']);
+                $this->statusSmsService->sendForStatus($order, $steadfast, $newNormalizedStatus, $data['status']);
             }
 
             
