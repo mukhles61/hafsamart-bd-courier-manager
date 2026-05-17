@@ -233,6 +233,10 @@
             <div class="alert alert-success">{{ session('success_msg') }}</div>
         @endif
 
+        @if (session('error_msg'))
+            <div class="alert alert-danger">{{ session('error_msg') }}</div>
+        @endif
+
         @if ($errors->any())
             <div class="alert alert-danger">{{ $errors->first() }}</div>
         @endif
@@ -416,14 +420,87 @@
                                 <span class="form-check-label">Enable RedX API credentials</span>
                             </label>
                             <div>
+                                <label class="form-label">Environment</label>
+                                <select class="form-select" name="redx_environment">
+                                    <option value="sandbox" @selected(old('redx_environment', $config->redx_environment ?: 'sandbox') === 'sandbox')>Sandbox</option>
+                                    <option value="production" @selected(old('redx_environment', $config->redx_environment) === 'production')>Production</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">API Base URL</label>
+                                <input class="form-control" name="redx_base_url" value="{{ old('redx_base_url', $config->redx_base_url ?: 'https://sandbox.redx.com.bd/v1.0.0-beta') }}">
+                            </div>
+                            <div>
                                 <label class="form-label">API Token</label>
                                 <input class="form-control" name="redx_api_token" type="password" value="{{ old('redx_api_token', $config->redx_api_token) }}" autocomplete="off">
                             </div>
                             <div>
-                                <label class="form-label">Store ID / Business ID</label>
+                                <label class="form-label">Legacy Store ID</label>
                                 <input class="form-control" name="redx_store_id" value="{{ old('redx_store_id', $config->redx_store_id) }}">
                             </div>
-                            <div class="bdcm-courier-note full">RedX credentials are saved now. Real API sending will be connected in the RedX phase.</div>
+                            <div>
+                                <label class="form-label">Default Pickup Store ID</label>
+                                <select class="form-select" name="redx_default_pickup_store_id">
+                                    <option value="">Select pickup store</option>
+                                    @php($savedRedxStore = old('redx_default_pickup_store_id', $config->redx_default_pickup_store_id ?: $config->redx_store_id))
+                                    @if($savedRedxStore && ! $redxPickupStores->contains('redx_id', (string) $savedRedxStore))
+                                        <option value="{{ $savedRedxStore }}" selected>Saved store #{{ $savedRedxStore }}</option>
+                                    @endif
+                                    @foreach($redxPickupStores as $store)
+                                        <option value="{{ $store->redx_id }}" @selected((string) $savedRedxStore === (string) $store->redx_id)>
+                                            {{ $store->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Default Pickup Area ID</label>
+                                <select class="form-select" name="redx_default_pickup_area_id">
+                                    <option value="">Select pickup area</option>
+                                    @php($savedRedxArea = old('redx_default_pickup_area_id', $config->redx_default_pickup_area_id))
+                                    @if($savedRedxArea && ! $redxAreas->contains('redx_id', (string) $savedRedxArea))
+                                        <option value="{{ $savedRedxArea }}" selected>Saved area #{{ $savedRedxArea }}</option>
+                                    @endif
+                                    @foreach($redxAreas as $area)
+                                        <option value="{{ $area->redx_id }}" @selected((string) $savedRedxArea === (string) $area->redx_id)>
+                                            {{ $area->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Default Parcel Weight</label>
+                                <input class="form-control" name="redx_default_parcel_weight" type="number" min="0.1" step="0.1" value="{{ old('redx_default_parcel_weight', $config->redx_default_parcel_weight ?: '0.50') }}">
+                            </div>
+                            <label class="form-check form-switch full">
+                                <input type="hidden" name="redx_webhook_enabled" value="0">
+                                <input class="form-check-input" name="redx_webhook_enabled" type="checkbox" value="1" @checked((bool) $config->redx_webhook_enabled)>
+                                <span class="form-check-label">Enable RedX webhook</span>
+                            </label>
+                            <div>
+                                <label class="form-label">Webhook Callback URL</label>
+                                <div class="input-group">
+                                    <input class="form-control" value="{{ route('steadfast.webhooks.redx') }}" readonly>
+                                    <button class="btn btn-outline-secondary bdcm-copy-webhook" type="button" data-copy="{{ route('steadfast.webhooks.redx') }}">
+                                        <x-core::icon name="ti ti-copy" />
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">Webhook Token</label>
+                                <input class="form-control" name="redx_webhook_token" type="password" value="{{ old('redx_webhook_token', $config->redx_webhook_token) }}" autocomplete="off">
+                            </div>
+                            <div class="full d-flex flex-wrap gap-2">
+                                <button class="btn btn-info" type="submit" formaction="{{ route('steadfast.couriers.redx.sync-areas') }}">
+                                    <x-core::icon name="ti ti-cloud-download" />
+                                    Sync RedX Areas
+                                </button>
+                                <button class="btn btn-info" type="submit" formaction="{{ route('steadfast.couriers.redx.sync-pickup-stores') }}">
+                                    <x-core::icon name="ti ti-building-store" />
+                                    Sync RedX Pickup Stores
+                                </button>
+                            </div>
+                            <div class="bdcm-courier-note full">RedX create parcel, status sync, and webhook support are connected. Balance stays Coming soon because RedX balance API is not available here.</div>
                         </div>
                     </div>
                 </details>

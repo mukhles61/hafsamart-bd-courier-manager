@@ -79,6 +79,32 @@ class CourierWebhookController extends BaseController
         return $this->success();
     }
 
+    public function redx(Request $request): JsonResponse
+    {
+        $config = $this->config();
+        $payload = $request->json()->all() ?: $request->all();
+
+        if (! (bool) ($config->redx_webhook_enabled ?? false)) {
+            $this->saveDisabledLog('redx', $payload, 'RedX webhook is disabled.');
+
+            return $this->success();
+        }
+
+        if (! $this->validRedxToken($request, (string) ($config->redx_webhook_token ?? ''))) {
+            $this->saveDisabledLog('redx', $payload, 'Invalid RedX webhook token.');
+
+            return $this->success();
+        }
+
+        try {
+            $this->processor->processRedx($payload);
+        } catch (\Throwable $exception) {
+            $this->saveDisabledLog('redx', $payload, $exception->getMessage());
+        }
+
+        return $this->success();
+    }
+
     protected function success(): JsonResponse
     {
         return response()->json([
@@ -126,13 +152,26 @@ class CourierWebhookController extends BaseController
         return hash_equals($hmac, $signature) || hash_equals('sha256=' . $hmac, $signature);
     }
 
+    protected function validRedxToken(Request $request, string $token): bool
+    {
+        $token = trim($token);
+
+        if ($token === '') {
+            return true;
+        }
+
+        $provided = (string) $request->query('token', '');
+
+        return $provided !== '' && hash_equals($token, $provided);
+    }
+
     protected function saveDisabledLog(string $courier, array $payload, string $error): void
     {
         CourierWebhookLog::query()->create([
             'courier' => $courier,
-            'event' => $payload['event'] ?? $payload['notification_type'] ?? null,
-            'consignment_id' => $payload['consignment_id'] ?? $payload['tracking_id'] ?? null,
-            'merchant_order_id' => $payload['invoice'] ?? $payload['merchant_order_id'] ?? null,
+            'event' => $payload['event'] ?? $payload['notification_type'] ?? $payload['status'] ?? null,
+            'consignment_id' => $payload['consignment_id'] ?? $payload['tracking_id'] ?? $payload['tracking_number'] ?? null,
+            'merchant_order_id' => $payload['invoice'] ?? $payload['merchant_order_id'] ?? $payload['invoice_number'] ?? null,
             'payload_json' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'processed' => false,
             'error_message' => $error,

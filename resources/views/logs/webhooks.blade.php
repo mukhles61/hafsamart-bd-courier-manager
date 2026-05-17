@@ -71,7 +71,7 @@
                     <input class="bdcm-input" name="search" value="{{ $search }}" placeholder="Search consignment, order, message...">
                     <select class="bdcm-input" name="courier">
                         <option value="">All Couriers</option>
-                        @foreach (['steadfast' => 'SteadFast', 'pathao' => 'Pathao'] as $value => $label)
+                        @foreach (['steadfast' => 'SteadFast', 'pathao' => 'Pathao', 'redx' => 'RedX'] as $value => $label)
                             <option value="{{ $value }}" @selected($selectedCourier === $value)>{{ $label }}</option>
                         @endforeach
                     </select>

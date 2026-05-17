@@ -12,6 +12,9 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
     Route::post('courier/webhooks/pathao', 'CourierWebhookController@pathao')
         ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
         ->name('steadfast.webhooks.pathao');
+    Route::post('courier/webhooks/redx', 'CourierWebhookController@redx')
+        ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+        ->name('steadfast.webhooks.redx');
 
     AdminHelper::registerRoutes(function () {
         Route::group(['prefix' => 'steadfasts', 'as' => 'steadfast.'], function () {
@@ -20,6 +23,8 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::get('couriers/logo/{driver}', 'CouriersController@logo')->name('couriers.logo');
             Route::post('couriers/settings', 'CouriersController@update')->name('couriers.update');
             Route::post('couriers/pathao/sync-locations', 'CouriersController@syncPathaoLocations')->name('couriers.pathao.sync-locations');
+            Route::post('couriers/redx/sync-areas', 'CouriersController@syncRedxAreas')->name('couriers.redx.sync-areas');
+            Route::post('couriers/redx/sync-pickup-stores', 'CouriersController@syncRedxPickupStores')->name('couriers.redx.sync-pickup-stores');
             Route::get('sms', 'SmsAutomationController@index')->name('sms.index');
             Route::post('sms', 'SmsAutomationController@update')->name('sms.update');
             Route::post('sms/test', 'SmsAutomationController@test')->name('sms.test');

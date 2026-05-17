@@ -26,7 +26,8 @@ class CourierStatusSyncService
             ];
         }
 
-        $response = $this->courierManager->checkDeliveryStatusByConsignmentId($parcel->steadfast_consignment_id);
+        $driver = $parcel->courier_driver ?: 'steadfast';
+        $response = $this->courierManager->checkDeliveryStatusByConsignmentId($parcel->steadfast_consignment_id, $driver);
 
         if ((int) ($response['status'] ?? 0) !== 200 || ! isset($response['delivery_status'])) {
             return [
@@ -38,7 +39,7 @@ class CourierStatusSyncService
         }
 
         $oldRawStatus = $parcel->raw_courier_status ?: $parcel->stdf_delivery_status;
-        $newRawStatus = (string) $response['delivery_status'];
+        $newRawStatus = (string) ($response['raw_delivery_status'] ?? $response['delivery_status']);
 
         if ($this->shouldSkipUnknownDowngrade($oldRawStatus, $newRawStatus)) {
             return [
@@ -52,7 +53,7 @@ class CourierStatusSyncService
         }
 
         $oldNormalizedStatus = $parcel->courier_status ?: $this->statusMapper->map($oldRawStatus);
-        $newNormalizedStatus = $this->statusMapper->map($newRawStatus);
+        $newNormalizedStatus = (string) ($response['delivery_status'] ?? '') ?: $this->statusMapper->map($newRawStatus);
         $changed = $oldNormalizedStatus !== $newNormalizedStatus;
 
         $parcel->raw_courier_status = $newRawStatus;

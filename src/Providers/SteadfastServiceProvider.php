@@ -10,6 +10,7 @@ use Botble\Base\Facades\PanelSectionManager;
 use Botble\Setting\PanelSections\SettingOthersPanelSection;
 use Botble\Base\PanelSections\PanelSectionItem;
 use Khairulkabir\Steadfast\Console\Commands\DebugCourierStatusMappingCommand;
+use Khairulkabir\Steadfast\Console\Commands\RedxCourierCommand;
 use Khairulkabir\Steadfast\Console\Commands\SyncCourierStatusCommand;
 use Khairulkabir\Steadfast\Console\Commands\TestCourierWebhookCommand;
 use Khairulkabir\Steadfast\Console\Commands\TestCourierStatusSmsCommand;
@@ -48,6 +49,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
         $this->commands([
             DebugCourierStatusMappingCommand::class,
+            RedxCourierCommand::class,
             SyncCourierStatusCommand::class,
             TestCourierStatusSmsCommand::class,
             TestCourierWebhookCommand::class,

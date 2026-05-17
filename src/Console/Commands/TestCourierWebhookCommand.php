@@ -10,7 +10,7 @@ use Khairulkabir\Steadfast\Services\Webhooks\CourierWebhookProcessor;
 class TestCourierWebhookCommand extends Command
 {
     protected $signature = 'courier:test-webhook
-        {courier : steadfast or pathao}
+        {courier : steadfast, pathao, or redx}
         {--order= : Ecommerce order ID to use}
         {--status= : Raw/event status to simulate}';
 
@@ -26,8 +26,8 @@ class TestCourierWebhookCommand extends Command
 
         $courier = strtolower((string) $this->argument('courier'));
 
-        if (! in_array($courier, ['steadfast', 'pathao'], true)) {
-            $this->error('Courier must be steadfast or pathao.');
+        if (! in_array($courier, ['steadfast', 'pathao', 'redx'], true)) {
+            $this->error('Courier must be steadfast, pathao, or redx.');
 
             return self::FAILURE;
         }
@@ -47,11 +47,11 @@ class TestCourierWebhookCommand extends Command
 
         $payload = $courier === 'pathao'
             ? $this->pathaoPayload($parcel)
-            : $this->steadfastPayload($parcel);
+            : ($courier === 'redx' ? $this->redxPayload($parcel) : $this->steadfastPayload($parcel));
 
         $log = $courier === 'pathao'
             ? $processor->processPathao($payload)
-            : $processor->processSteadFast($payload);
+            : ($courier === 'redx' ? $processor->processRedx($payload) : $processor->processSteadFast($payload));
 
         $this->table(['Field', 'Value'], [
             ['Webhook Log ID', $log->getKey()],
@@ -98,6 +98,19 @@ class TestCourierWebhookCommand extends Command
                 'consignment_id' => $parcel->steadfast_consignment_id,
                 'merchant_order_id' => '#' . $parcel->order_id,
             ],
+        ];
+    }
+
+    protected function redxPayload(Steadfast $parcel): array
+    {
+        return [
+            'tracking_number' => $parcel->steadfast_consignment_id,
+            'timestamp' => now()->toDateTimeString(),
+            'status' => $this->option('status') ?: 'delivered',
+            'message_en' => 'Local RedX test webhook from BD Courier Manager.',
+            'message_bn' => '',
+            'invoice_number' => '#' . $parcel->order_id,
+            'delivery_type' => 'regular',
         ];
     }
 }

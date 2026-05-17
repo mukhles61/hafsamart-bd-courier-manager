@@ -10,10 +10,14 @@ use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Khairulkabir\Steadfast\Models\CourierWebhookLog;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
+use Khairulkabir\Steadfast\Support\RedxStatusMapper;
 
 class CourierWebhookProcessor
 {
-    public function __construct(protected CourierStatusSmsService $statusSmsService)
+    public function __construct(
+        protected CourierStatusSmsService $statusSmsService,
+        protected RedxStatusMapper $redxStatusMapper
+    )
     {
     }
 
@@ -51,13 +55,34 @@ class CourierWebhookProcessor
         ]);
     }
 
+    public function processRedx(array $payload): CourierWebhookLog
+    {
+        $rawStatus = $this->stringValue($payload['status'] ?? null);
+        $message = trim((string) ($payload['message_en'] ?? ''));
+        $messageBn = trim((string) ($payload['message_bn'] ?? ''));
+
+        return $this->process('redx', [
+            'event' => $rawStatus ?: 'redx.webhook',
+            'consignment_id' => $this->stringValue($payload['tracking_number'] ?? $payload['tracking_id'] ?? null),
+            'merchant_order_id' => $this->stringValue($payload['invoice_number'] ?? $payload['merchant_invoice_id'] ?? null),
+            'status' => $this->redxStatusMapper->map($rawStatus),
+            'has_status' => filled($rawStatus),
+            'raw_status' => $rawStatus,
+            'tracking_message' => trim($message . ($message && $messageBn ? ' | ' : '') . $messageBn) ?: $rawStatus,
+            'updated_at' => $this->dateValue($payload['timestamp'] ?? $payload['updated_at'] ?? null),
+            'payload' => $payload,
+        ]);
+    }
+
     public function retry(CourierWebhookLog $log): CourierWebhookLog
     {
         $payload = json_decode((string) $log->payload_json, true) ?: [];
 
-        return $log->courier === 'pathao'
-            ? $this->processPathao($payload)
-            : $this->processSteadFast($payload);
+        return match ($log->courier) {
+            'pathao' => $this->processPathao($payload),
+            'redx' => $this->processRedx($payload),
+            default => $this->processSteadFast($payload),
+        };
     }
 
     protected function process(string $courier, array $data): CourierWebhookLog

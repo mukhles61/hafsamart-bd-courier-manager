@@ -5,8 +5,10 @@ namespace Khairulkabir\Steadfast\Http\Controllers;
 use Botble\Base\Http\Controllers\BaseController;
 use Illuminate\Http\Request;
 use Khairulkabir\Steadfast\Models\PathaoLocation;
+use Khairulkabir\Steadfast\Models\RedxLocation;
 use Khairulkabir\Steadfast\Services\CourierManager;
 use Khairulkabir\Steadfast\Services\PathaoApiService;
+use Khairulkabir\Steadfast\Services\RedxApiService;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -23,6 +25,8 @@ class CouriersController extends BaseController
             'pathaoCities' => $this->pathaoLocations('city'),
             'pathaoZones' => $this->pathaoLocations('zone'),
             'pathaoAreas' => $this->pathaoLocations('area'),
+            'redxPickupStores' => $this->redxLocations('pickup_store'),
+            'redxAreas' => $this->redxLocations('area'),
         ]);
     }
 
@@ -46,15 +50,22 @@ class CouriersController extends BaseController
             'pathao_webhook_secret' => ['nullable', 'string', 'max:500'],
             'pathao_webhook_integration_secret' => ['nullable', 'string', 'max:500'],
             'redx_enabled' => ['nullable', 'boolean'],
+            'redx_environment' => ['nullable', 'in:sandbox,production'],
+            'redx_base_url' => ['nullable', 'url', 'max:255'],
             'redx_api_token' => ['nullable', 'string', 'max:500'],
             'redx_store_id' => ['nullable', 'string', 'max:255'],
+            'redx_default_pickup_store_id' => ['nullable', 'string', 'max:255'],
+            'redx_default_pickup_area_id' => ['nullable', 'string', 'max:255'],
+            'redx_default_parcel_weight' => ['nullable', 'numeric', 'min:0.1', 'max:100'],
+            'redx_webhook_enabled' => ['nullable', 'boolean'],
+            'redx_webhook_token' => ['nullable', 'string', 'max:500'],
             'ecourier_enabled' => ['nullable', 'boolean'],
             'ecourier_api_key' => ['nullable', 'string', 'max:500'],
             'ecourier_api_secret' => ['nullable', 'string', 'max:500'],
             'ecourier_user_id' => ['nullable', 'string', 'max:255'],
         ]);
 
-        foreach (['enable_disable', 'notes', 'steadfast_webhook_enabled', 'pathao_enabled', 'pathao_webhook_enabled', 'redx_enabled', 'ecourier_enabled'] as $field) {
+        foreach (['enable_disable', 'notes', 'steadfast_webhook_enabled', 'pathao_enabled', 'pathao_webhook_enabled', 'redx_enabled', 'redx_webhook_enabled', 'ecourier_enabled'] as $field) {
             $data[$field] = (bool) ($data[$field] ?? false);
         }
 
@@ -99,10 +110,28 @@ class CouriersController extends BaseController
         return redirect()->route('steadfast.couriers.index')->with('success_msg', $message);
     }
 
+    public function syncRedxAreas(Request $request)
+    {
+        $this->saveRedxRequestData($request);
+
+        $result = app(RedxApiService::class)->syncAreas();
+
+        return $this->redxSyncResponse($result, 'RedX areas sync failed.');
+    }
+
+    public function syncRedxPickupStores(Request $request)
+    {
+        $this->saveRedxRequestData($request);
+
+        $result = app(RedxApiService::class)->syncPickupStores();
+
+        return $this->redxSyncResponse($result, 'RedX pickup store sync failed.');
+    }
+
     public function logo(string $driver): BinaryFileResponse
     {
         $driver = strtolower($driver);
-        $allowedDrivers = ['steadfast', 'pathao', 'redx', 'ecourier'];
+        $allowedDrivers = ['steadfast', 'pathao', 'redx', 'ecourier', 'carrybee'];
 
         abort_unless(in_array($driver, $allowedDrivers, true), 404);
 
@@ -121,5 +150,44 @@ class CouriersController extends BaseController
             ->where('type', $type)
             ->orderBy('name')
             ->get();
+    }
+
+    private function redxLocations(string $type)
+    {
+        return RedxLocation::query()
+            ->where('type', $type)
+            ->orderBy('name')
+            ->get();
+    }
+
+    protected function saveRedxRequestData(Request $request): void
+    {
+        $data = $request->validate([
+            'redx_enabled' => ['nullable', 'boolean'],
+            'redx_environment' => ['nullable', 'in:sandbox,production'],
+            'redx_base_url' => ['nullable', 'url', 'max:255'],
+            'redx_api_token' => ['nullable', 'string', 'max:500'],
+            'redx_store_id' => ['nullable', 'string', 'max:255'],
+            'redx_default_pickup_store_id' => ['nullable', 'string', 'max:255'],
+            'redx_default_pickup_area_id' => ['nullable', 'string', 'max:255'],
+            'redx_default_parcel_weight' => ['nullable', 'numeric', 'min:0.1', 'max:100'],
+            'redx_webhook_enabled' => ['nullable', 'boolean'],
+            'redx_webhook_token' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        foreach (['redx_enabled', 'redx_webhook_enabled'] as $field) {
+            $data[$field] = (bool) ($data[$field] ?? false);
+        }
+
+        SteadfastsConfig::query()->firstOrNew(['id' => 1])->fill($data)->save();
+    }
+
+    protected function redxSyncResponse(array $result, string $fallbackError)
+    {
+        if (! ($result['ok'] ?? false)) {
+            return redirect()->route('steadfast.couriers.index')->with('error_msg', $result['message'] ?? $fallbackError);
+        }
+
+        return redirect()->route('steadfast.couriers.index')->with('success_msg', $result['message'] ?? 'RedX data synced successfully.');
     }
 }
