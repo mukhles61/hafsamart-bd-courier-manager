@@ -100,6 +100,70 @@ class SteadfastForm extends SettingForm
                  ->disabled()
              )
 
+             ->add('public_tracking_enabled',
+                 OnOffCheckboxField::class,
+                 CheckboxFieldOption::make()
+                     ->label(__('Enable public tracking page'))
+                     ->value($config->public_tracking_enabled ?? true)
+             )
+
+             ->add('tracking_page_slug',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('Tracking Page Slug'))
+                     ->value($config->tracking_page_slug ?: 'track-order')
+                     ->helperText('Current public route: ' . route('steadfast.public-tracking.index'))
+             )
+
+             ->add('tracking_otp_expiry_minutes',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('OTP Expiry Minutes'))
+                     ->value($config->tracking_otp_expiry_minutes ?: 5)
+             )
+
+             ->add('tracking_otp_resend_cooldown',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('OTP Resend Cooldown Seconds'))
+                     ->value($config->tracking_otp_resend_cooldown ?: 60)
+             )
+
+             ->add('tracking_support_phone',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('Tracking Support Phone'))
+                     ->value($config->tracking_support_phone ?: $config->business_number)
+             )
+
+             ->add('tracking_whatsapp_link',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('Tracking WhatsApp Link'))
+                     ->value($config->tracking_whatsapp_link)
+             )
+
+             ->add('tracking_shop_name',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('Tracking Shop Name'))
+                     ->value($config->tracking_shop_name ?: $config->business_name ?: 'Hafsa Mart')
+             )
+
+             ->add('tracking_show_address',
+                 OnOffCheckboxField::class,
+                 CheckboxFieldOption::make()
+                     ->label(__('Show address on public tracking'))
+                     ->value($config->tracking_show_address ?? true)
+             )
+
+             ->add('tracking_show_cod_amount',
+                 OnOffCheckboxField::class,
+                 CheckboxFieldOption::make()
+                     ->label(__('Show COD amount on public tracking'))
+                     ->value($config->tracking_show_cod_amount ?? true)
+             )
+
 
                  // Add Terms & Conditions field
              ->add('auth_token', 

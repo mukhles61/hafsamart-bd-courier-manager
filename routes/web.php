@@ -5,6 +5,20 @@ use Botble\Base\Facades\AdminHelper;
 
 Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], function () {
 
+    Route::middleware('web')->group(function () {
+        Route::get('track-order', 'PublicTrackingController@index')->name('steadfast.public-tracking.index');
+        Route::post('track-order/send-otp', 'PublicTrackingController@sendOtp')
+            ->middleware('throttle:6,1')
+            ->name('steadfast.public-tracking.send-otp');
+        Route::get('track-order/verify', 'PublicTrackingController@verify')->name('steadfast.public-tracking.verify');
+        Route::post('track-order/verify', 'PublicTrackingController@verifyOtp')
+            ->middleware('throttle:10,1')
+            ->name('steadfast.public-tracking.verify-otp');
+        Route::post('track-order/edit-number', 'PublicTrackingController@editNumber')->name('steadfast.public-tracking.edit-number');
+        Route::get('track-order/orders', 'PublicTrackingController@orders')->name('steadfast.public-tracking.orders');
+        Route::get('track-order/orders/{order}', 'PublicTrackingController@show')->name('steadfast.public-tracking.show');
+    });
+
     Route::any('steadfast/webhook', 'SteadfastController@webhookHandler')->name('steadfast.webhook');
     Route::post('courier/webhooks/steadfast', 'CourierWebhookController@steadfast')
         ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])

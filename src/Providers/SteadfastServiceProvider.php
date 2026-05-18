@@ -16,6 +16,7 @@ use Khairulkabir\Steadfast\Console\Commands\TestCourierWebhookCommand;
 use Khairulkabir\Steadfast\Console\Commands\TestCourierTimelineCommand;
 use Khairulkabir\Steadfast\Console\Commands\TestCourierStatusSmsCommand;
 use Khairulkabir\Steadfast\Contracts\CourierDriverInterface;
+use Khairulkabir\Steadfast\Console\Commands\TestTrackingOtpCommand;
 use Khairulkabir\Steadfast\Drivers\CarryBeeDriver;
 use Khairulkabir\Steadfast\Drivers\ECourierDriver;
 use Khairulkabir\Steadfast\Drivers\PathaoDriver;
@@ -55,6 +56,7 @@ class SteadfastServiceProvider extends ServiceProvider
             TestCourierStatusSmsCommand::class,
             TestCourierTimelineCommand::class,
             TestCourierWebhookCommand::class,
+            TestTrackingOtpCommand::class,
         ]);
     }
 

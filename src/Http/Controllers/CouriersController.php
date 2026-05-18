@@ -63,9 +63,18 @@ class CouriersController extends BaseController
             'ecourier_api_key' => ['nullable', 'string', 'max:500'],
             'ecourier_api_secret' => ['nullable', 'string', 'max:500'],
             'ecourier_user_id' => ['nullable', 'string', 'max:255'],
+            'public_tracking_enabled' => ['nullable', 'boolean'],
+            'tracking_page_slug' => ['nullable', 'string', 'max:120'],
+            'tracking_otp_expiry_minutes' => ['nullable', 'integer', 'min:1', 'max:30'],
+            'tracking_otp_resend_cooldown' => ['nullable', 'integer', 'min:15', 'max:600'],
+            'tracking_support_phone' => ['nullable', 'string', 'max:50'],
+            'tracking_whatsapp_link' => ['nullable', 'string', 'max:255'],
+            'tracking_shop_name' => ['nullable', 'string', 'max:120'],
+            'tracking_show_address' => ['nullable', 'boolean'],
+            'tracking_show_cod_amount' => ['nullable', 'boolean'],
         ]);
 
-        foreach (['enable_disable', 'notes', 'steadfast_webhook_enabled', 'pathao_enabled', 'pathao_webhook_enabled', 'redx_enabled', 'redx_webhook_enabled', 'ecourier_enabled'] as $field) {
+        foreach (['enable_disable', 'notes', 'steadfast_webhook_enabled', 'pathao_enabled', 'pathao_webhook_enabled', 'redx_enabled', 'redx_webhook_enabled', 'ecourier_enabled', 'public_tracking_enabled', 'tracking_show_address', 'tracking_show_cod_amount'] as $field) {
             $data[$field] = (bool) ($data[$field] ?? false);
         }
 

@@ -418,22 +418,80 @@ class SteadfastController extends BaseController
         $courierDriver = $parcel?->courier_driver ?: ($parcel?->steadfast_is_sent ? 'steadfast' : null);
         $courierName = $courierDriver === 'steadfast' ? 'SteadFast' : ($courierDriver ? ucfirst($courierDriver) : '-');
 
+        $resolveSmsTimelineStatus = function ($log): array {
+            if (! in_array($log->event_key, ['sms_queued', 'sms_sent'], true)) {
+                return [
+                    'event_key' => $log->event_key,
+                    'title' => $log->title,
+                    'description' => $log->description,
+                    'normalized_status' => $log->normalized_status,
+                    'payload_json' => $log->payload_json,
+                ];
+            }
+
+            $payload = json_decode((string) $log->payload_json, true) ?: [];
+            $courierSmsLogId = $payload['sms_log_id'] ?? null;
+
+            if (! $courierSmsLogId) {
+                return [
+                    'event_key' => $log->event_key,
+                    'title' => $log->title,
+                    'description' => $log->description,
+                    'normalized_status' => $log->normalized_status,
+                    'payload_json' => $log->payload_json,
+                ];
+            }
+
+            $courierSmsLog = DB::table('courier_sms_logs')->find($courierSmsLogId);
+            $gatewayLog = $courierSmsLog?->sms_gateways_log_id
+                ? DB::table('smsg_delivery_logs')->find($courierSmsLog->sms_gateways_log_id)
+                : null;
+
+            $latestStatus = strtolower((string) ($gatewayLog->status ?? $courierSmsLog?->status ?? ''));
+            $isSent = in_array($latestStatus, ['sent', 'delivered'], true);
+            $isFailed = in_array($latestStatus, ['failed', 'error'], true);
+            $eventKey = $isSent ? 'sms_sent' : ($isFailed ? 'sms_failed' : 'sms_queued');
+
+            $payload['gateway_status'] = $gatewayLog->status ?? null;
+            $payload['gateway_log_id'] = $gatewayLog->id ?? $courierSmsLog?->sms_gateways_log_id;
+
+            if ($isSent && $courierSmsLog && $courierSmsLog->status !== 'sent') {
+                DB::table('courier_sms_logs')
+                    ->where('id', $courierSmsLog->id)
+                    ->update(['status' => 'sent', 'updated_at' => now()]);
+            }
+
+            return [
+                'event_key' => $eventKey,
+                'title' => $isSent ? 'SMS Sent' : ($isFailed ? 'SMS Failed' : 'SMS Queued'),
+                'description' => $isSent
+                    ? 'Courier status SMS sent successfully.'
+                    : ($isFailed ? 'Courier status SMS failed.' : $log->description),
+                'normalized_status' => $eventKey,
+                'payload_json' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ];
+        };
+
         $timeline = $this->timelineService
             ->getTimelineForOrder($order->id)
-            ->map(fn ($log) => [
-                'id' => $log->id,
-                'title' => $log->title,
-                'description' => $log->description,
-                'courier' => $log->courier ?: $courierName,
-                'tracking_id' => $log->tracking_id ?: $parcel?->tracking_code ?: $parcel?->steadfast_consignment_id ?: '-',
-                'invoice_number' => $log->invoice_number ?: $order->code,
-                'raw_status' => $log->raw_status,
-                'normalized_status' => $log->normalized_status,
-                'source' => $log->source,
-                'occurred_at' => optional($log->occurred_at ?: $log->created_at)->format('M d, Y H:i'),
-                'occurred_at_human' => optional($log->occurred_at ?: $log->created_at)->diffForHumans(),
-                'payload_json' => $log->payload_json,
-            ])
+            ->map(function ($log) use ($courierName, $order, $parcel, $resolveSmsTimelineStatus) {
+                $smsStatus = $resolveSmsTimelineStatus($log);
+
+                return [
+                    'id' => $log->id,
+                    'title' => $smsStatus['title'],
+                    'description' => $smsStatus['description'],
+                    'courier' => $log->courier ?: $courierName,
+                    'tracking_id' => $log->tracking_id ?: $parcel?->tracking_code ?: $parcel?->steadfast_consignment_id ?: '-',
+                    'invoice_number' => $log->invoice_number ?: $order->code,
+                    'raw_status' => $log->raw_status,
+                    'normalized_status' => $smsStatus['normalized_status'],
+                    'source' => $log->source,
+                    'occurred_at' => optional($log->occurred_at ?: $log->created_at)->format('M d, Y H:i'),
+                    'occurred_at_human' => optional($log->occurred_at ?: $log->created_at)->diffForHumans(),
+                    'payload_json' => $smsStatus['payload_json'],
+                ];
+            })
             ->values();
 
         return response()->json([

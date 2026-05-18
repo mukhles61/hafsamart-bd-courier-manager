@@ -22,7 +22,8 @@ class SmsGatewayBridge
         string $message,
         ?CourierSmsTemplate $template = null,
         ?Steadfast $parcel = null,
-        ?string $statusKey = null
+        ?string $statusKey = null,
+        bool $respectThrottle = true
     ): CourierSmsLog {
         $log = CourierSmsLog::query()->create([
             'order_id' => $parcel?->order_id,
@@ -44,7 +45,9 @@ class SmsGatewayBridge
         }
 
         try {
-            $this->waitForSmsThrottle($log);
+            if ($respectThrottle) {
+                $this->waitForSmsThrottle($log);
+            }
 
             $deliveryLog = app(SmsDispatcher::class)->dispatchRaw($phone, $message);
 

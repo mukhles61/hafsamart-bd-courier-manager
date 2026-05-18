@@ -26,6 +26,15 @@ class SteadfastRequest extends Request
             'pathao_webhook_enabled' => 'nullable|boolean',
             'pathao_webhook_secret' => 'nullable|string|max:500',
             'pathao_webhook_integration_secret' => 'nullable|string|max:500',
+            'public_tracking_enabled' => 'nullable|boolean',
+            'tracking_page_slug' => 'nullable|string|max:120',
+            'tracking_otp_expiry_minutes' => 'nullable|integer|min:1|max:30',
+            'tracking_otp_resend_cooldown' => 'nullable|integer|min:15|max:600',
+            'tracking_support_phone' => 'nullable|string|max:50',
+            'tracking_whatsapp_link' => 'nullable|string|max:255',
+            'tracking_shop_name' => 'nullable|string|max:120',
+            'tracking_show_address' => 'nullable|boolean',
+            'tracking_show_cod_amount' => 'nullable|boolean',
 
             'use_as_invoice_info' => 'nullable|boolean',
 
