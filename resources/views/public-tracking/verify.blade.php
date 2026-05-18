@@ -3,25 +3,24 @@
 @section('title', 'Verify OTP')
 
 @section('content')
-    <section class="bdcm-card bdcm-auth-card" style="grid-template-columns: 1fr; max-width: 560px; margin: 0 auto;">
+    <section class="bdcm-card bdcm-auth-card bdcm-otp-card">
         <div class="bdcm-form-area">
-            <div class="bdcm-icon-bubble">⌔</div>
             <h1 class="bdcm-title">Verify OTP</h1>
-            <p class="bdcm-subtitle">Enter the 4-digit code sent to your mobile number.</p>
+            <p class="bdcm-subtitle">Enter the 4-digit code sent to your mobile.</p>
             <div class="bdcm-phone-pill">
                 {{ $maskedPhone }}
                 <form method="POST" action="{{ route('steadfast.public-tracking.edit-number') }}">
                     @csrf
-                    <button class="bdcm-link-button" type="submit">Edit</button>
+                    <button class="bdcm-link-button" type="submit">Change Number</button>
                 </form>
             </div>
 
             @if (isset($errors) && $errors->any())
-                <div class="bdcm-alert" style="margin-top: 18px;">{{ $errors->first() }}</div>
+                <div class="bdcm-alert">{{ $errors->first() }}</div>
             @endif
 
             @if (session('success_msg'))
-                <div class="bdcm-alert success" style="margin-top: 18px;">{{ session('success_msg') }}</div>
+                <div class="bdcm-alert success">{{ session('success_msg') }}</div>
             @endif
 
             <form method="POST" action="{{ route('steadfast.public-tracking.verify-otp') }}" id="bdcm-otp-form">
@@ -35,7 +34,7 @@
                 <div class="bdcm-small-muted" style="text-align: center; margin-bottom: 20px;">
                     Resend code in <strong id="bdcm-countdown">00:60</strong>
                 </div>
-                <button class="bdcm-button" style="width: 100%;" type="submit">Verify & Continue</button>
+                <button class="bdcm-button full" type="submit">Verify & Continue</button>
             </form>
 
             <form method="POST" action="{{ route('steadfast.public-tracking.send-otp') }}" style="margin-top: 18px; text-align: center;" id="bdcm-resend-form">
@@ -58,18 +57,29 @@
             const countdown = document.getElementById('bdcm-countdown');
             const cooldownUntil = @json(optional($cooldownUntil)->timestamp ?? now()->addSeconds((int) ($config->tracking_otp_resend_cooldown ?: 60))->timestamp);
 
+            const syncHidden = () => hidden.value = boxes.map((input) => input.value).join('');
+
             boxes.forEach((box, index) => {
                 box.addEventListener('input', () => {
                     box.value = box.value.replace(/\D/g, '').slice(0, 1);
                     if (box.value && boxes[index + 1]) boxes[index + 1].focus();
-                    hidden.value = boxes.map((input) => input.value).join('');
+                    syncHidden();
+                });
+                box.addEventListener('paste', (event) => {
+                    event.preventDefault();
+                    const digits = (event.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 4);
+                    digits.split('').forEach((digit, digitIndex) => {
+                        if (boxes[digitIndex]) boxes[digitIndex].value = digit;
+                    });
+                    syncHidden();
+                    boxes[Math.max(0, Math.min(digits.length, boxes.length) - 1)]?.focus();
                 });
                 box.addEventListener('keydown', (event) => {
                     if (event.key === 'Backspace' && ! box.value && boxes[index - 1]) boxes[index - 1].focus();
                 });
             });
 
-            form.addEventListener('submit', () => hidden.value = boxes.map((input) => input.value).join(''));
+            form.addEventListener('submit', syncHidden);
             boxes[0]?.focus();
 
             const tick = () => {

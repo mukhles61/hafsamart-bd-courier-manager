@@ -4,6 +4,7 @@ namespace Khairulkabir\Steadfast\Http\Controllers;
 
 use Botble\Base\Http\Controllers\BaseController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Khairulkabir\Steadfast\Models\CourierSmsLog;
 use Khairulkabir\Steadfast\Models\CourierWebhookLog;
 use Khairulkabir\Steadfast\Models\Steadfast;
@@ -32,8 +33,30 @@ class LogsController extends BaseController
             });
         }
 
+        $logs = $query->paginate(20)->withQueryString();
+        $gatewayLogIds = $logs->getCollection()
+            ->pluck('sms_gateways_log_id')
+            ->filter()
+            ->map(fn ($id) => (string) $id)
+            ->values();
+
+        $gatewayStatuses = DB::table('smsg_delivery_logs')
+            ->whereIn('id', $gatewayLogIds)
+            ->pluck('status', 'id');
+
+        $logs->getCollection()->transform(function (CourierSmsLog $log) use ($gatewayStatuses): CourierSmsLog {
+            $gatewayStatus = $log->sms_gateways_log_id
+                ? $gatewayStatuses->get((string) $log->sms_gateways_log_id)
+                : null;
+
+            $log->setAttribute('display_message', $this->displaySmsMessage($log));
+            $log->setAttribute('display_result', $this->displaySmsResult($log, $gatewayStatus));
+
+            return $log;
+        });
+
         return view('plugins/steadfast::logs.sms', [
-            'logs' => $query->paginate(20)->withQueryString(),
+            'logs' => $logs,
             'selectedStatus' => $status,
             'search' => $search,
         ]);
@@ -131,5 +154,29 @@ class LogsController extends BaseController
         return redirect()
             ->route('steadfast.logs.webhooks')
             ->with($newLog->processed ? 'success_msg' : 'error_msg', $newLog->processed ? 'Webhook retried successfully.' : ($newLog->error_message ?: 'Webhook retry failed.'));
+    }
+
+    protected function displaySmsMessage(CourierSmsLog $log): string
+    {
+        $message = (string) $log->message;
+
+        if ($log->status_key !== 'tracking_otp' || app()->environment('local')) {
+            return $message;
+        }
+
+        return preg_replace('/(tracking OTP is)\s+\d{4}/i', '$1 ****', $message) ?: $message;
+    }
+
+    protected function displaySmsResult(CourierSmsLog $log, ?string $gatewayStatus): string
+    {
+        if ($gatewayStatus) {
+            return ucwords(str_replace('_', ' ', $gatewayStatus));
+        }
+
+        if ($log->status === 'queued' && $log->sms_gateways_log_id) {
+            return 'Queued / Sent to Gateway';
+        }
+
+        return ucwords(str_replace('_', ' ', (string) $log->status));
     }
 }

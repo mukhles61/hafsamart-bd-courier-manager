@@ -279,7 +279,22 @@ class PublicTrackingService
 
     public function statusLabel(string $status): string
     {
-        return CourierStatusEnum::tryFrom($status)?->label() ?: ucwords(str_replace('_', ' ', $status));
+        return match ($status) {
+            CourierStatusEnum::Pending->value => 'Pending',
+            CourierStatusEnum::Confirmed->value => 'Confirmed',
+            CourierStatusEnum::SentToCourier->value => 'Sent to Courier',
+            CourierStatusEnum::Picked->value => 'Picked Up',
+            CourierStatusEnum::HubReceived->value => 'Hub Received',
+            CourierStatusEnum::InTransit->value => 'In Transit',
+            CourierStatusEnum::OutForDelivery->value => 'Out for Delivery',
+            CourierStatusEnum::Delivered->value => 'Delivered',
+            CourierStatusEnum::PartialDelivered->value => 'Partial Delivered',
+            CourierStatusEnum::Returned->value => 'Returned',
+            CourierStatusEnum::Failed->value => 'Delivery Failed',
+            CourierStatusEnum::OnHold->value, CourierStatusEnum::Hold->value => 'On Hold',
+            CourierStatusEnum::Cancelled->value => 'Cancelled',
+            default => ucwords(str_replace('_', ' ', $status)),
+        };
     }
 
     public function statusTone(string $status): string

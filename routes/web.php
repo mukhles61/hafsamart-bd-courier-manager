@@ -16,7 +16,8 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             ->name('steadfast.public-tracking.verify-otp');
         Route::post('track-order/edit-number', 'PublicTrackingController@editNumber')->name('steadfast.public-tracking.edit-number');
         Route::get('track-order/orders', 'PublicTrackingController@orders')->name('steadfast.public-tracking.orders');
-        Route::get('track-order/orders/{order}', 'PublicTrackingController@show')->name('steadfast.public-tracking.show');
+        Route::get('track-order/orders/{order}/tracking', 'PublicTrackingController@show')->name('steadfast.public-tracking.show');
+        Route::get('track-order/orders/{order}', 'PublicTrackingController@show')->name('steadfast.public-tracking.show-legacy');
     });
 
     Route::any('steadfast/webhook', 'SteadfastController@webhookHandler')->name('steadfast.webhook');

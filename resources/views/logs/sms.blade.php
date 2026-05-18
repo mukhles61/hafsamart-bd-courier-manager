@@ -69,8 +69,14 @@
                                 <td>{{ $log->phone ?: '-' }}</td>
                                 <td>{{ $log->status_key ?: '-' }}</td>
                                 <td>{{ $log->template?->title ?: '-' }}</td>
-                                <td class="bdcm-message">{{ $log->message ?: '-' }}</td>
-                                <td><span class="bdcm-pill {{ $log->status === 'failed' ? 'bdcm-pill-red' : 'bdcm-pill-green' }}">{{ $log->status }}</span></td>
+                                <td class="bdcm-message">{{ $log->display_message ?: '-' }}</td>
+                                <td>
+                                    @php
+                                        $displayResult = $log->display_result ?: $log->status;
+                                        $resultClass = str_contains(strtolower($displayResult), 'fail') || str_contains(strtolower($displayResult), 'reject') ? 'bdcm-pill-red' : 'bdcm-pill-green';
+                                    @endphp
+                                    <span class="bdcm-pill {{ $resultClass }}">{{ $displayResult }}</span>
+                                </td>
                                 <td>
                                     {{ $log->sms_gateways_log_id ?: '-' }}
                                     @if ($log->response)

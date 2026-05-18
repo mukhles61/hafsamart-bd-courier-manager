@@ -10,7 +10,6 @@
         </div>
 
         <div class="bdcm-form-area">
-            <div class="bdcm-icon-bubble">⌕</div>
             <h1 class="bdcm-title">Track Your Orders</h1>
             <p class="bdcm-subtitle">Enter your mobile number to get started.</p>
 
@@ -33,13 +32,10 @@
                     placeholder="017XXXXXXXX"
                     required
                 >
-                <button class="bdcm-button" style="width: 100%; margin-top: 16px;" type="submit">Send OTP</button>
+                <button class="bdcm-button full" style="margin-top: 16px;" type="submit">Send OTP</button>
             </form>
 
-            <div class="bdcm-note">
-                <span>▣</span>
-                <span>We will send a 4-digit verification code via SMS to confirm your number.</span>
-            </div>
+            <div class="bdcm-note">We will send a 4-digit verification code via SMS to confirm your number.</div>
         </div>
     </section>
 @endsection
