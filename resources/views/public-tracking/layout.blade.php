@@ -300,6 +300,29 @@
     .bdcm-detail-row:last-child { border-bottom: 0; padding-bottom: 0; }
     .bdcm-detail-row span:first-child { color: var(--bdcm-muted); }
     .bdcm-detail-row strong { text-align: right; }
+    .bdcm-product {
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #eef2f7;
+    }
+
+    .bdcm-product:last-child { border-bottom: 0; }
+    .bdcm-product img {
+        width: 52px;
+        height: 52px;
+        border-radius: 10px;
+        object-fit: cover;
+        background: #f1f5f9;
+    }
+
+    .bdcm-invoice-total {
+        border-top: 1px solid #e2e8f0;
+        padding-top: 12px;
+        margin-top: 4px;
+    }
 
     @media (min-width: 768px) {
         .bdcm-public-tracking { padding: 42px 0; }
@@ -321,6 +344,8 @@
         .bdcm-truck { right: 28px; }
         .bdcm-order-top, .bdcm-order-meta, .bdcm-detail-row { align-items: flex-start; }
         .bdcm-button { width: 100%; }
+        .bdcm-product { grid-template-columns: 44px minmax(0, 1fr); }
+        .bdcm-product > strong { grid-column: 2; }
     }
 </style>
 

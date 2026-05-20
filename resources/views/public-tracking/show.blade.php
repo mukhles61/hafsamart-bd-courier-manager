@@ -11,6 +11,16 @@
         $trackingId = $parcel?->tracking_code ?: $parcel?->steadfast_consignment_id ?: '-';
         $recipientName = $order->shippingAddress?->name ?: $order->billingAddress?->name ?: $order->user?->name ?: 'Customer';
         $amount = function_exists('format_price') ? format_price($order->amount) : number_format((float) $order->amount, 2);
+        $formatAmount = fn ($value) => function_exists('format_price') ? format_price($value) : number_format((float) $value, 2);
+        $productOptions = function ($product, string $needle): string {
+            foreach (($product->product_options_array ?: []) as $option) {
+                if (stripos((string) ($option['label'] ?? ''), $needle) !== false) {
+                    return (string) ($option['value'] ?? '-');
+                }
+            }
+
+            return '-';
+        };
         $progressSteps = [
             'sent_to_courier' => 'Sent to Courier',
             'picked' => 'Picked',
@@ -94,6 +104,25 @@
                     @endforelse
                 </div>
             </div>
+
+            <div class="bdcm-card bdcm-panel">
+                <h2 class="bdcm-section-title">Order Products</h2>
+                @foreach ($order->products as $product)
+                    <div class="bdcm-product">
+                        <img src="{{ $product->product_image_url }}" alt="{{ $product->product_name }}">
+                        <div>
+                            <strong>{{ \Illuminate\Support\Str::limit($product->product_name, 72) }}</strong>
+                            <span class="bdcm-small-muted" style="display: block;">
+                                Size: {{ $productOptions($product, 'size') }} ·
+                                Color: {{ $productOptions($product, 'color') }} ·
+                                Qty: {{ (int) $product->qty }} ·
+                                Price: {{ $formatAmount($product->price) }}
+                            </span>
+                        </div>
+                        <strong>{{ $formatAmount($product->price * $product->qty) }}</strong>
+                    </div>
+                @endforeach
+            </div>
         </section>
 
         <aside class="bdcm-stack">
@@ -113,6 +142,20 @@
                     <div class="bdcm-detail-row"><span>Order ID</span><strong>{{ $order->code ?: '#' . $order->getKey() }}</strong></div>
                 </div>
             </section>
+
+            @if ($config->tracking_show_cod_amount ?? true)
+                <section class="bdcm-card bdcm-panel">
+                    <h2 class="bdcm-section-title">Invoice Summary</h2>
+                    <div class="bdcm-details-list">
+                        <div class="bdcm-detail-row"><span>Subtotal</span><strong>{{ $formatAmount($order->sub_total) }}</strong></div>
+                        <div class="bdcm-detail-row"><span>Discount</span><strong>{{ $formatAmount($order->discount_amount) }}</strong></div>
+                        <div class="bdcm-detail-row"><span>Shipping</span><strong>{{ $formatAmount($order->shipping_amount) }}</strong></div>
+                        <div class="bdcm-detail-row bdcm-invoice-total"><span>Total/COD</span><strong>{{ $formatAmount($order->amount) }}</strong></div>
+                        <div class="bdcm-detail-row"><span>Payment Method</span><strong>{{ $order->payment?->payment_channel ?: 'Cash on Delivery' }}</strong></div>
+                        <div class="bdcm-detail-row"><span>Payment Status</span><strong>{{ $order->payment?->status ?: '-' }}</strong></div>
+                    </div>
+                </section>
+            @endif
 
             <section class="bdcm-card bdcm-panel">
                 <h2 class="bdcm-section-title">Need Help?</h2>

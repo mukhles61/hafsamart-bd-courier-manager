@@ -31,6 +31,11 @@ return [
         'parent_flag' => 'steadfast.index',
     ],
     [
+        'name' => 'Tracking Page',
+        'flag' => 'steadfast.tracking.index',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
         'name' => 'Fraud Check',
         'flag' => 'steadfast.fraud.index',
         'parent_flag' => 'steadfast.index',
@@ -51,7 +56,7 @@ return [
         'parent_flag' => 'steadfast.index',
     ],
     [
-        'name' => 'General Courier Settings',
+        'name' => 'Settings',
         'flag' => 'steadfast.steadfasts_configs',
         'parent_flag' => 'steadfast.index',
     ],

@@ -239,7 +239,7 @@ class PublicTrackingService
     public function orderForVerifiedPhone(int $orderId, string $phone): ?Order
     {
         $order = Order::query()
-            ->with(['shippingAddress', 'billingAddress', 'user', 'products'])
+            ->with(['shippingAddress', 'billingAddress', 'user', 'products.product', 'payment'])
             ->where('is_finished', 1)
             ->whereKey($orderId)
             ->first();
