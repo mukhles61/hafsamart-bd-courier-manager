@@ -45,6 +45,8 @@ use Throwable;
 
 class SteadfastController extends BaseController
 {
+    private const MODULE_TITLE = 'BD Courier Manager';
+
     protected $steadfastHandler;
     protected $composer;
     protected $courierManager;
@@ -69,11 +71,13 @@ class SteadfastController extends BaseController
         $this->timelineService = $timelineService;
         $this
             ->breadcrumb()
-            ->add(trans(trans('plugins/steadfast::steadfast.name')), route('steadfast.index'));
+            ->add(self::MODULE_TITLE, route('steadfast.index'));
     }
 
     public function index(Request $request, SteadfastTable $table)
     {
+        PageTitle::setTitle(self::MODULE_TITLE);
+
         $perPage = $request->get('perPage', 10); // Default perPage to 10 if not provided
         $search = $request->get('search');
         $statusFilter = $request->get('status_filter');

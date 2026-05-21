@@ -188,7 +188,7 @@ class SteadfastServiceProvider extends ServiceProvider
                 PanelSectionManager::registerItem(
                     SettingOthersPanelSection::class,
                     fn () => PanelSectionItem::make('steadfasts_configs')
-                        ->setTitle(trans('General Courier Settings'))
+                        ->setTitle(trans('BD Courier Manager Settings'))
                         ->withIcon('ti ti-truck')
                         ->withDescription(trans('Configure shared business, invoice label, and webhook settings'))
                         ->withPriority(120)

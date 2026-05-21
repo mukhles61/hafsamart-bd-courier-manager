@@ -225,7 +225,7 @@
             </div>
             <a class="btn btn-outline-primary" href="{{ route('steadfast.steadfasts_configs') }}">
                 <x-core::icon name="ti ti-settings" />
-                General Courier Settings
+                Settings
             </a>
         </div>
 
@@ -290,7 +290,7 @@
             <div class="bdcm-courier-accordion">
                 <details class="bdcm-courier-panel" open>
                     <summary>
-                        <span>SteadFast Settings</span>
+                        <span>SteadFast Courier Settings</span>
                         <x-core::icon name="ti ti-chevron-down" />
                     </summary>
                     <div class="bdcm-courier-panel-body">

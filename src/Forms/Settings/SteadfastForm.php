@@ -22,7 +22,7 @@ class SteadfastForm extends SettingForm
 
         $this
             ->setupModel($config)
-            ->setSectionTitle('General Courier Settings')
+            ->setSectionTitle('BD Courier Manager Settings')
             ->setSectionDescription('Shared business, invoice label, and webhook settings for BD Courier Manager.')
             ->setValidatorClass(SteadfastRequest::class)
 

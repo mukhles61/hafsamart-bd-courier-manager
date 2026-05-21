@@ -878,15 +878,26 @@
                 gap: 7px;
                 white-space: nowrap;
             }
+            .card-table {
+                max-width: 100%;
+                overflow: visible;
+            }
             .table-has-actions.table-has-filter {
+                display: block;
+                width: 100%;
+                max-width: 100%;
                 overflow-x: auto;
-                overflow-y: visible;
+                overflow-y: auto;
                 -webkit-overflow-scrolling: touch;
+                scrollbar-gutter: stable;
+                border-top: 1px solid #e6edf5;
+                border-bottom: 1px solid #e6edf5;
             }
             .table-has-actions .table {
                 table-layout: auto;
-                width: max-content;
-                min-width: 100%;
+                width: 100%;
+                min-width: 1180px;
+                margin-bottom: 0;
             }
             .table-has-actions .table th,
             .table-has-actions .table td {
@@ -904,29 +915,29 @@
             .table-has-actions .table th:nth-child(1),
             .table-has-actions .table td:nth-child(1) { min-width: 34px; width: 34px; }
             .table-has-actions .table th:nth-child(2),
-            .table-has-actions .table td:nth-child(2) { min-width: 68px; }
+            .table-has-actions .table td:nth-child(2) { min-width: 74px; }
             .table-has-actions .table th:nth-child(3),
-            .table-has-actions .table td:nth-child(3) { min-width: 132px; max-width: 132px; overflow: hidden; text-overflow: ellipsis; }
+            .table-has-actions .table td:nth-child(3) { min-width: 120px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
             .table-has-actions .table th:nth-child(4),
-            .table-has-actions .table td:nth-child(4) { min-width: 118px; }
+            .table-has-actions .table td:nth-child(4) { min-width: 112px; }
             .table-has-actions .table th:nth-child(5),
-            .table-has-actions .table td:nth-child(5) { min-width: 88px; }
+            .table-has-actions .table td:nth-child(5) { min-width: 86px; }
             .table-has-actions .table th:nth-child(6),
-            .table-has-actions .table td:nth-child(6) { min-width: 78px; }
+            .table-has-actions .table td:nth-child(6) { min-width: 90px; }
             .table-has-actions .table th:nth-child(7),
-            .table-has-actions .table td:nth-child(7) { min-width: 54px; text-align: center; }
+            .table-has-actions .table td:nth-child(7) { min-width: 58px; text-align: center; }
             .table-has-actions .table th:nth-child(8),
-            .table-has-actions .table td:nth-child(8) { min-width: 78px; text-align: center; }
+            .table-has-actions .table td:nth-child(8) { min-width: 86px; text-align: center; }
             .table-has-actions .table th:nth-child(9),
-            .table-has-actions .table td:nth-child(9) { min-width: 62px; text-align: center; }
+            .table-has-actions .table td:nth-child(9) { min-width: 58px; text-align: center; }
             .table-has-actions .table th:nth-child(10),
             .table-has-actions .table td:nth-child(10) { min-width: 54px; text-align: center; }
             .table-has-actions .table th:nth-child(11),
-            .table-has-actions .table td:nth-child(11) { min-width: 118px; text-align: center; }
+            .table-has-actions .table td:nth-child(11) { min-width: 120px; text-align: center; }
             .table-has-actions .table th:nth-child(12),
-            .table-has-actions .table td:nth-child(12) { min-width: 126px; text-align: center; }
+            .table-has-actions .table td:nth-child(12) { min-width: 138px; text-align: center; }
             .table-has-actions .table th:nth-child(13),
-            .table-has-actions .table td:nth-child(13) { min-width: 86px; text-align: right; }
+            .table-has-actions .table td:nth-child(13) { min-width: 82px; text-align: right; }
             .table-has-actions .btn {
                 padding: 7px 9px;
                 font-size: 12px;
@@ -1255,7 +1266,7 @@
 
 @if($item->steadfast_is_sent)
 <div class="dropdown d-inline-block bdcm-print-dropdown">
-    <button class="btn dropdown-toggle bdcm-icon-btn" type="button" data-bs-toggle="dropdown" data-bs-display="static" title="Print" aria-label="Print">
+    <button class="btn dropdown-toggle bdcm-icon-btn" type="button" data-bs-toggle="dropdown" data-bs-display="static" data-bs-boundary="viewport" title="Print" aria-label="Print">
         <i class="fa fa-print"></i>
     </button>
     <div class="dropdown-menu">
