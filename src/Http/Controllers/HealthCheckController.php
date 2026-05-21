@@ -1,0 +1,480 @@
+<?php
+
+namespace Khairulkabir\Steadfast\Http\Controllers;
+
+use Botble\Base\Http\Controllers\BaseController;
+use Botble\SmsGateways\Services\SmsDispatcher;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Khairulkabir\Steadfast\Models\CourierSmsLog;
+use Khairulkabir\Steadfast\Models\CourierWebhookLog;
+use Khairulkabir\Steadfast\Models\SteadfastsConfig;
+use Khairulkabir\Steadfast\Services\PathaoApiService;
+use Khairulkabir\Steadfast\Services\RedxApiService;
+use Khairulkabir\Steadfast\Services\Sms\SmsGatewayBridge;
+use Khairulkabir\Steadfast\Services\SteadfastApiServices;
+
+class HealthCheckController extends BaseController
+{
+    private const CACHE_KEY = 'bdcm_health_check_last_result';
+
+    public function index(Request $request)
+    {
+        $this->pageTitle('BD Courier Manager Health Check');
+
+        $force = $request->boolean('run');
+        $report = $force ? $this->buildReport(true) : Cache::get(self::CACHE_KEY);
+
+        if (! $report) {
+            $report = $this->buildReport(false);
+        }
+
+        return view('plugins/steadfast::health.index', [
+            'report' => $report,
+            'force' => $force,
+        ]);
+    }
+
+    public function sendTestSms(Request $request, SmsGatewayBridge $bridge)
+    {
+        $data = $request->validate([
+            'phone' => ['required', 'string', 'max:30'],
+        ]);
+
+        $log = $bridge->sendRaw(
+            phone: trim($data['phone']),
+            message: 'BD Courier Manager SMS test successful.',
+            statusKey: 'health_check_test',
+            respectThrottle: false
+        );
+
+        if ($log->status === 'failed') {
+            return redirect()
+                ->route('steadfast.health.index')
+                ->withErrors($log->response ?: 'Health check test SMS failed.');
+        }
+
+        return redirect()
+            ->route('steadfast.health.index', ['run' => 1])
+            ->with('success_msg', 'Health check test SMS handed to SMS Gateway successfully.');
+    }
+
+    protected function buildReport(bool $runLiveChecks): array
+    {
+        $config = SteadfastsConfig::query()->firstOrNew();
+
+        $sections = [
+            'couriers' => $this->courierChecks($config, $runLiveChecks),
+            'sms' => $this->smsGatewayChecks(),
+            'queue' => $this->queueChecks(),
+            'scheduler' => $this->schedulerChecks(),
+            'webhooks' => $this->webhookChecks($config),
+            'tracking' => $this->trackingChecks($config),
+            'database' => $this->databaseChecks(),
+            'system' => $this->systemChecks(),
+        ];
+
+        $summary = $this->summary($sections);
+
+        $report = [
+            'generated_at' => now(),
+            'run_live_checks' => $runLiveChecks,
+            'summary' => $summary,
+            'sections' => $sections,
+        ];
+
+        Cache::put(self::CACHE_KEY, $report, now()->addHours(6));
+
+        return $report;
+    }
+
+    protected function courierChecks(SteadfastsConfig $config, bool $runLiveChecks): array
+    {
+        $checks = [
+            $this->steadfastCheck($config, $runLiveChecks),
+            $this->pathaoCheck($config, $runLiveChecks),
+            $this->redxCheck($config, $runLiveChecks),
+            [
+                'name' => 'eCourier',
+                'status' => 'not_configured',
+                'label' => 'Coming soon',
+                'message' => 'Driver placeholder is ready. API connection is not implemented yet.',
+                'details' => [],
+            ],
+            [
+                'name' => 'CarryBee',
+                'status' => 'not_configured',
+                'label' => 'Coming soon',
+                'message' => 'Driver placeholder is ready. API connection is not implemented yet.',
+                'details' => [],
+            ],
+        ];
+
+        return [
+            'title' => 'Courier Connections',
+            'status' => $this->worstStatus($checks),
+            'checks' => $checks,
+        ];
+    }
+
+    protected function steadfastCheck(SteadfastsConfig $config, bool $runLiveChecks): array
+    {
+        $details = [
+            'API key' => filled($config->api_key) ? 'Configured' : 'Missing',
+            'Secret key' => filled($config->secret_key) ? 'Configured' : 'Missing',
+            'Base URL' => 'https://portal.packzy.com/api/v1',
+            'Enabled' => $config->enable_disable ? 'Yes' : 'No',
+        ];
+
+        if (! $config->enable_disable || ! filled($config->api_key) || ! filled($config->secret_key)) {
+            return $this->checkResult('SteadFast', 'not_configured', 'Not configured', 'Enable SteadFast and add API key/secret first.', $details);
+        }
+
+        if (! $runLiveChecks) {
+            return $this->checkResult('SteadFast', 'warning', 'Configured', 'Click Run Health Check to test the live balance endpoint.', $details);
+        }
+
+        try {
+            $response = app(SteadfastApiServices::class)->getCurrentBalance();
+            $ok = (bool) ($response['ok'] ?? false);
+            $balance = $response['current_balance'] ?? $response['balance'] ?? $response['data']['current_balance'] ?? $response['data']['balance'] ?? null;
+
+            if ($balance !== null) {
+                $details['Balance'] = '৳ ' . $balance;
+            }
+
+            return $this->checkResult(
+                'SteadFast',
+                $ok ? 'ok' : 'failed',
+                $ok ? 'Connected' : 'Failed',
+                $response['message'] ?? ($ok ? 'SteadFast balance endpoint responded.' : 'SteadFast balance endpoint failed.'),
+                $details
+            );
+        } catch (\Throwable $exception) {
+            return $this->checkResult('SteadFast', 'failed', 'Failed', $exception->getMessage(), $details);
+        }
+    }
+
+    protected function pathaoCheck(SteadfastsConfig $config, bool $runLiveChecks): array
+    {
+        $details = [
+            'Client ID' => filled($config->pathao_client_id) ? 'Configured' : 'Missing',
+            'Client Secret' => filled($config->pathao_client_secret) ? 'Configured' : 'Missing',
+            'Username' => filled($config->pathao_username) ? $config->pathao_username : 'Missing',
+            'Password' => filled($config->pathao_password) ? 'Configured' : 'Missing',
+            'Store ID' => filled($config->pathao_store_id) ? $config->pathao_store_id : 'Missing',
+            'Base URL' => $config->pathao_base_url ?: 'https://api-hermes.pathao.com',
+            'Enabled' => $config->pathao_enabled ? 'Yes' : 'No',
+        ];
+
+        if (! app(PathaoApiService::class)->isConfigured()) {
+            return $this->checkResult('Pathao', 'not_configured', 'Not configured', 'Enable Pathao and fill client, login, and store settings.', $details);
+        }
+
+        if (! $runLiveChecks) {
+            return $this->checkResult('Pathao', 'warning', 'Configured', 'Click Run Health Check to generate an access token.', $details);
+        }
+
+        try {
+            $response = app(PathaoApiService::class)->accessToken();
+            $ok = (bool) ($response['ok'] ?? false);
+
+            return $this->checkResult(
+                'Pathao',
+                $ok ? 'ok' : 'failed',
+                $ok ? 'Connected' : 'Failed',
+                $ok ? 'Pathao access token generated successfully.' : ($response['message'] ?? 'Pathao token request failed.'),
+                $details
+            );
+        } catch (\Throwable $exception) {
+            return $this->checkResult('Pathao', 'failed', 'Failed', $exception->getMessage(), $details);
+        }
+    }
+
+    protected function redxCheck(SteadfastsConfig $config, bool $runLiveChecks): array
+    {
+        $details = [
+            'Environment' => $config->redx_environment ?: env('REDX_ENVIRONMENT', 'sandbox'),
+            'Base URL' => $config->redx_base_url ?: env('REDX_BASE_URL', 'https://sandbox.redx.com.bd/v1.0.0-beta'),
+            'API Token' => filled($config->redx_api_token ?: env('REDX_API_TOKEN')) ? 'Configured' : 'Missing',
+            'Pickup Store ID' => filled($config->redx_default_pickup_store_id ?: $config->redx_store_id ?: env('REDX_DEFAULT_PICKUP_STORE_ID')) ? 'Configured' : 'Missing',
+            'Enabled' => $config->redx_enabled ? 'Yes' : 'No',
+        ];
+
+        if (! app(RedxApiService::class)->isConfigured()) {
+            return $this->checkResult('RedX', 'not_configured', 'Not configured', 'Enable RedX and add the API token first.', $details);
+        }
+
+        if (! $runLiveChecks) {
+            return $this->checkResult('RedX', 'warning', 'Configured', 'Click Run Health Check to test RedX pickup stores.', $details);
+        }
+
+        try {
+            $response = app(RedxApiService::class)->getPickupStores();
+            $ok = (bool) ($response['ok'] ?? false);
+
+            return $this->checkResult(
+                'RedX',
+                $ok ? 'ok' : 'failed',
+                $ok ? 'Connected' : 'Failed',
+                $response['message'] ?? ($ok ? 'RedX pickup store endpoint responded.' : 'RedX pickup store endpoint failed.'),
+                $details
+            );
+        } catch (\Throwable $exception) {
+            return $this->checkResult('RedX', 'failed', 'Failed', $exception->getMessage(), $details);
+        }
+    }
+
+    protected function smsGatewayChecks(): array
+    {
+        $bridge = app(SmsGatewayBridge::class);
+        $available = $bridge->isAvailable();
+        $lastLog = Schema::hasTable('courier_sms_logs')
+            ? CourierSmsLog::query()->latest('id')->first()
+            : null;
+
+        $checks = [
+            $this->checkResult('SMS Gateway plugin', $available ? 'ok' : 'failed', $available ? 'Installed' : 'Missing', $available ? 'SMS Gateways plugin is active.' : 'SMS Gateways plugin is not active.', []),
+            $this->checkResult('SMS Dispatcher class', class_exists(SmsDispatcher::class) ? 'ok' : 'failed', class_exists(SmsDispatcher::class) ? 'Found' : 'Missing', SmsDispatcher::class, []),
+            $this->checkResult('SMS Bridge', class_exists(SmsGatewayBridge::class) ? 'ok' : 'failed', 'Bridge', SmsGatewayBridge::class, []),
+            $this->checkResult('Last SMS log', $lastLog ? ($lastLog->status === 'failed' ? 'warning' : 'ok') : 'not_configured', $lastLog?->status ?: 'No logs', $lastLog?->response ?: 'No courier SMS log found yet.', []),
+        ];
+
+        return [
+            'title' => 'SMS Gateway',
+            'status' => $this->worstStatus($checks),
+            'checks' => $checks,
+        ];
+    }
+
+    protected function queueChecks(): array
+    {
+        $connection = config('queue.default', 'sync');
+        $jobsTable = Schema::hasTable('jobs');
+        $failedJobsTable = Schema::hasTable('failed_jobs');
+        $pendingJobs = $jobsTable ? DB::table('jobs')->count() : null;
+        $failedJobs = $failedJobsTable ? DB::table('failed_jobs')->count() : null;
+
+        $checks = [
+            $this->checkResult('Queue connection', $connection === 'sync' ? 'warning' : 'ok', $connection, $connection === 'sync' ? 'Sync queue runs jobs during the request. Use database/redis for production.' : 'Queue connection is configured.', []),
+            $this->checkResult('Jobs table', $jobsTable ? 'ok' : ($connection === 'database' ? 'failed' : 'not_configured'), $jobsTable ? 'Exists' : 'Missing', $jobsTable ? "{$pendingJobs} pending job(s)." : 'jobs table is only required for database queue.', []),
+            $this->checkResult('Failed jobs table', $failedJobsTable ? ($failedJobs > 0 ? 'warning' : 'ok') : 'not_configured', $failedJobsTable ? "{$failedJobs} failed" : 'Missing', $failedJobsTable ? 'Failed jobs table is available.' : 'failed_jobs table is recommended for production.', []),
+            $this->checkResult('Worker guidance', 'warning', 'Manual check', 'Queue jobs may not process until a worker is running: php artisan queue:work --stop-when-empty', []),
+        ];
+
+        return [
+            'title' => 'Queue Worker',
+            'status' => $this->worstStatus($checks),
+            'meta' => [
+                'command' => 'php artisan queue:work --stop-when-empty',
+            ],
+            'checks' => $checks,
+        ];
+    }
+
+    protected function schedulerChecks(): array
+    {
+        $commands = Artisan::all();
+        $syncExists = array_key_exists('courier:sync-status', $commands);
+        $lastRun = Cache::get('bdcm_scheduler_last_run_at');
+
+        $checks = [
+            $this->checkResult('Courier sync command', $syncExists ? 'ok' : 'failed', $syncExists ? 'Available' : 'Missing', 'courier:sync-status', []),
+            $this->checkResult('Last schedule run', $lastRun ? 'ok' : 'warning', $lastRun ?: 'Not detected', $lastRun ? 'Scheduler timestamp found.' : 'Scheduler may not be configured yet.', []),
+            $this->checkResult('Cron command', 'warning', 'Configure on server', '* * * * * php ' . base_path('artisan') . ' schedule:run >> /dev/null 2>&1', []),
+        ];
+
+        return [
+            'title' => 'Scheduler / Cron',
+            'status' => $this->worstStatus($checks),
+            'meta' => [
+                'command' => '* * * * * php ' . base_path('artisan') . ' schedule:run >> /dev/null 2>&1',
+            ],
+            'checks' => $checks,
+        ];
+    }
+
+    protected function webhookChecks(SteadfastsConfig $config): array
+    {
+        $publicUrlWarning = $this->publicUrlWarning();
+        $couriers = [
+            'steadfast' => ['name' => 'SteadFast', 'route' => 'steadfast.webhooks.steadfast', 'enabled' => (bool) $config->steadfast_webhook_enabled, 'secret' => $config->steadfast_webhook_secret],
+            'pathao' => ['name' => 'Pathao', 'route' => 'steadfast.webhooks.pathao', 'enabled' => (bool) $config->pathao_webhook_enabled, 'secret' => $config->pathao_webhook_secret],
+            'redx' => ['name' => 'RedX', 'route' => 'steadfast.webhooks.redx', 'enabled' => (bool) $config->redx_webhook_enabled, 'secret' => $config->redx_webhook_token],
+        ];
+
+        $checks = [];
+
+        foreach ($couriers as $key => $courier) {
+            $routeExists = Route::has($courier['route']);
+            $lastLog = Schema::hasTable('courier_webhook_logs')
+                ? CourierWebhookLog::query()->where('courier', $key)->latest('id')->first()
+                : null;
+
+            $details = [
+                'URL' => $routeExists ? route($courier['route']) : 'Route missing',
+                'Enabled' => $courier['enabled'] ? 'Yes' : 'No',
+                'Secret' => filled($courier['secret']) ? 'Configured' : 'Not configured',
+                'Last webhook' => $lastLog?->created_at?->format('Y-m-d H:i:s') ?: 'Never',
+                'Last result' => $lastLog ? ($lastLog->processed ? 'Processed' : 'Failed/Pending') : 'No logs',
+            ];
+
+            $status = ! $routeExists ? 'failed' : ($publicUrlWarning ? 'warning' : ($courier['enabled'] ? 'ok' : 'not_configured'));
+            $message = $publicUrlWarning ?: ($courier['enabled'] ? 'Webhook route is ready.' : 'Webhook route exists, but webhook is not enabled in settings.');
+
+            $checks[] = $this->checkResult($courier['name'], $status, $status === 'ok' ? 'Ready' : ucfirst(str_replace('_', ' ', $status)), $message, $details);
+        }
+
+        return [
+            'title' => 'Webhook Readiness',
+            'status' => $this->worstStatus($checks),
+            'checks' => $checks,
+        ];
+    }
+
+    protected function trackingChecks(SteadfastsConfig $config): array
+    {
+        $checks = [
+            $this->checkResult('Public tracking route', Route::has('steadfast.public-tracking.index') ? 'ok' : 'failed', Route::has('steadfast.public-tracking.index') ? 'Available' : 'Missing', Route::has('steadfast.public-tracking.index') ? route('steadfast.public-tracking.index') : 'Route missing.', []),
+            $this->checkResult('Public tracking enabled', $config->public_tracking_enabled ? 'ok' : 'warning', $config->public_tracking_enabled ? 'Enabled' : 'Disabled', 'Customers can use /track-order when enabled.', []),
+            $this->checkResult('OTP table', Schema::hasTable('courier_tracking_otps') ? 'ok' : 'failed', Schema::hasTable('courier_tracking_otps') ? 'Exists' : 'Missing', 'courier_tracking_otps', []),
+            $this->checkResult('Internal tracking route', Route::has('steadfast.tracking.index') ? 'ok' : 'failed', Route::has('steadfast.tracking.index') ? 'Available' : 'Missing', Route::has('steadfast.tracking.index') ? route('steadfast.tracking.index') : 'Route missing.', []),
+            $this->checkResult('Timeline service', class_exists(\Khairulkabir\Steadfast\Services\CourierTimelineService::class) ? 'ok' : 'failed', 'Service', \Khairulkabir\Steadfast\Services\CourierTimelineService::class, []),
+        ];
+
+        return [
+            'title' => 'Tracking Pages',
+            'status' => $this->worstStatus($checks),
+            'checks' => $checks,
+        ];
+    }
+
+    protected function databaseChecks(): array
+    {
+        $required = [
+            'steadfasts',
+            'steadfasts_configs',
+            'courier_timeline_logs',
+            'courier_webhook_logs',
+            'courier_sms_logs',
+            'courier_tracking_otps',
+        ];
+
+        if (config('queue.default') === 'database') {
+            $required[] = 'jobs';
+            $required[] = 'failed_jobs';
+        }
+
+        $checks = [];
+
+        foreach ($required as $table) {
+            $exists = Schema::hasTable($table);
+            $checks[] = $this->checkResult($table, $exists ? 'ok' : 'failed', $exists ? 'Exists' : 'Missing', $exists ? 'Database table is ready.' : 'Run migrations before using this feature.', []);
+        }
+
+        return [
+            'title' => 'Database & Migrations',
+            'status' => $this->worstStatus($checks),
+            'checks' => $checks,
+        ];
+    }
+
+    protected function systemChecks(): array
+    {
+        $appUrl = (string) config('app.url');
+        $environment = app()->environment();
+        $debug = (bool) config('app.debug');
+        $storageWritable = is_writable(storage_path());
+        $cacheWritable = is_writable(base_path('bootstrap/cache'));
+
+        $checks = [
+            $this->checkResult('Storage writable', $storageWritable ? 'ok' : 'failed', $storageWritable ? 'Writable' : 'Not writable', storage_path(), []),
+            $this->checkResult('Bootstrap cache writable', $cacheWritable ? 'ok' : 'failed', $cacheWritable ? 'Writable' : 'Not writable', base_path('bootstrap/cache'), []),
+            $this->checkResult('APP_URL', filled($appUrl) ? ($this->publicUrlWarning() ? 'warning' : 'ok') : 'failed', $appUrl ?: 'Missing', filled($appUrl) ? ($this->publicUrlWarning() ?: 'APP_URL is configured.') : 'Set APP_URL in .env.', []),
+            $this->checkResult('APP_ENV', $environment === 'production' ? 'ok' : 'warning', $environment, $environment === 'production' ? 'Production environment.' : 'Use production environment on a live site.', []),
+            $this->checkResult('APP_DEBUG', $debug && $environment === 'production' ? 'failed' : ($debug ? 'warning' : 'ok'), $debug ? 'Enabled' : 'Disabled', $debug ? 'Disable APP_DEBUG on production.' : 'Debug mode is off.', []),
+            $this->checkResult('Config cached', app()->configurationIsCached() ? 'ok' : 'warning', app()->configurationIsCached() ? 'Cached' : 'Not cached', 'Use config cache on production after final settings are stable.', []),
+            $this->checkResult('Routes cached', app()->routesAreCached() ? 'ok' : 'warning', app()->routesAreCached() ? 'Cached' : 'Not cached', 'Route cache is optional during development.', []),
+        ];
+
+        return [
+            'title' => 'System Readiness',
+            'status' => $this->worstStatus($checks),
+            'checks' => $checks,
+        ];
+    }
+
+    protected function publicUrlWarning(): ?string
+    {
+        $url = (string) config('app.url');
+        $host = parse_url($url, PHP_URL_HOST);
+
+        if (! str_starts_with($url, 'https://')) {
+            return 'Webhook requires a public HTTPS APP_URL. Localhost/test URLs cannot be reached by courier servers.';
+        }
+
+        if (in_array($host, ['localhost', '127.0.0.1'], true) || str_ends_with((string) $host, '.test')) {
+            return 'Webhook requires a public HTTPS URL. Localhost/test URLs cannot be reached by courier servers.';
+        }
+
+        return null;
+    }
+
+    protected function summary(array $sections): array
+    {
+        $statuses = collect($sections)->pluck('status')->all();
+        $errors = count(array_filter($statuses, fn ($status) => $status === 'failed'));
+        $warnings = count(array_filter($statuses, fn ($status) => $status === 'warning'));
+        $notConfigured = count(array_filter($statuses, fn ($status) => $status === 'not_configured'));
+        $overall = $errors > 0 ? 'failed' : ($warnings > 0 || $notConfigured > 0 ? 'warning' : 'ok');
+
+        return [
+            'overall' => $overall,
+            'errors' => $errors,
+            'warnings' => $warnings,
+            'not_configured' => $notConfigured,
+            'cards' => [
+                ['label' => 'Overall Status', 'value' => ucfirst($overall), 'status' => $overall],
+                ['label' => 'Couriers Ready', 'value' => $this->readyCouriers($sections['couriers']['checks'] ?? []), 'status' => $sections['couriers']['status'] ?? 'warning'],
+                ['label' => 'SMS Gateway', 'value' => ucfirst($sections['sms']['status'] ?? 'warning'), 'status' => $sections['sms']['status'] ?? 'warning'],
+                ['label' => 'Queue', 'value' => ucfirst($sections['queue']['status'] ?? 'warning'), 'status' => $sections['queue']['status'] ?? 'warning'],
+                ['label' => 'Scheduler', 'value' => ucfirst($sections['scheduler']['status'] ?? 'warning'), 'status' => $sections['scheduler']['status'] ?? 'warning'],
+                ['label' => 'Webhooks', 'value' => ucfirst($sections['webhooks']['status'] ?? 'warning'), 'status' => $sections['webhooks']['status'] ?? 'warning'],
+                ['label' => 'Tracking Pages', 'value' => ucfirst($sections['tracking']['status'] ?? 'warning'), 'status' => $sections['tracking']['status'] ?? 'warning'],
+            ],
+        ];
+    }
+
+    protected function readyCouriers(array $checks): string
+    {
+        $ready = count(array_filter($checks, fn ($check) => ($check['status'] ?? null) === 'ok'));
+        $total = count($checks);
+
+        return "{$ready}/{$total}";
+    }
+
+    protected function checkResult(string $name, string $status, string $label, string $message, array $details = []): array
+    {
+        return compact('name', 'status', 'label', 'message', 'details');
+    }
+
+    protected function worstStatus(array $checks): string
+    {
+        $order = ['failed' => 4, 'warning' => 3, 'not_configured' => 2, 'ok' => 1];
+        $worst = 'ok';
+
+        foreach ($checks as $check) {
+            $status = $check['status'] ?? 'warning';
+
+            if (($order[$status] ?? 3) > ($order[$worst] ?? 1)) {
+                $worst = $status;
+            }
+        }
+
+        return $worst;
+    }
+}

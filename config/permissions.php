@@ -56,6 +56,11 @@ return [
         'parent_flag' => 'steadfast.index',
     ],
     [
+        'name' => 'Manage BD Courier Manager Health Check',
+        'flag' => 'steadfast.health.index',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
         'name' => 'Settings',
         'flag' => 'steadfast.steadfasts_configs',
         'parent_flag' => 'steadfast.index',

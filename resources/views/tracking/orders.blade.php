@@ -5,14 +5,14 @@
 
     @php
         $kpis = [
-            ['key' => 'total', 'label' => 'Total Orders', 'tone' => 'blue', 'icon' => 'ti ti-package'],
-            ['key' => 'delivered', 'label' => 'Delivered', 'tone' => 'green', 'icon' => 'ti ti-circle-check'],
-            ['key' => 'pending', 'label' => 'Pending', 'tone' => 'yellow', 'icon' => 'ti ti-clock'],
-            ['key' => 'sent_to_courier', 'label' => 'Sent to Courier', 'tone' => 'blue', 'icon' => 'ti ti-send'],
-            ['key' => 'out_for_delivery', 'label' => 'Out for Delivery', 'tone' => 'orange', 'icon' => 'ti ti-truck-delivery'],
-            ['key' => 'in_transit', 'label' => 'In Transit', 'tone' => 'blue', 'icon' => 'ti ti-route'],
-            ['key' => 'returned', 'label' => 'Returned', 'tone' => 'red', 'icon' => 'ti ti-rotate-2'],
-            ['key' => 'cancelled', 'label' => 'Cancelled', 'tone' => 'gray', 'icon' => 'ti ti-ban'],
+            ['key' => 'total', 'label' => 'Total Orders', 'tone' => 'blue', 'icon' => 'fa fa-cube'],
+            ['key' => 'delivered', 'label' => 'Delivered', 'tone' => 'green', 'icon' => 'fa fa-check-circle'],
+            ['key' => 'pending', 'label' => 'Pending', 'tone' => 'yellow', 'icon' => 'fa fa-clock'],
+            ['key' => 'sent_to_courier', 'label' => 'Sent to Courier', 'tone' => 'blue', 'icon' => 'fa fa-paper-plane'],
+            ['key' => 'out_for_delivery', 'label' => 'Out for Delivery', 'tone' => 'orange', 'icon' => 'fa fa-truck'],
+            ['key' => 'in_transit', 'label' => 'In Transit', 'tone' => 'blue', 'icon' => 'fa fa-route'],
+            ['key' => 'returned', 'label' => 'Returned', 'tone' => 'red', 'icon' => 'fa fa-undo'],
+            ['key' => 'cancelled', 'label' => 'Cancelled', 'tone' => 'gray', 'icon' => 'fa fa-ban'],
         ];
     @endphp
 

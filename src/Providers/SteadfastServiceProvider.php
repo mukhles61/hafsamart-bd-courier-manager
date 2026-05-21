@@ -175,8 +175,18 @@ class SteadfastServiceProvider extends ServiceProvider
                 ]);
 
                 DashboardMenu::registerItem([
-                    'id' => 'cms-plugins-bd-courier-manager-general-settings',
+                    'id' => 'cms-plugins-bd-courier-manager-health',
                     'priority' => 9,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Health Check',
+                    'icon' => 'ti ti-heart-rate-monitor',
+                    'url' => route('steadfast.health.index'),
+                    'permissions' => ['steadfast.health.index'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-general-settings',
+                    'priority' => 10,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Settings',
                     'icon' => 'ti ti-settings',

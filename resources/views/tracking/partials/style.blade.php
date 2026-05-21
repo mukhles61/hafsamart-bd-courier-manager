@@ -9,11 +9,13 @@
         --bdcm-card: #fff;
         color: var(--bdcm-text);
         font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        max-width: 100%;
+        overflow-x: hidden;
     }
 
     .bdcm-track * { box-sizing: border-box; }
     .bdcm-track a { text-decoration: none; }
-    .bdcm-track-shell { width: min(100%, 980px); margin: 0 auto; }
+    .bdcm-track-shell { width: min(100%, 980px); max-width: 100%; min-width: 0; margin: 0 auto; }
     .bdcm-track-card {
         background: var(--bdcm-card);
         border: 1px solid var(--bdcm-border);
@@ -115,15 +117,32 @@
 
     .bdcm-track-note { margin-top: 16px; color: var(--bdcm-muted); text-align: center; font-size: 13px; line-height: 1.55; }
     .bdcm-track-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 14px; margin-bottom: 14px; }
-    .bdcm-kpi-scroll { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 14px; margin-bottom: 4px; }
+    .bdcm-kpi-scroll {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 10px;
+        overflow: visible;
+        padding: 2px 0 14px;
+        margin-bottom: 4px;
+        max-width: 100%;
+    }
     .bdcm-kpi {
-        min-width: 122px;
+        min-width: 0;
+        min-height: 104px;
         border: 1px solid var(--bdcm-border);
         border-radius: 12px;
         background: #fff;
         padding: 12px;
         display: grid;
         gap: 7px;
+        align-content: start;
+        transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+    }
+
+    .bdcm-kpi:hover {
+        border-color: #b9cceb;
+        box-shadow: 0 12px 24px rgba(15, 23, 42, .06);
+        transform: translateY(-1px);
     }
 
     .bdcm-kpi-icon {
@@ -134,6 +153,7 @@
         place-items: center;
     }
 
+    .bdcm-kpi-icon i { font-size: 15px; line-height: 1; }
     .bdcm-kpi-value { font-size: 24px; line-height: 1; font-weight: 900; }
     .bdcm-kpi-label { color: var(--bdcm-muted); font-size: 12px; line-height: 1.2; }
     .bdcm-status {
@@ -155,19 +175,23 @@
     .bdcm-tone-yellow, .bdcm-status.yellow { color: #a16207; background: #fef3c7; }
     .bdcm-tone-purple, .bdcm-status.purple { color: #6d28d9; background: #ede9fe; }
     .bdcm-tone-gray, .bdcm-status.gray { color: #475569; background: #e2e8f0; }
-    .bdcm-order-list { display: grid; gap: 12px; }
+    .bdcm-order-list { display: grid; gap: 12px; max-width: 100%; min-width: 0; }
     .bdcm-order-card {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 180px 150px 36px;
+        grid-template-columns: minmax(0, 1.25fr) minmax(130px, .8fr) minmax(112px, .6fr) 28px;
         gap: 12px;
         align-items: center;
         padding: 16px;
         border-radius: 12px;
         color: var(--bdcm-text);
+        min-width: 0;
     }
 
+    .bdcm-order-card > span { min-width: 0; }
     .bdcm-order-title { display: block; font-weight: 800; font-size: 17px; color: var(--bdcm-text); }
     .bdcm-small-muted { color: var(--bdcm-muted); font-size: 13px; line-height: 1.45; }
+    .bdcm-small-muted,
+    .bdcm-courier-text { overflow-wrap: anywhere; }
     .bdcm-courier-text { font-weight: 800; color: var(--bdcm-text); }
     .bdcm-open { color: var(--bdcm-blue); font-weight: 900; font-size: 22px; text-align: right; }
     .bdcm-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
@@ -203,6 +227,27 @@
         .bdcm-track-auth, .bdcm-detail-grid { grid-template-columns: 1fr; }
         .bdcm-order-card { grid-template-columns: 1fr; }
         .bdcm-open { text-align: left; }
+    }
+
+    @media (max-width: 575px) {
+        .bdcm-kpi-scroll {
+            display: flex;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 2px 2px 12px;
+            margin-inline: -2px;
+            scroll-snap-type: x proximity;
+            scrollbar-width: none;
+        }
+
+        .bdcm-kpi-scroll::-webkit-scrollbar {
+            display: none;
+        }
+
+        .bdcm-kpi {
+            min-width: 124px;
+            scroll-snap-align: start;
+        }
     }
 
     @media (max-width: 430px) {

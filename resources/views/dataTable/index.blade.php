@@ -878,25 +878,33 @@
                 gap: 7px;
                 white-space: nowrap;
             }
-            .card-table {
+            .table-wrapper,
+            .table-wrapper > .card {
                 max-width: 100%;
-                overflow: visible;
+                min-width: 0;
+            }
+            .bdcm-orders-table-shell {
+                width: 100%;
+                max-width: 100%;
+                min-width: 0;
+                overflow: hidden;
+                border-top: 1px solid #e6edf5;
+                border-bottom: 1px solid #e6edf5;
             }
             .table-has-actions.table-has-filter {
                 display: block;
                 width: 100%;
                 max-width: 100%;
                 overflow-x: auto;
-                overflow-y: auto;
+                overflow-y: visible;
                 -webkit-overflow-scrolling: touch;
-                scrollbar-gutter: stable;
-                border-top: 1px solid #e6edf5;
-                border-bottom: 1px solid #e6edf5;
+                scrollbar-gutter: stable both-edges;
             }
             .table-has-actions .table {
                 table-layout: auto;
-                width: 100%;
-                min-width: 1180px;
+                width: max-content;
+                min-width: 1240px;
+                max-width: none;
                 margin-bottom: 0;
             }
             .table-has-actions .table th,
@@ -1022,7 +1030,7 @@
 
         </style>
 
-        <div class="card-table">
+        <div class="card-table bdcm-orders-table-shell">
             <div class="table-responsive table-has-actions table-has-filter">
                 <table class="table card-table table-vcenter table-striped table-hover dataTable no-footer dtr-inline">
                     <thead>
