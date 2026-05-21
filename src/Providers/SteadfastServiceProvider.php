@@ -136,17 +136,27 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-sms-logs',
-                    'priority' => 5,
+                    'priority' => 6,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'SMS Logs',
-                    'icon' => 'ti ti-list-details',
+                    'icon' => 'fa fa-list-alt',
                     'url' => route('steadfast.logs.sms'),
                     'permissions' => ['steadfast.logs.sms'],
                 ]);
 
                 DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-sms-campaigns',
+                    'priority' => 5,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'SMS Campaigns',
+                    'icon' => 'fa fa-bullhorn',
+                    'url' => route('steadfast.sms-campaigns.index'),
+                    'permissions' => ['steadfast.sms-campaigns.index'],
+                ]);
+
+                DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-courier-logs',
-                    'priority' => 6,
+                    'priority' => 7,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Courier Logs',
                     'icon' => 'ti ti-history',
@@ -156,7 +166,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-webhook-logs',
-                    'priority' => 7,
+                    'priority' => 8,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Webhook Logs',
                     'icon' => 'ti ti-webhook',
@@ -166,7 +176,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-fraud',
-                    'priority' => 8,
+                    'priority' => 9,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Fraud Check',
                     'icon' => 'ti ti-shield-check',
@@ -176,17 +186,17 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-health',
-                    'priority' => 9,
+                    'priority' => 10,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Health Check',
-                    'icon' => 'ti ti-heart-rate-monitor',
+                    'icon' => 'fa fa-heartbeat',
                     'url' => route('steadfast.health.index'),
                     'permissions' => ['steadfast.health.index'],
                 ]);
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-general-settings',
-                    'priority' => 10,
+                    'priority' => 11,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Settings',
                     'icon' => 'ti ti-settings',

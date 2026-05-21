@@ -64,6 +64,22 @@ class SteadfastsConfig extends BaseModel
         'ecourier_api_key',
         'ecourier_api_secret',
         'ecourier_user_id',
+        'sms_campaigns_enabled',
+        'sms_campaign_default_shop_name',
+        'sms_campaign_default_website_url',
+        'sms_campaign_default_sending_mode',
+        'sms_campaign_default_delay_between_sms_seconds',
+        'sms_campaign_default_batch_size',
+        'sms_campaign_default_delay_between_batches_seconds',
+        'sms_campaign_default_max_sms_per_minute',
+        'sms_campaign_respect_opt_out',
+        'sms_campaign_enable_cost_estimate',
+        'sms_campaign_cost_per_segment',
+        'sms_campaign_max_recipients',
+        'sms_campaign_allow_scheduled',
+        'sms_campaign_approval_required',
+        'sms_campaign_auto_pause_failures',
+        'sms_campaign_allow_export',
           
     ];
 }

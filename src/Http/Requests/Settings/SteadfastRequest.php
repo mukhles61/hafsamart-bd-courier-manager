@@ -76,6 +76,22 @@ class SteadfastRequest extends Request
             'ecourier_api_key' => 'nullable|string|max:500',
             'ecourier_api_secret' => 'nullable|string|max:500',
             'ecourier_user_id' => 'nullable|string|max:255',
+            'sms_campaigns_enabled' => 'nullable|boolean',
+            'sms_campaign_default_shop_name' => 'nullable|string|max:120',
+            'sms_campaign_default_website_url' => 'nullable|url|max:255',
+            'sms_campaign_default_sending_mode' => 'nullable|in:safe,balanced,fast,custom',
+            'sms_campaign_default_delay_between_sms_seconds' => 'nullable|integer|min:0|max:120',
+            'sms_campaign_default_batch_size' => 'nullable|integer|min:1|max:500',
+            'sms_campaign_default_delay_between_batches_seconds' => 'nullable|integer|min:0|max:600',
+            'sms_campaign_default_max_sms_per_minute' => 'nullable|integer|min:1|max:600',
+            'sms_campaign_respect_opt_out' => 'nullable|boolean',
+            'sms_campaign_enable_cost_estimate' => 'nullable|boolean',
+            'sms_campaign_cost_per_segment' => 'nullable|numeric|min:0|max:100',
+            'sms_campaign_max_recipients' => 'nullable|integer|min:1|max:100000',
+            'sms_campaign_allow_scheduled' => 'nullable|boolean',
+            'sms_campaign_approval_required' => 'nullable|boolean',
+            'sms_campaign_auto_pause_failures' => 'nullable|integer|min:1|max:100',
+            'sms_campaign_allow_export' => 'nullable|boolean',
             
         ];
     }

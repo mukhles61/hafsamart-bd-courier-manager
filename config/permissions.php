@@ -26,6 +26,41 @@ return [
         'parent_flag' => 'steadfast.index',
     ],
     [
+        'name' => 'Manage BD Courier Manager SMS Campaigns',
+        'flag' => 'steadfast.sms-campaigns.index',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
+        'name' => 'View SMS Campaigns',
+        'flag' => 'steadfast.sms-campaigns.view',
+        'parent_flag' => 'steadfast.sms-campaigns.index',
+    ],
+    [
+        'name' => 'Create SMS Campaigns',
+        'flag' => 'steadfast.sms-campaigns.create',
+        'parent_flag' => 'steadfast.sms-campaigns.index',
+    ],
+    [
+        'name' => 'Send SMS Campaigns',
+        'flag' => 'steadfast.sms-campaigns.send',
+        'parent_flag' => 'steadfast.sms-campaigns.index',
+    ],
+    [
+        'name' => 'Manage Offline Contacts',
+        'flag' => 'steadfast.sms-campaigns.contacts',
+        'parent_flag' => 'steadfast.sms-campaigns.index',
+    ],
+    [
+        'name' => 'Export SMS Contacts',
+        'flag' => 'steadfast.sms-campaigns.export',
+        'parent_flag' => 'steadfast.sms-campaigns.index',
+    ],
+    [
+        'name' => 'Delete SMS Campaigns',
+        'flag' => 'steadfast.sms-campaigns.destroy',
+        'parent_flag' => 'steadfast.sms-campaigns.index',
+    ],
+    [
         'name' => 'Couriers',
         'flag' => 'steadfast.couriers.index',
         'parent_flag' => 'steadfast.index',

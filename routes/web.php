@@ -47,6 +47,18 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::get('sms', 'SmsAutomationController@index')->name('sms.index');
             Route::post('sms', 'SmsAutomationController@update')->name('sms.update');
             Route::post('sms/test', 'SmsAutomationController@test')->name('sms.test');
+            Route::get('sms-campaigns', 'SmsCampaignController@index')->name('sms-campaigns.index');
+            Route::post('sms-campaigns', 'SmsCampaignController@store')->name('sms-campaigns.store');
+            Route::post('sms-campaigns/preview', 'SmsCampaignController@preview')->name('sms-campaigns.preview');
+            Route::post('sms-campaigns/test-sms', 'SmsCampaignController@testSms')->name('sms-campaigns.test');
+            Route::post('sms-campaigns/templates', 'SmsCampaignController@storeTemplate')->name('sms-campaigns.templates.store');
+            Route::post('sms-campaigns/contacts', 'SmsCampaignController@storeContact')->name('sms-campaigns.contacts.store');
+            Route::post('sms-campaigns/contacts/import', 'SmsCampaignController@importContacts')->name('sms-campaigns.contacts.import');
+            Route::get('sms-campaigns/export', 'SmsCampaignController@export')->name('sms-campaigns.export');
+            Route::put('sms-campaigns/{campaign}', 'SmsCampaignController@update')->name('sms-campaigns.update');
+            Route::post('sms-campaigns/{campaign}/send', 'SmsCampaignController@send')->name('sms-campaigns.send');
+            Route::post('sms-campaigns/{campaign}/{action}', 'SmsCampaignController@action')->name('sms-campaigns.action');
+            Route::delete('sms-campaigns/{campaign}', 'SmsCampaignController@destroy')->name('sms-campaigns.destroy');
             Route::get('fraud', 'FraudCheckController@index')->name('fraud.index');
             Route::post('fraud', 'FraudCheckController@update')->name('fraud.update');
             Route::post('fraud/test', 'FraudCheckController@test')->name('fraud.test');

@@ -164,6 +164,119 @@ class SteadfastForm extends SettingForm
                      ->value($config->tracking_show_cod_amount ?? true)
              )
 
+             ->add('sms_campaigns_enabled',
+                 OnOffCheckboxField::class,
+                 CheckboxFieldOption::make()
+                     ->label(__('Enable SMS Campaigns'))
+                     ->value($config->sms_campaigns_enabled ?? true)
+             )
+
+             ->add('sms_campaign_default_shop_name',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('SMS Campaign Default Shop Name'))
+                     ->value($config->sms_campaign_default_shop_name ?: $config->business_name)
+             )
+
+             ->add('sms_campaign_default_website_url',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('SMS Campaign Website URL'))
+                     ->value($config->sms_campaign_default_website_url ?: url('/'))
+             )
+
+             ->add('sms_campaign_default_sending_mode',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('Default Campaign Sending Mode'))
+                     ->value($config->sms_campaign_default_sending_mode ?: 'safe')
+                     ->helperText('Allowed values: safe, balanced, fast, custom')
+             )
+
+             ->add('sms_campaign_default_delay_between_sms_seconds',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('Default Delay Between SMS (seconds)'))
+                     ->value($config->sms_campaign_default_delay_between_sms_seconds ?: 2)
+             )
+
+             ->add('sms_campaign_default_batch_size',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('Default Campaign Batch Size'))
+                     ->value($config->sms_campaign_default_batch_size ?: 20)
+             )
+
+             ->add('sms_campaign_default_delay_between_batches_seconds',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('Default Delay Between Batches (seconds)'))
+                     ->value($config->sms_campaign_default_delay_between_batches_seconds ?: 30)
+             )
+
+             ->add('sms_campaign_default_max_sms_per_minute',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('Default Max SMS Per Minute'))
+                     ->value($config->sms_campaign_default_max_sms_per_minute ?: 30)
+             )
+
+             ->add('sms_campaign_respect_opt_out',
+                 OnOffCheckboxField::class,
+                 CheckboxFieldOption::make()
+                     ->label(__('Respect SMS Campaign Opt-out List'))
+                     ->value($config->sms_campaign_respect_opt_out ?? true)
+             )
+
+             ->add('sms_campaign_enable_cost_estimate',
+                 OnOffCheckboxField::class,
+                 CheckboxFieldOption::make()
+                     ->label(__('Enable SMS Campaign Cost Estimate'))
+                     ->value($config->sms_campaign_enable_cost_estimate ?? true)
+             )
+
+             ->add('sms_campaign_cost_per_segment',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('Estimated Cost Per SMS Segment'))
+                     ->value($config->sms_campaign_cost_per_segment ?: '0.50')
+             )
+
+             ->add('sms_campaign_max_recipients',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('Max Recipients Per Campaign'))
+                     ->value($config->sms_campaign_max_recipients ?: 5000)
+             )
+
+             ->add('sms_campaign_allow_scheduled',
+                 OnOffCheckboxField::class,
+                 CheckboxFieldOption::make()
+                     ->label(__('Allow Scheduled Campaigns'))
+                     ->value($config->sms_campaign_allow_scheduled ?? true)
+             )
+
+             ->add('sms_campaign_approval_required',
+                 OnOffCheckboxField::class,
+                 CheckboxFieldOption::make()
+                     ->label(__('Campaign Approval Required'))
+                     ->value($config->sms_campaign_approval_required ?? false)
+             )
+
+             ->add('sms_campaign_auto_pause_failures',
+                 TextField::class,
+                 TextFieldOption::make()
+                     ->label(__('Auto-pause After Consecutive Failures'))
+                     ->value($config->sms_campaign_auto_pause_failures ?: 10)
+             )
+
+             ->add('sms_campaign_allow_export',
+                 OnOffCheckboxField::class,
+                 CheckboxFieldOption::make()
+                     ->label(__('Allow SMS Contact Export'))
+                     ->value($config->sms_campaign_allow_export ?? true)
+             )
+
 
                  // Add Terms & Conditions field
              ->add('auth_token', 
