@@ -195,8 +195,18 @@ class SteadfastServiceProvider extends ServiceProvider
                 ]);
 
                 DashboardMenu::registerItem([
-                    'id' => 'cms-plugins-bd-courier-manager-general-settings',
+                    'id' => 'cms-plugins-bd-courier-manager-reports',
                     'priority' => 11,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Reports',
+                    'icon' => 'ti ti-report-analytics',
+                    'url' => route('steadfast.reports.index'),
+                    'permissions' => ['steadfast.reports.index'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-general-settings',
+                    'priority' => 12,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Settings',
                     'icon' => 'ti ti-settings',

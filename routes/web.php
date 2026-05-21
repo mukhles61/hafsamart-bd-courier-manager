@@ -69,6 +69,8 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::post('logs/webhooks/{log}/retry', 'LogsController@retryWebhook')->name('logs.webhooks.retry');
             Route::get('health', 'HealthCheckController@index')->name('health.index');
             Route::post('health/test-sms', 'HealthCheckController@sendTestSms')->name('health.test-sms');
+            Route::get('reports', 'ReportsController@index')->name('reports.index');
+            Route::get('reports/export', 'ReportsController@export')->name('reports.export');
             Route::get('orders/{order}/quick-view', 'SteadfastController@quickViewOrder')->name('orders.quick-view');
             Route::get('orders/{order}/timeline', 'SteadfastController@timelineOrder')->name('orders.timeline');
 

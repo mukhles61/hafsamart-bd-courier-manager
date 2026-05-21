@@ -96,6 +96,21 @@ return [
         'parent_flag' => 'steadfast.index',
     ],
     [
+        'name' => 'Manage BD Courier Manager Reports',
+        'flag' => 'steadfast.reports.index',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
+        'name' => 'View Courier Reports',
+        'flag' => 'steadfast.reports.view',
+        'parent_flag' => 'steadfast.reports.index',
+    ],
+    [
+        'name' => 'Export Courier Reports',
+        'flag' => 'steadfast.reports.export',
+        'parent_flag' => 'steadfast.reports.index',
+    ],
+    [
         'name' => 'Settings',
         'flag' => 'steadfast.steadfasts_configs',
         'parent_flag' => 'steadfast.index',
