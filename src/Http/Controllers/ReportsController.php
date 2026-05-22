@@ -27,7 +27,6 @@ class ReportsController extends BaseController
         'steadfast' => 'SteadFast',
         'pathao' => 'Pathao',
         'redx' => 'RedX',
-        'ecourier' => 'eCourier',
         'carrybee' => 'CarryBee',
     ];
 

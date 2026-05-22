@@ -28,7 +28,16 @@ class CourierStatusSyncService
         }
 
         $driver = $parcel->courier_driver ?: 'steadfast';
-        $response = $this->courierManager->checkDeliveryStatusByConsignmentId($parcel->steadfast_consignment_id, $driver);
+
+        try {
+            $response = $this->courierManager->checkDeliveryStatusByConsignmentId($parcel->steadfast_consignment_id, $driver);
+        } catch (\InvalidArgumentException $exception) {
+            return [
+                'ok' => false,
+                'changed' => false,
+                'message' => $exception->getMessage(),
+            ];
+        }
 
         if ((int) ($response['status'] ?? 0) !== 200 || ! isset($response['delivery_status'])) {
             return [

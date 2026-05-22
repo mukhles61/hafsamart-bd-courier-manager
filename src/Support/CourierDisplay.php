@@ -25,7 +25,7 @@ class CourierDisplay
             'steadfast' => 'SteadFast',
             'pathao' => 'Pathao',
             'redx' => 'RedX',
-            'ecourier' => 'eCourier',
+            'ecourier' => 'eCourier (disabled)',
             'carrybee' => 'CarryBee',
             default => filled($courier) ? ucfirst((string) $courier) : 'Courier',
         };

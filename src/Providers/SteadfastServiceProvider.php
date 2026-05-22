@@ -19,7 +19,6 @@ use Khairulkabir\Steadfast\Console\Commands\TestCourierStatusSmsCommand;
 use Khairulkabir\Steadfast\Contracts\CourierDriverInterface;
 use Khairulkabir\Steadfast\Console\Commands\TestTrackingOtpCommand;
 use Khairulkabir\Steadfast\Drivers\CarryBeeDriver;
-use Khairulkabir\Steadfast\Drivers\ECourierDriver;
 use Khairulkabir\Steadfast\Drivers\PathaoDriver;
 use Khairulkabir\Steadfast\Drivers\RedXDriver;
 use Khairulkabir\Steadfast\Drivers\SteadFastDriver;
@@ -45,7 +44,6 @@ class SteadfastServiceProvider extends ServiceProvider
                 'steadfast' => $app->make(SteadFastDriver::class),
                 'pathao' => $app->make(PathaoDriver::class),
                 'redx' => $app->make(RedXDriver::class),
-                'ecourier' => $app->make(ECourierDriver::class),
                 'carrybee' => $app->make(CarryBeeDriver::class),
             ]);
         });

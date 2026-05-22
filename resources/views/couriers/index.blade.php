@@ -284,7 +284,7 @@
                             @endif
                         </span>
                         <span class="bdcm-courier-status {{ $driver['enabled'] ? 'enabled' : 'disabled' }}">
-                            {{ $driver['enabled'] ? 'Enabled' : ($driver['code'] === 'ecourier' ? 'Coming Soon' : 'Not configured') }}
+                            {{ $driver['enabled'] ? 'Enabled' : 'Not configured' }}
                         </span>
                     </div>
                     <div class="bdcm-courier-name">{{ $driver['name'] }}</div>
@@ -544,7 +544,7 @@
                                     Sync RedX Pickup Stores
                                 </button>
                             </div>
-                            <div class="bdcm-courier-note full">RedX create parcel, status sync, and webhook support are connected. Balance stays Coming soon because RedX balance API is not available here.</div>
+                            <div class="bdcm-courier-note full">RedX create parcel, status sync, and webhook support are connected. Balance is not available because RedX balance API is not available here.</div>
                         </div>
                     </div>
                 </details>
@@ -704,35 +704,6 @@
                                 </div>
                             </details>
                             <div class="bdcm-courier-note full">CarryBee uses Default CarryBee Store ID as the pickup store for parcel creation. Endpoint paths use official API v2 defaults and are available only in advanced settings.</div>
-                        </div>
-                    </div>
-                </details>
-
-                <details class="bdcm-courier-panel">
-                    <summary>
-                        <span>eCourier Settings</span>
-                        <x-core::icon name="ti ti-chevron-down" />
-                    </summary>
-                    <div class="bdcm-courier-panel-body">
-                        <div class="bdcm-courier-form-grid">
-                            <label class="form-check form-switch full">
-                                <input type="hidden" name="ecourier_enabled" value="0">
-                                <input class="form-check-input" name="ecourier_enabled" type="checkbox" value="1" @checked((bool) $config->ecourier_enabled)>
-                                <span class="form-check-label">Enable eCourier API credentials</span>
-                            </label>
-                            <div>
-                                <label class="form-label">API Key</label>
-                                <input class="form-control" name="ecourier_api_key" value="{{ old('ecourier_api_key', $config->ecourier_api_key) }}">
-                            </div>
-                            <div>
-                                <label class="form-label">API Secret</label>
-                                <input class="form-control" name="ecourier_api_secret" type="password" value="{{ old('ecourier_api_secret', $config->ecourier_api_secret) }}" autocomplete="off">
-                            </div>
-                            <div>
-                                <label class="form-label">User ID</label>
-                                <input class="form-control" name="ecourier_user_id" value="{{ old('ecourier_user_id', $config->ecourier_user_id) }}">
-                            </div>
-                            <div class="bdcm-courier-note full">eCourier credentials are saved now. Real API sending will be connected in the eCourier phase.</div>
                         </div>
                     </div>
                 </details>

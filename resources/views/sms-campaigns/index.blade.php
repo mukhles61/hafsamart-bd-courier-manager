@@ -197,7 +197,7 @@
                                 <label>Courier</label>
                                 <select class="bdcm-select" name="courier">
                                     <option value="">Any courier</option>
-                                    @foreach(['steadfast' => 'SteadFast', 'pathao' => 'Pathao', 'redx' => 'RedX', 'ecourier' => 'eCourier', 'carrybee' => 'CarryBee'] as $key => $label)
+                                    @foreach(['steadfast' => 'SteadFast', 'pathao' => 'Pathao', 'redx' => 'RedX', 'carrybee' => 'CarryBee'] as $key => $label)
                                         <option value="{{ $key }}" @selected(($preview['data']['filters_json']['courier'] ?? old('courier')) === $key)>{{ $label }}</option>
                                     @endforeach
                                 </select>

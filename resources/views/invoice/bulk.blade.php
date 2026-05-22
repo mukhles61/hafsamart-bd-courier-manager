@@ -651,6 +651,7 @@
                                 <div class="tm_invoice_head tm_mb10">
                                     <div class="tm_invoice_left">
                                         <h5 class="tm_mb2"><b class="tm_primary_color">Parcel ID: #{{ $data['courier_consignment_id'] ?? $data['steadfast_consignment_id'] }}</b></h5>
+                                        <p class="tm_mb0"><b class="tm_primary_color">Shipping Method:</b> {{ $data['courier_name'] ?? 'Courier' }}</p>
                                     </div>
 
                                     <div class="qr-code-container">

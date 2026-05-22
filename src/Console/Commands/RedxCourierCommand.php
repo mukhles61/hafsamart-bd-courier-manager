@@ -96,8 +96,12 @@ class RedxCourierCommand extends Command
         $data = $handler->filterData($order, $order->amount);
 
         if ($this->option('dry-run')) {
+            $prepared = $carryBeeService->prepareCreatePayload($data);
+            $debug = $carryBeeService->debugRequest('create', $prepared['payload']);
+            $debug['address_resolution'] = $prepared['address_resolution'];
+
             $this->info('Dry run only. No CarryBee API call will be made.');
-            $this->line(json_encode($this->redact($carryBeeService->debugRequest('create', $carryBeeService->payload($data))), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            $this->line(json_encode($this->redact($debug), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }

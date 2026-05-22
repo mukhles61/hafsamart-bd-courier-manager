@@ -759,6 +759,7 @@
                         <div class="bdcm-courier-parcel-grid tm_mb10">
                             <div class="bdcm-courier-parcel-id">
                                 <h5 class="tm_mb2"><b class="tm_primary_color">Parcel ID: #{{ $courier_consignment_id ?? $steadfast_consignment_id }}</b></h5>
+                                <p class="tm_mb0"><b class="tm_primary_color">Shipping Method:</b> {{ $courier_name ?? 'Courier' }}</p>
                             </div>
 
                             <div class="bdcm-courier-qr">

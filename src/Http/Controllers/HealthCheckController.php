@@ -99,13 +99,6 @@ class HealthCheckController extends BaseController
             $this->steadfastCheck($config, $runLiveChecks),
             $this->pathaoCheck($config, $runLiveChecks),
             $this->redxCheck($config, $runLiveChecks),
-            [
-                'name' => 'eCourier',
-                'status' => 'not_configured',
-                'label' => 'Coming soon',
-                'message' => 'Driver placeholder is ready. API connection is not implemented yet.',
-                'details' => [],
-            ],
             $this->carrybeeCheck($config, $runLiveChecks),
         ];
 

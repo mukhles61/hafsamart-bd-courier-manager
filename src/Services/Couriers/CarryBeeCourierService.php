@@ -88,18 +88,14 @@ class CarryBeeCourierService
             return $this->failed('Please enable CarryBee and fill credentials before sending orders.');
         }
 
-        $payload = $this->payload($data);
-        $warnings = $this->validationWarnings($payload);
-
-        if (in_array('CarryBee city_id and zone_id are required. Please map address/city/zone before sending.', $warnings, true)) {
-            $resolved = $this->resolveAddressIds((string) ($payload['recipient_address'] ?? ''));
-            $payload = array_merge($payload, array_filter($resolved, static fn ($value) => $value !== null && $value !== ''));
-            $warnings = $this->validationWarnings($payload);
-        }
+        $prepared = $this->prepareCreatePayload($data);
+        $payload = $prepared['payload'];
+        $warnings = $prepared['validation_warnings'];
 
         if ($warnings) {
             return $this->failed('CarryBee order payload is not ready to send.', [
                 'debug' => $this->debugRequest('create', $payload),
+                'address_resolution' => $prepared['address_resolution'],
                 'validation_warnings' => $warnings,
             ]);
         }
@@ -292,6 +288,34 @@ class CarryBeeCourierService
             'is_closed_box' => false,
             'is_exchange' => false,
         ], static fn ($value) => $value !== null && $value !== '');
+    }
+
+    public function prepareCreatePayload(array $data): array
+    {
+        $payload = $this->payload($data);
+        $warnings = $this->validationWarnings($payload);
+        $addressResolution = [
+            'attempted' => false,
+            'endpoint' => $this->endpointUrl('address_details'),
+            'resolved' => [],
+        ];
+
+        if (in_array('CarryBee city_id and zone_id are required. Please map address/city/zone before sending.', $warnings, true)) {
+            $addressResolution['attempted'] = true;
+            $resolved = $this->resolveAddressIds((string) ($payload['recipient_address'] ?? ''));
+            $addressResolution['resolved'] = array_filter($resolved, static fn ($value) => $value !== null && $value !== '');
+
+            if ($addressResolution['resolved']) {
+                $payload = array_merge($payload, $addressResolution['resolved']);
+                $warnings = $this->validationWarnings($payload);
+            }
+        }
+
+        return [
+            'payload' => $payload,
+            'validation_warnings' => $warnings,
+            'address_resolution' => $addressResolution,
+        ];
     }
 
     protected function normalizeCreateResponse(?array $decoded, int $status, array $payload, ?string $rawBody, array $headers = []): array

@@ -64,10 +64,6 @@ class CouriersController extends BaseController
             'redx_default_parcel_weight' => ['nullable', 'numeric', 'min:0.1', 'max:100'],
             'redx_webhook_enabled' => ['nullable', 'boolean'],
             'redx_webhook_token' => ['nullable', 'string', 'max:500'],
-            'ecourier_enabled' => ['nullable', 'boolean'],
-            'ecourier_api_key' => ['nullable', 'string', 'max:500'],
-            'ecourier_api_secret' => ['nullable', 'string', 'max:500'],
-            'ecourier_user_id' => ['nullable', 'string', 'max:255'],
             'carrybee_enabled' => ['nullable', 'boolean'],
             'carrybee_environment' => ['nullable', 'in:sandbox,production'],
             'carrybee_sandbox_base_url' => ['nullable', 'url', 'max:255'],
@@ -95,7 +91,7 @@ class CouriersController extends BaseController
             'tracking_show_cod_amount' => ['nullable', 'boolean'],
         ]);
 
-        foreach (['enable_disable', 'notes', 'steadfast_webhook_enabled', 'pathao_enabled', 'pathao_webhook_enabled', 'redx_enabled', 'redx_webhook_enabled', 'ecourier_enabled', 'carrybee_enabled', 'carrybee_webhook_enabled', 'public_tracking_enabled', 'tracking_show_address', 'tracking_show_cod_amount'] as $field) {
+        foreach (['enable_disable', 'notes', 'steadfast_webhook_enabled', 'pathao_enabled', 'pathao_webhook_enabled', 'redx_enabled', 'redx_webhook_enabled', 'carrybee_enabled', 'carrybee_webhook_enabled', 'public_tracking_enabled', 'tracking_show_address', 'tracking_show_cod_amount'] as $field) {
             if ($request->has($field)) {
                 $data[$field] = (bool) ($data[$field] ?? false);
             }
@@ -252,7 +248,7 @@ class CouriersController extends BaseController
     public function logo(string $driver): BinaryFileResponse
     {
         $driver = strtolower($driver);
-        $allowedDrivers = ['steadfast', 'pathao', 'redx', 'ecourier', 'carrybee'];
+        $allowedDrivers = ['steadfast', 'pathao', 'redx', 'carrybee'];
 
         abort_unless(in_array($driver, $allowedDrivers, true), 404);
 

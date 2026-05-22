@@ -204,7 +204,6 @@
             .bdcm-courier-steadfast { color: #dc2626; background: #fee2e2; }
             .bdcm-courier-pathao { color: #111827; background: #e5e7eb; }
             .bdcm-courier-redx { color: #dc2626; background: #fee2e2; }
-            .bdcm-courier-ecourier { color: #d97706; background: #fef3c7; }
             .bdcm-courier-carrybee { color: #b45309; background: #fef3c7; }
             .bdcm-courier-empty {
                 display: inline-block;
@@ -716,11 +715,11 @@
                                         'pathao' => $pathaoReady ? 'API connected - balance not available' : 'Not configured',
                                         'redx' => $redxReady ? 'API connected - balance not available' : 'Not configured',
                                         'carrybee' => $carrybeeReady ? 'API connected - balance not available' : 'Not configured',
-                                        default => 'Coming soon',
+                                        default => 'Not configured',
                                     };
                                     $balanceClass = $driverCode === 'steadfast'
                                         ? 'bdcm-balance-value'
-                                        : ($balanceLabel === 'Coming soon' ? 'bdcm-balance-muted' : 'bdcm-balance-note');
+                                        : ($balanceLabel === 'Not configured' ? 'bdcm-balance-muted' : 'bdcm-balance-note');
                                 @endphp
                                 <div class="bdcm-balance-row" data-balance-driver="{{ $driverCode }}">
                                     <span class="bdcm-balance-name">{{ $driver['name'] }}</span>
@@ -1318,7 +1317,6 @@
                                             'steadfast' => ['short' => 'S'],
                                             'pathao' => ['short' => 'P'],
                                             'redx' => ['short' => 'R'],
-                                            'ecourier' => ['short' => 'e'],
                                             'carrybee' => ['short' => 'C'],
                                         ][$courierDriver] ?? null;
                                         if ($courierMeta) {
@@ -1711,7 +1709,7 @@
                                 </span>
                                 <span class="bdcm-send-courier-text">
                                     <span class="bdcm-send-courier-title">{{ $driver['name'] }}</span>
-                                    <span class="bdcm-send-courier-subtitle">{{ $driver['enabled'] ? 'Ready to send' : ($driver['code'] === 'ecourier' ? 'Coming soon' : 'Not configured') }}</span>
+                                    <span class="bdcm-send-courier-subtitle">{{ $driver['enabled'] ? 'Ready to send' : 'Not configured' }}</span>
                                 </span>
                             </span>
                             @if ($driver['enabled'])

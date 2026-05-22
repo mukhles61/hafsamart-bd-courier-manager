@@ -56,7 +56,6 @@ class DashboardController extends BaseController
                     'steadfast' => 'green',
                     'pathao' => 'blue',
                     'redx' => 'red',
-                    'ecourier' => 'teal',
                     default => 'blue',
                 },
                 'balance' => null,
