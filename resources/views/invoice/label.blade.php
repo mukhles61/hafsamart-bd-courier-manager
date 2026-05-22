@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>{{ $courier_name ?? 'Courier' }} Shipping Label</title>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Sans+Bengali:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
         @page {
             margin: 0;
@@ -18,7 +18,7 @@
 
         body {
             font-size: 12px;
-            font-family: 'Roboto', Arial, sans-serif;
+            font-family: 'Roboto', 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', Arial, sans-serif;
             background-color: #fff;
             color: black;
             display: flex;
@@ -86,7 +86,17 @@
 
         .logo {
             max-width: 100px;
+            max-height: 44px;
             height: auto;
+            object-fit: contain;
+        }
+
+        .logo-fallback {
+            display: inline-block;
+            max-width: 110px;
+            font-size: 13px;
+            line-height: 1.2;
+            text-align: right;
         }
 
         .qr-barcode {
@@ -135,6 +145,10 @@
     </style>
 </head>
 <body>
+    @php
+        $companyLogoUrl = ! empty($company_logo) ? asset('public/storage/' . ltrim((string) $company_logo, '/')) : null;
+        $businessName = $company_name ?: 'Hafsa Mart Official';
+    @endphp
     <div class="label-container">
         <!-- Sender Information -->
         <div class="section" style="border-bottom: 2px solid black;">
@@ -147,7 +161,12 @@
                         <p>{{ $company_phone }}</p>
                     </td>
                     <td style="width: auto; text-align: right;">
-                        <img src="{{ asset('public/storage/' . $company_logo) }}" alt="Logo" class="logo">
+                        @if ($companyLogoUrl)
+                            <img src="{{ $companyLogoUrl }}" alt="{{ $businessName }} Logo" class="logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+                            <strong class="logo-fallback" style="display:none;">{{ $businessName }}</strong>
+                        @else
+                            <strong class="logo-fallback">{{ $businessName }}</strong>
+                        @endif
                     </td>
                 </tr>
             </table>

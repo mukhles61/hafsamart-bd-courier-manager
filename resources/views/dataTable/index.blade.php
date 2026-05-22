@@ -488,7 +488,7 @@
                 top: calc(100% + 8px);
                 right: 0;
                 z-index: 1050;
-                width: 300px;
+                width: min(380px, calc(100vw - 32px));
                 display: none;
                 background: #fff;
                 border: 1px solid #dbe3ef;
@@ -510,8 +510,8 @@
             }
             .bdcm-balance-row {
                 display: grid;
-                grid-template-columns: 1fr auto;
-                gap: 14px;
+                grid-template-columns: minmax(0, 1fr) minmax(118px, auto);
+                gap: 18px;
                 align-items: center;
                 padding: 12px 14px;
                 border-bottom: 1px solid #edf1f7;
@@ -548,7 +548,18 @@
             .bdcm-balance-muted {
                 color: #64748b;
                 font-weight: 700;
-                white-space: nowrap;
+                white-space: normal;
+                text-align: right;
+                line-height: 1.25;
+                max-width: 180px;
+            }
+            .bdcm-balance-note {
+                color: #1d4ed8;
+                font-weight: 700;
+                white-space: normal;
+                text-align: right;
+                line-height: 1.25;
+                max-width: 190px;
             }
             .bdcm-courier-filter-strip {
                 display: flex;
@@ -689,14 +700,29 @@
                             </div>
                             @foreach ($courierDrivers as $driver)
                                 @php
-                                    $balanceLabel = match (true) {
-                                        $driver['code'] === 'steadfast' => 'Refresh',
+                                    $driverCode = $driver['code'];
+                                    $pathaoReady = (bool) ($config?->pathao_enabled ?? false)
+                                        && filled($config?->pathao_client_id)
+                                        && filled($config?->pathao_client_secret)
+                                        && filled($config?->pathao_username)
+                                        && filled($config?->pathao_password)
+                                        && filled($config?->pathao_store_id);
+                                    $redxReady = (bool) ($config?->redx_enabled ?? false)
+                                        && filled($config?->redx_api_token ?? env('REDX_API_TOKEN'));
+
+                                    $balanceLabel = match ($driverCode) {
+                                        'steadfast' => 'Refresh',
+                                        'pathao' => $pathaoReady ? 'API connected - balance not available' : 'Not configured',
+                                        'redx' => $redxReady ? 'API connected - balance not available' : 'Not configured',
                                         default => 'Coming soon',
                                     };
+                                    $balanceClass = $driverCode === 'steadfast'
+                                        ? 'bdcm-balance-value'
+                                        : ($balanceLabel === 'Coming soon' ? 'bdcm-balance-muted' : 'bdcm-balance-note');
                                 @endphp
-                                <div class="bdcm-balance-row" data-balance-driver="{{ $driver['code'] }}">
+                                <div class="bdcm-balance-row" data-balance-driver="{{ $driverCode }}">
                                     <span class="bdcm-balance-name">{{ $driver['name'] }}</span>
-                                    <span class="{{ $driver['code'] === 'steadfast' ? 'bdcm-balance-value' : 'bdcm-balance-muted' }}" data-balance-value="{{ $driver['code'] }}">
+                                    <span class="{{ $balanceClass }}" data-balance-value="{{ $driverCode }}">
                                         {{ $balanceLabel }}
                                     </span>
                                 </div>
@@ -882,6 +908,7 @@
             .table-wrapper > .card {
                 max-width: 100%;
                 min-width: 0;
+                overflow-x: visible;
             }
             .bdcm-orders-table-shell {
                 width: 100%;
@@ -903,7 +930,7 @@
             .table-has-actions .table {
                 table-layout: auto;
                 width: max-content;
-                min-width: 1240px;
+                min-width: 1320px;
                 max-width: none;
                 margin-bottom: 0;
             }
@@ -945,7 +972,10 @@
             .table-has-actions .table th:nth-child(12),
             .table-has-actions .table td:nth-child(12) { min-width: 138px; text-align: center; }
             .table-has-actions .table th:nth-child(13),
-            .table-has-actions .table td:nth-child(13) { min-width: 82px; text-align: right; }
+            .table-has-actions .table td:nth-child(13) {
+                min-width: 110px;
+                text-align: right;
+            }
             .table-has-actions .btn {
                 padding: 7px 9px;
                 font-size: 12px;

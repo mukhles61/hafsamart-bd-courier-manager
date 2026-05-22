@@ -12,7 +12,12 @@
 <style>
         
 
-        @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&amp;display=swap");
+        @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&family=Noto+Sans+Bengali:wght@400;500;700&display=swap");
+
+        .steadfast-invoice,
+        .steadfast-invoice * {
+            box-sizing: border-box;
+        }
         
         .steadfast-invoice table th {
             background-color: transparent !important;
@@ -32,7 +37,7 @@
         
         .steadfast-invoice {
             color: #666;
-            font-family: "Inter", sans-serif;
+            font-family: "Inter", "Noto Sans Bengali", "Hind Siliguri", "SolaimanLipi", Arial, sans-serif;
             font-size: 14px;
             font-weight: 400;
             line-height: 1.6em;
@@ -158,6 +163,7 @@
             border: 1px solid #dbdfea;
             overflow: hidden;
             border-radius: 6px;
+            max-width: 100%;
         }
         
         .steadfast-invoice .tm_primary_color {
@@ -226,6 +232,8 @@
             background: #fff;
             border-radius: 10px;
             padding: 50px;
+            max-width: 100%;
+            overflow: hidden;
         }
         
         .steadfast-invoice .tm_invoice_footer {
@@ -313,6 +321,89 @@
         
         .steadfast-invoice .tm_invoice.tm_style1 .tm_logo img {
             max-height: 50px;
+            max-width: 190px;
+            object-fit: contain;
+        }
+
+        .steadfast-invoice .bdcm-logo-fallback {
+            display: inline-flex;
+            align-items: center;
+            min-height: 42px;
+            color: #111;
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .steadfast-invoice .bdcm-courier-parcel-grid {
+            display: grid;
+            grid-template-columns: minmax(180px, 1fr) 88px minmax(210px, 1fr);
+            gap: 20px;
+            align-items: center;
+            max-width: 100%;
+        }
+
+        .steadfast-invoice .bdcm-courier-parcel-id,
+        .steadfast-invoice .bdcm-courier-cod {
+            min-width: 0;
+        }
+
+        .steadfast-invoice .bdcm-courier-cod {
+            text-align: right;
+        }
+
+        .steadfast-invoice .bdcm-courier-cod h5 {
+            font-size: 20px;
+            line-height: 1.25;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .steadfast-invoice .bdcm-courier-parcel-id h5 {
+            font-size: 18px;
+            line-height: 1.25;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .steadfast-invoice .bdcm-courier-qr {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        .steadfast-invoice .bdcm-courier-qr svg,
+        .steadfast-invoice .bdcm-courier-qr img {
+            width: 72px;
+            height: 72px;
+            max-width: 72px;
+            object-fit: contain;
+        }
+
+        .steadfast-invoice .bdcm-courier-barcode {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            max-width: 100%;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+
+        .steadfast-invoice .bdcm-courier-barcode svg,
+        .steadfast-invoice .bdcm-courier-barcode img {
+            width: min(100%, 460px);
+            max-width: 100%;
+            height: 48px;
+            object-fit: contain;
+            display: block;
+        }
+
+        .steadfast-invoice .bdcm-product-name {
+            font-family: "Inter", "Noto Sans Bengali", "Hind Siliguri", "SolaimanLipi", Arial, sans-serif;
+            white-space: normal;
+            word-break: break-word;
+            overflow-wrap: anywhere;
         }
         
         .steadfast-invoice .tm_invoice_wrap {
@@ -358,26 +449,35 @@
         }
 
         .qr-code-container svg {
-                width: 70px;
-                height: 70px;
-                padding: 0;
-                margin:  0;
-            }
-            .qr-code-container{
-                display: flex;
-                align-content: center;
-                justify-content: center;
-                align-items: center;
-                flex-wrap: nowrap;
-                flex-direction: column;
-                gap: 10px;
-            }
+            width: 70px;
+            height: 70px;
+            padding: 0;
+            margin: 0;
+        }
+        .qr-code-container {
+            display: flex;
+            align-content: center;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: nowrap;
+            flex-direction: column;
+            gap: 10px;
+        }
            
         
         
         @media (max-width: 767px) {
             .steadfast-invoice .tm_invoice {
                 padding: 30px 20px;
+            }
+
+            .steadfast-invoice .bdcm-courier-parcel-grid {
+                grid-template-columns: 1fr;
+                text-align: left;
+            }
+
+            .steadfast-invoice .bdcm-courier-cod {
+                text-align: left;
             }
         
             .steadfast-invoice .tm_invoice .tm_right_footer {
@@ -588,9 +688,20 @@
     <div class="tm_invoice_wrap">
         <div class="tm_invoice tm_style1" id="tm_download_section">
             <div class="tm_invoice_in">
+                @php
+                    $companyLogoUrl = ! empty($company_logo) ? asset('public/storage/' . ltrim((string) $company_logo, '/')) : null;
+                    $businessName = $company_name ?: 'Hafsa Mart Official';
+                @endphp
                 <div class="tm_invoice_head tm_align_center tm_mb20">
                     <div class="tm_invoice_left">
-                        <div class="tm_logo"><img src="{{  asset('public/storage/'.$company_logo) }}" alt="Business Logo"></div>
+                        <div class="tm_logo bdcm-invoice-logo">
+                            @if ($companyLogoUrl)
+                                <img src="{{ $companyLogoUrl }}" alt="{{ $businessName }} Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+                                <span class="bdcm-logo-fallback" style="display:none;">{{ $businessName }}</span>
+                            @else
+                                <span class="bdcm-logo-fallback">{{ $businessName }}</span>
+                            @endif
+                        </div>
                         
                     </div>
                     <div class="tm_invoice_right tm_text_right">
@@ -641,18 +752,16 @@
                             </div>
                         </div>
                         <hr class="hr">
-                        <div class="tm_invoice_head tm_mb10">
-                            <div class="tm_invoice_left">
+                        <div class="bdcm-courier-parcel-grid tm_mb10">
+                            <div class="bdcm-courier-parcel-id">
                                 <h5 class="tm_mb2"><b class="tm_primary_color">Parcel ID: #{{ $courier_consignment_id ?? $steadfast_consignment_id }}</b></h5>
                             </div>
 
-                            <div class="qr-code-container">
+                            <div class="bdcm-courier-qr">
                                 {!! $qr_code_image !!}
-                                {!! $barcode_image !!}
                             </div>
 
-                            
-                            <div class="tm_invoice_right tm_text_right">
+                            <div class="bdcm-courier-cod">
                                 <h5 class="tm_mb2">
                                     <b class="tm_primary_color">
                                         COD Amount: &#2547;
@@ -660,6 +769,9 @@
                                     </b>
                                 </h5>
                             </div>
+                        </div>
+                        <div class="bdcm-courier-barcode">
+                            {!! $barcode_image !!}
                         </div>
                     </div>
                 </div>
@@ -678,7 +790,7 @@
                                 <tbody>
                                 @foreach($order_products as $product)
                                 <tr>
-                                    <td class="tm_width_3">{{ $product->product_name }}</td>
+                                    <td class="tm_width_3 bdcm-product-name">{{ $product->product_name }}</td>
                                     <td class="tm_width_2">&#2547;{{ $product->price }}</td>
                                     <td class="tm_width_1">{{ $product->qty }}</td>
                                     <td class="tm_width_2 tm_text_right">&#2547;{{ $product->qty * $product->price }}</td>

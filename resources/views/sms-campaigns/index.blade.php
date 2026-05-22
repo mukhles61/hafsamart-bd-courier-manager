@@ -44,6 +44,40 @@
         .bdcm-table { width:100%; min-width:980px; margin:0; }
         .bdcm-table th { font-size:11px; color:#52627a; text-transform:uppercase; white-space:nowrap; }
         .bdcm-table td { vertical-align:middle; white-space:nowrap; }
+        .bdcm-campaign-table-wrap { overflow-x:auto; overflow-y:visible; scrollbar-gutter:stable both-edges; max-width:100%; }
+        .bdcm-campaign-table { min-width:1180px; table-layout:auto; }
+        .bdcm-campaign-table th:first-child, .bdcm-campaign-table td:first-child { min-width:280px; max-width:340px; white-space:normal; }
+        .bdcm-campaign-table .bdcm-help { max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .bdcm-sticky-actions {
+            position: static;
+            right: auto;
+            z-index: auto;
+            background: transparent;
+            box-shadow: none;
+            min-width: 132px;
+        }
+        .bdcm-campaign-table thead .bdcm-sticky-actions { z-index:auto; background:#f8fafc; }
+        .bdcm-campaign-actions {
+            display:flex;
+            flex-wrap:wrap;
+            gap:6px;
+            justify-content:flex-end;
+            align-items:center;
+            min-width:118px;
+        }
+        .bdcm-campaign-actions form { margin:0; }
+        .bdcm-icon-action {
+            width:32px;
+            height:32px;
+            min-width:32px;
+            padding:0 !important;
+            display:inline-flex !important;
+            align-items:center;
+            justify-content:center;
+            border-radius:7px;
+            line-height:1;
+        }
+        .bdcm-icon-action i { margin:0; font-size:13px; line-height:1; }
         .bdcm-preview { display:grid; grid-template-columns:1.2fr .8fr; gap:16px; }
         .bdcm-preview-tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-top:14px; }
         .bdcm-preview-tools .bdcm-input { max-width:260px; }
@@ -52,7 +86,7 @@
         .bdcm-preview-summary-item strong { display:block; font-size:20px; line-height:1.1; }
         .bdcm-message-preview { background:#0f172a; color:#e5edf8; border-radius:10px; padding:14px; white-space:pre-wrap; min-height:116px; }
         @media(max-width:991px) { .bdcm-grid, .bdcm-grid.three, .bdcm-preview { grid-template-columns:1fr; } .bdcm-page-head { flex-direction:column; } }
-        @media(max-width:575px) { .bdcm-campaigns { margin-inline:-4px; } .bdcm-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .bdcm-kpi { min-height:104px; padding:12px; } .bdcm-kpi-value { font-size:24px; } .bdcm-card-body { padding:12px; } .bdcm-tabs { overflow-x:auto; flex-wrap:nowrap; padding-bottom:4px; } .bdcm-tab { white-space:nowrap; } .bdcm-actions .btn { width:100%; justify-content:center; } }
+        @media(max-width:575px) { .bdcm-campaigns { margin-inline:-4px; } .bdcm-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .bdcm-kpi { min-height:104px; padding:12px; } .bdcm-kpi-value { font-size:24px; } .bdcm-card-body { padding:12px; } .bdcm-tabs { overflow-x:auto; flex-wrap:nowrap; padding-bottom:4px; } .bdcm-tab { white-space:nowrap; } .bdcm-actions .btn { width:100%; justify-content:center; } .bdcm-campaign-actions .btn { width:32px; } }
     </style>
 
     @php
@@ -382,10 +416,10 @@
                     <h2 class="bdcm-card-title">Campaign List</h2>
                     <a class="btn btn-primary" href="{{ route('steadfast.sms-campaigns.index', ['tab' => 'create']) }}"><i class="fa fa-plus me-1"></i> Create Campaign</a>
                 </div>
-                <div class="bdcm-table-wrap">
-                    <table class="table bdcm-table">
+                <div class="bdcm-table-wrap bdcm-campaign-table-wrap">
+                    <table class="table bdcm-table bdcm-campaign-table">
                         <thead>
-                            <tr><th>Campaign</th><th>Target</th><th>Recipients</th><th>Sent</th><th>Failed</th><th>Pending</th><th>Skipped</th><th>Cost</th><th>Status</th><th>Created</th><th>Actions</th></tr>
+                            <tr><th>Campaign</th><th>Target</th><th>Recipients</th><th>Sent</th><th>Failed</th><th>Pending</th><th>Skipped</th><th>Cost</th><th>Status</th><th>Created</th><th class="bdcm-sticky-actions">Actions</th></tr>
                         </thead>
                         <tbody>
                             @forelse($campaigns as $campaign)
@@ -400,27 +434,27 @@
                                     <td>TK {{ number_format((float) $campaign->estimated_cost, 2) }}</td>
                                     <td><span class="bdcm-badge {{ $campaign->status }}">{{ ucfirst($campaign->status) }}</span></td>
                                     <td>{{ optional($campaign->created_at)->format('d M Y') }}</td>
-                                    <td>
-                                        <div class="bdcm-actions">
-                                            <a class="btn btn-sm btn-outline-primary" href="{{ route('steadfast.sms-campaigns.index', ['campaign' => $campaign->getKey()]) }}"><i class="fa fa-eye"></i></a>
+                                    <td class="bdcm-sticky-actions">
+                                        <div class="bdcm-campaign-actions">
+                                            <a class="btn btn-sm btn-outline-primary bdcm-icon-action" href="{{ route('steadfast.sms-campaigns.index', ['campaign' => $campaign->getKey()]) }}" title="View campaign logs" aria-label="View campaign logs"><i class="fa fa-eye"></i></a>
                                             @if(in_array($campaign->status, ['draft', 'paused', 'failed'], true))
-                                                <form method="POST" action="{{ route('steadfast.sms-campaigns.send', $campaign) }}">@csrf<button class="btn btn-sm btn-success"><i class="fa fa-play"></i></button></form>
+                                                <form method="POST" action="{{ route('steadfast.sms-campaigns.send', $campaign) }}">@csrf<button class="btn btn-sm btn-success bdcm-icon-action" title="Start campaign" aria-label="Start campaign"><i class="fa fa-play"></i></button></form>
                                             @endif
                                             @if($campaign->status === 'running')
-                                                <form method="POST" action="{{ route('steadfast.sms-campaigns.action', [$campaign, 'pause']) }}">@csrf<button class="btn btn-sm btn-warning"><i class="fa fa-pause"></i></button></form>
+                                                <form method="POST" action="{{ route('steadfast.sms-campaigns.action', [$campaign, 'pause']) }}">@csrf<button class="btn btn-sm btn-warning bdcm-icon-action" title="Pause campaign" aria-label="Pause campaign"><i class="fa fa-pause"></i></button></form>
                                             @endif
                                             @if($campaign->status === 'paused')
-                                                <form method="POST" action="{{ route('steadfast.sms-campaigns.action', [$campaign, 'resume']) }}">@csrf<button class="btn btn-sm btn-primary"><i class="fa fa-play"></i></button></form>
+                                                <form method="POST" action="{{ route('steadfast.sms-campaigns.action', [$campaign, 'resume']) }}">@csrf<button class="btn btn-sm btn-primary bdcm-icon-action" title="Resume campaign" aria-label="Resume campaign"><i class="fa fa-play"></i></button></form>
                                             @endif
                                             @if($campaign->failed_count > 0)
-                                                <form method="POST" action="{{ route('steadfast.sms-campaigns.action', [$campaign, 'retry']) }}">@csrf<button class="btn btn-sm btn-outline-primary"><i class="fa fa-refresh"></i></button></form>
+                                                <form method="POST" action="{{ route('steadfast.sms-campaigns.action', [$campaign, 'retry']) }}">@csrf<button class="btn btn-sm btn-outline-primary bdcm-icon-action" title="Retry failed SMS" aria-label="Retry failed SMS"><i class="fa fa-refresh"></i></button></form>
                                             @endif
                                             @if(in_array($campaign->status, ['running', 'paused'], true))
-                                                <form method="POST" action="{{ route('steadfast.sms-campaigns.action', [$campaign, 'cancel']) }}">@csrf<button class="btn btn-sm btn-outline-danger"><i class="fa fa-ban"></i></button></form>
+                                                <form method="POST" action="{{ route('steadfast.sms-campaigns.action', [$campaign, 'cancel']) }}">@csrf<button class="btn btn-sm btn-outline-danger bdcm-icon-action" title="Cancel campaign" aria-label="Cancel campaign"><i class="fa fa-ban"></i></button></form>
                                             @endif
-                                            <form method="POST" action="{{ route('steadfast.sms-campaigns.action', [$campaign, 'duplicate']) }}">@csrf<button class="btn btn-sm btn-outline-secondary"><i class="fa fa-copy"></i></button></form>
+                                            <form method="POST" action="{{ route('steadfast.sms-campaigns.action', [$campaign, 'duplicate']) }}">@csrf<button class="btn btn-sm btn-outline-secondary bdcm-icon-action" title="Duplicate campaign" aria-label="Duplicate campaign"><i class="fa fa-copy"></i></button></form>
                                             @if(in_array($campaign->status, ['draft', 'cancelled', 'failed'], true))
-                                                <form method="POST" action="{{ route('steadfast.sms-campaigns.destroy', $campaign) }}">@csrf @method('DELETE')<button class="btn btn-sm btn-danger"><i class="fa fa-trash"></i></button></form>
+                                                <form method="POST" action="{{ route('steadfast.sms-campaigns.destroy', $campaign) }}">@csrf @method('DELETE')<button class="btn btn-sm btn-danger bdcm-icon-action" title="Delete campaign" aria-label="Delete campaign"><i class="fa fa-trash"></i></button></form>
                                             @endif
                                         </div>
                                     </td>
