@@ -45,13 +45,10 @@
             #steadfast_filter_button i{
                 font-size: 12px;
             }
-            .dropdown-menu .dropdown-item:hover{
-                background-color: #d4edda;
-            }
             .bdcm-order-toolbar {
                 display: grid;
                 gap: 12px;
-                padding: 14px 16px 6px;
+                padding: 12px 12px 6px;
                 background: #fff;
                 border-bottom: 1px solid #edf2f7;
             }
@@ -191,12 +188,12 @@
             .bdcm-courier-badge {
                 display: inline-flex;
                 align-items: center;
-                min-width: 72px;
-                min-height: 28px;
-                padding: 4px 8px;
-                border-radius: 8px;
+                min-width: 64px;
+                min-height: 24px;
+                padding: 3px 7px;
+                border-radius: 6px;
                 font-weight: 700;
-                font-size: 12px;
+                font-size: 11px;
                 justify-content: center;
                 white-space: nowrap;
             }
@@ -906,9 +903,15 @@
             }
             .table-wrapper,
             .table-wrapper > .card {
+                width: 100%;
                 max-width: 100%;
                 min-width: 0;
+                margin-left: 0;
+                margin-right: 0;
                 overflow-x: visible;
+            }
+            .table-wrapper > .card {
+                border-radius: 6px;
             }
             .bdcm-orders-table-shell {
                 width: 100%;
@@ -924,67 +927,155 @@
                 max-width: 100%;
                 overflow-x: auto;
                 overflow-y: visible;
+                padding-bottom: 12px;
                 -webkit-overflow-scrolling: touch;
                 scrollbar-gutter: stable both-edges;
             }
             .table-has-actions .table {
-                table-layout: auto;
-                width: max-content;
-                min-width: 1320px;
-                max-width: none;
+                table-layout: fixed;
+                width: 100%;
+                min-width: 1270px;
                 margin-bottom: 0;
             }
+            .table-has-actions col.bdcm-col-check { width: 36px; }
+            .table-has-actions col.bdcm-col-order { width: 94px; }
+            .table-has-actions col.bdcm-col-customer { width: 140px; }
+            .table-has-actions col.bdcm-col-phone { width: 124px; }
+            .table-has-actions col.bdcm-col-date { width: 106px; }
+            .table-has-actions col.bdcm-col-fraud { width: 60px; }
+            .table-has-actions col.bdcm-col-courier { width: 90px; }
+            .table-has-actions col.bdcm-col-send { width: 56px; }
+            .table-has-actions col.bdcm-col-print { width: 64px; }
+            .table-has-actions col.bdcm-col-tracking { width: 210px; }
+            .table-has-actions col.bdcm-col-delivery { width: 165px; }
+            .table-has-actions col.bdcm-col-total { width: 125px; }
             .table-has-actions .table th,
             .table-has-actions .table td {
-                padding: 10px 6px;
+                padding: 7px 5px;
                 font-size: 12px;
                 vertical-align: middle;
             }
             .table-has-actions .table th {
                 white-space: nowrap;
                 font-size: 11px;
+                font-weight: 700;
             }
             .table-has-actions .table td {
                 white-space: nowrap;
+                overflow: visible;
             }
             .table-has-actions .table th:nth-child(1),
-            .table-has-actions .table td:nth-child(1) { min-width: 34px; width: 34px; }
+            .table-has-actions .table td:nth-child(1) {
+                width: 36px;
+                min-width: 36px;
+                padding-left: 4px;
+                padding-right: 4px;
+                text-align: center;
+            }
+            .table-has-actions .table th:nth-child(1) .form-check-input,
+            .table-has-actions .table td:nth-child(1) .form-check-input {
+                display: block !important;
+                margin: 0 auto !important;
+            }
             .table-has-actions .table th:nth-child(2),
-            .table-has-actions .table td:nth-child(2) { min-width: 74px; }
+            .table-has-actions .table td:nth-child(2) {
+                padding-left: 8px;
+                overflow: hidden;
+            }
             .table-has-actions .table th:nth-child(3),
-            .table-has-actions .table td:nth-child(3) { min-width: 120px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+            .table-has-actions .table td:nth-child(3) { overflow: hidden; }
             .table-has-actions .table th:nth-child(4),
-            .table-has-actions .table td:nth-child(4) { min-width: 112px; }
+            .table-has-actions .table td:nth-child(4) { overflow: hidden; text-overflow: ellipsis; }
             .table-has-actions .table th:nth-child(5),
-            .table-has-actions .table td:nth-child(5) { min-width: 86px; }
+            .table-has-actions .table td:nth-child(5) { overflow: hidden; text-overflow: ellipsis; }
             .table-has-actions .table th:nth-child(6),
-            .table-has-actions .table td:nth-child(6) { min-width: 90px; }
+            .table-has-actions .table td:nth-child(6) { text-align: center; }
             .table-has-actions .table th:nth-child(7),
-            .table-has-actions .table td:nth-child(7) { min-width: 58px; text-align: center; }
+            .table-has-actions .table td:nth-child(7) { text-align: center; }
             .table-has-actions .table th:nth-child(8),
-            .table-has-actions .table td:nth-child(8) { min-width: 86px; text-align: center; }
+            .table-has-actions .table td:nth-child(8) { text-align: center; }
             .table-has-actions .table th:nth-child(9),
-            .table-has-actions .table td:nth-child(9) { min-width: 58px; text-align: center; }
+            .table-has-actions .table td:nth-child(9) { text-align: center; overflow: visible; }
             .table-has-actions .table th:nth-child(10),
-            .table-has-actions .table td:nth-child(10) { min-width: 54px; text-align: center; }
+            .table-has-actions .table td:nth-child(10) { text-align: center; overflow: hidden; }
             .table-has-actions .table th:nth-child(11),
-            .table-has-actions .table td:nth-child(11) { min-width: 120px; text-align: center; }
-            .table-has-actions .table th:nth-child(12),
-            .table-has-actions .table td:nth-child(12) { min-width: 138px; text-align: center; }
-            .table-has-actions .table th:nth-child(13),
-            .table-has-actions .table td:nth-child(13) {
-                min-width: 110px;
+            .table-has-actions .table td:nth-child(11) {
+                padding-right: 2px;
                 text-align: right;
             }
+            .table-has-actions .table th:nth-child(12),
+            .table-has-actions .table td:nth-child(12) {
+                padding-left: 2px;
+                text-align: right;
+            }
+            .table-has-actions .badge {
+                max-width: 100%;
+                padding: 4px 7px;
+                font-size: 11px;
+                line-height: 1.1;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                vertical-align: middle;
+            }
+            .table-has-actions .bdcm-status-badge {
+                display: inline-flex;
+                align-items: center;
+                width: auto;
+                max-width: none;
+                min-width: max-content;
+                padding: 5px 10px;
+                border-radius: 6px;
+                font-size: 11px;
+                gap: 4px;
+                line-height: 1.2;
+                overflow: visible;
+                text-overflow: clip;
+                white-space: nowrap;
+            }
             .table-has-actions .btn {
-                padding: 7px 9px;
+                padding: 5px 7px;
                 font-size: 12px;
                 max-width: 100%;
             }
+            .table-has-actions .btn-send-to-steadfast {
+                max-width: 100%;
+                padding: 4px 6px !important;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .table-has-actions td:nth-child(10) .btn-send-to-steadfast {
+                display: block;
+            }
+            .bdcm-tracking-value {
+                display: block;
+                max-width: 100%;
+                padding: 4px 6px;
+                background-color: #d4edda;
+                border: 1px solid #c3e6cb;
+                border-radius: 5px;
+                color: #155724;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                line-height: 1.2;
+            }
+            .table-has-actions td:nth-child(11) .status-icon {
+                display: inline-flex;
+                align-items: center;
+                justify-content: flex-end;
+                gap: 4px;
+                width: 100%;
+                max-width: none;
+            }
+            .table-has-actions td:nth-child(11) .bdcm-status-badge {
+                padding-left: 10px;
+                padding-right: 10px;
+            }
             .bdcm-icon-btn {
-                width: 38px;
-                min-width: 38px;
-                height: 36px;
+                width: 32px;
+                min-width: 32px;
+                height: 30px;
                 padding: 0 !important;
                 display: inline-flex !important;
                 align-items: center;
@@ -1000,6 +1091,22 @@
             .table-has-actions .dropdown-toggle {
                 overflow: hidden;
                 text-overflow: ellipsis;
+            }
+            .table-has-actions .bdcm-order-quick-link,
+            .table-has-actions .bdcm-order-timeline-link,
+            .table-has-actions td a,
+            .table-has-actions td button {
+                flex-shrink: 0;
+            }
+            .bdcm-fraud-check-btn {
+                width: 32px;
+                min-width: 32px;
+                height: 30px;
+                padding: 0 !important;
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+                border-radius: 6px !important;
             }
             .table-has-actions .dropdown-menu {
                 z-index: 1070;
@@ -1028,8 +1135,8 @@
                 text-align: center;
             }
             .bdcm-print-dropdown .dropdown-item:hover {
-                background: #ecfdf3;
-                color: #15803d;
+                background: var(--bb-gray-100, #f6f8fb);
+                color: inherit;
             }
             .bdcm-th-text-optional {
                 display: inline;
@@ -1038,9 +1145,8 @@
                 .bdcm-th-text-optional {
                     display: none;
                 }
-                .table-has-actions .table th {
-                    text-align: center;
-                }
+                .table-has-actions .table th { text-align: center; }
+                .table-has-actions .table { min-width: 1270px; }
             }
             @media(max-width: 900px) {
                 .bdcm-selected-actions {
@@ -1063,6 +1169,20 @@
         <div class="card-table bdcm-orders-table-shell">
             <div class="table-responsive table-has-actions table-has-filter">
                 <table class="table card-table table-vcenter table-striped table-hover dataTable no-footer dtr-inline">
+                    <colgroup>
+                        <col class="bdcm-col-check">
+                        <col class="bdcm-col-order">
+                        <col class="bdcm-col-customer">
+                        <col class="bdcm-col-phone">
+                        <col class="bdcm-col-date">
+                        <col class="bdcm-col-fraud">
+                        <col class="bdcm-col-courier">
+                        <col class="bdcm-col-send">
+                        <col class="bdcm-col-print">
+                        <col class="bdcm-col-tracking">
+                        <col class="bdcm-col-delivery">
+                        <col class="bdcm-col-total">
+                    </colgroup>
                     <thead>
                         <tr>
                             <th><input class="form-check-input m-0 align-middle table-check-all" style="display:block" name="all_checkboxes" type="checkbox"></th>
@@ -1070,13 +1190,12 @@
                             <th><i class="fa fa-user text-muted me-1"></i><span class="bdcm-th-text-optional">Customer</span></th>
                             <th><i class="fa fa-phone text-muted me-1"></i><span class="bdcm-th-text-optional">Phone</span></th>
                             <th><i class="fa fa-calendar text-muted me-1"></i><span class="bdcm-th-text-optional">Date</span></th>
-                            <th><i class="fa fa-tag text-muted me-1"></i><span class="bdcm-th-text-optional">Status</span></th>
                             <th><i class="fa fa-shield-alt text-muted me-1"></i><span class="bdcm-th-text-optional">Fraud</span></th>
                             <th><i class="fa fa-truck text-muted me-1"></i><span class="bdcm-th-text-optional">Courier</span></th>
                             <th><i class="fa fa-paper-plane text-muted me-1"></i><span class="bdcm-th-text-optional">Send</span></th>
                             <th><i class="fa fa-print text-muted me-1"></i><span class="bdcm-th-text-optional">Print</span></th>
-                            <th><i class="fa fa-barcode text-muted me-1"></i><span class="bdcm-th-text-optional">Consignment</span></th>
-                            <th><i class="fa fa-route text-muted me-1"></i><span class="bdcm-th-text-optional">Delivery</span></th>
+                            <th><i class="fa fa-barcode text-muted me-1"></i><span class="bdcm-th-text-optional">Tracking</span></th>
+                            <th><i class="fa fa-route text-muted me-1"></i><span class="bdcm-th-text-optional">Delivery Status</span></th>
                             <th><i class="fa fa-money-bill text-muted me-1"></i><span class="bdcm-th-text-optional">Total</span></th>
                         </tr>
                     </thead>
@@ -1168,60 +1287,13 @@
                                     </div>
                                     
                                 </td>
-                                <td  class="text-center column-key-4">
-                                    @php
-                                        $statusRawDelivery = (string) ($item->raw_courier_status ?: $item->stdf_delivery_status ?: '');
-                                        $statusRawKey = strtolower(str_replace([' ', '-'], '_', trim($statusRawDelivery)));
-                                        $statusRawKey = $statusRawKey === '' ? '__empty__' : $statusRawKey;
-                                        $statusOrderKey = strtolower(str_replace([' ', '-'], '_', trim((string) $item->status)));
-                                        $statusOrderKey = $statusOrderKey === 'processing' ? 'confirmed' : $statusOrderKey;
-                                        $statusDisplayKey = $item->steadfast_is_sent
-                                            ? ((string) ($item->courier_status ?: '') ?: ($normalizedStatusByRaw[$statusRawKey] ?? 'sent_to_courier'))
-                                            : ($statusOrderKey === 'confirmed' || $statusOrderKey === 'pending' ? $statusOrderKey : $statusOrderKey);
-                                        $statusDisplayMeta = $courierStatusMeta[$statusDisplayKey] ?? null;
-                                        $badgeClass = '';
-                                        switch ($statusDisplayKey) {
-                                            case 'canceled':
-                                            case 'cancelled':
-                                            case 'failed':
-                                            case 'returned':
-                                                $badgeClass = 'badge bg-danger text-white';
-                                                break;
-                                            case 'pending':
-                                                $badgeClass = 'badge bg-warning text-warning-fg text-white';
-                                                break;
-                                            case 'completed':
-                                            case 'delivered':
-                                            case 'partial_delivered':
-                                                $badgeClass = 'badge bg-success text-success-fg text-white';
-                                                break;
-                                            case 'processing':
-                                            case 'confirmed':
-                                            case 'sent_to_courier':
-                                            case 'picked':
-                                            case 'hub_received':
-                                            case 'in_transit':
-                                            case 'out_for_delivery':
-                                                $badgeClass = 'badge bg-info text-success-fg text-white';
-                                                break;                                                
-                                            default:
-                                                $badgeClass = 'bg-light text-dark'; // Default case if no status matches
-                                                break;
-                                        }
-                                    @endphp
-
-                                    <span class="badge {{ $badgeClass }}">
-                                        {{ $statusDisplayMeta['label'] ?? str_replace('_', ' ', $statusDisplayKey) }}
-                                    </span>
-                                </td>
-
                               <td>
 
 
                               @if (optional($item->shippingAddress)->phone)
                                     <span class="status-icon" style="white-space: nowrap;">
-                                     <div class="btn btn-secondary btn-success-to-steadfast"
-                                            style="border-radius: 10px;  border: solid 2px lightcyan; padding:8px 10px; display: inline-block; cursor: pointer;" 
+                                     <div class="btn btn-secondary btn-success-to-steadfast bdcm-fraud-check-btn"
+                                            style="border: solid 1px lightcyan; cursor: pointer;"
                                             onclick="courierCheck('{{ optional($item->shippingAddress)->phone }}')">
                                             <i class="fa fa-eye p-0 m-0"></i>
                                         </div>
@@ -1288,9 +1360,8 @@
         
     }
     
-    td .dropdown-menu .dropdown-item:hover {
-        background-color: #d4edda;
-     
+    .bdcm-print-dropdown .dropdown-menu .dropdown-item:hover {
+        background-color: var(--bb-gray-100, #f6f8fb);
     }
     
     td .btn-check:checked+.btn, .btn.active, .btn.show, .btn:first-child:active, :not(.btn-check)+.btn:active, td .dropdown button:hover
@@ -1351,7 +1422,7 @@
 
                                    
                                 </td>
-                                <td class="text-center" ><div class=" text-center btn-send-to-steadfast py-2 px-2" >{{ $item->steadfast_consignment_id ?: '' }}</div></td>
+                                <td class="text-center" ><span class="bdcm-tracking-value" title="{{ $item->steadfast_consignment_id ?: '-' }}">{{ $item->steadfast_consignment_id ?: '-' }}</span></td>
                                 <td class="text-center" style="white-space: nowrap;" >
                                     @php
                                         $rawDeliveryStatus = (string) ($item->raw_courier_status ?: $item->stdf_delivery_status ?: '');
@@ -1375,13 +1446,6 @@
                                                 <i class="fa fa-exclamation-circle"></i> Show Error
                                             </button>
                                         @elseif ($deliveryMeta)
-                                            @if ($item->steadfast_is_sent)
-                                                <div class="btn" 
-                                                    style="border-radius: 10px; background: lightblue; border: solid 2px lightcyan;" 
-                                                    onclick="updateDeliveryStatus('{{ $item->id }}', this)">
-                                                    <i class="fa fa-refresh icon-loading p-0 m-0" style="cursor: pointer;"></i>
-                                                </div>
-                                            @endif
                                             <span class="status-text bdcm-status-badge bdcm-status-{{ $deliveryMeta['tone'] }}" id="status-text-{{ $item->id }}" title="{{ $item->steadfast_is_sent ? 'Raw courier status: ' . ($rawDeliveryStatus ?: 'empty') : 'Botble order status' }}">
                                                 <i class="{{ $deliveryMeta['icon'] }}"></i> {{ $deliveryMeta['label'] }}
                                             </span>
@@ -1393,7 +1457,7 @@
                                 </td>
 
 
-                                <td class="text-center" style="white-space: nowrap;" >{{ number_format($item->amount, 2) }}</td>
+                                <td class="text-end" style="white-space: nowrap;" >{{ number_format($item->amount, 2) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
