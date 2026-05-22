@@ -16,6 +16,7 @@ use Botble\Media\Facades\RvMedia;
 use Illuminate\Support\Facades\DB;
 
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
+use Khairulkabir\Steadfast\Support\CourierDisplay;
 
 class PrintPDFHelper
 {
@@ -137,16 +138,16 @@ class PrintPDFHelper
 
         // Fetch courier consignment details from the related parcel model.
         $steadfastDetails = DB::table('steadfasts')->where('order_id', $order->id)->first();
-        $courierDriver = $steadfastDetails->courier_driver ?? ($steadfastDetails?->steadfast_is_sent ? 'steadfast' : null);
-        $courierName = $this->courierName($courierDriver);
-        $consignmentId = $steadfastDetails->steadfast_consignment_id ?? 'N/A';
-        $trackingCode = $steadfastDetails->tracking_code ?? $consignmentId;
+        $courierDriver = CourierDisplay::code($steadfastDetails->courier_driver ?? ($steadfastDetails?->steadfast_is_sent ? 'steadfast' : null));
+        $courierName = CourierDisplay::name($courierDriver);
+        $consignmentId = $this->courierTrackingId($steadfastDetails);
+        $trackingCode = $consignmentId;
         $courierAmount = $steadfastDetails->steadfast_amount ?? 'N/A';
 
         $qrCode = '';
         $barcodeImage = '';
 
-        if ($steadfastDetails && ! empty($steadfastDetails->steadfast_consignment_id)) {
+        if ($steadfastDetails && $consignmentId !== 'N/A') {
            // Generate QR Code
            $renderer = new ImageRenderer(
                 new RendererStyle(400),
@@ -182,6 +183,7 @@ class PrintPDFHelper
             'sub_total' => $order->sub_total,
             'courier_driver' => $courierDriver,
             'courier_name' => $courierName,
+            'courier_logo_url' => CourierDisplay::logoUrl($courierDriver),
             'courier_consignment_id' => $consignmentId,
             'courier_tracking_code' => $trackingCode,
             'courier_amount' => $courierAmount,
@@ -195,14 +197,11 @@ class PrintPDFHelper
         ];
     }
 
-    protected function courierName(?string $driver): string
+    protected function courierTrackingId(?object $parcel): string
     {
-        return match ($driver) {
-            'pathao' => 'Pathao',
-            'redx' => 'RedX',
-            'ecourier' => 'eCourier',
-            default => 'SteadFast',
-        };
+        $trackingId = $parcel?->tracking_code ?: $parcel?->steadfast_consignment_id;
+
+        return filled($trackingId) ? (string) $trackingId : 'N/A';
     }
 
     /**

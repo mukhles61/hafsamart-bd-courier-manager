@@ -181,7 +181,7 @@
                 <tr>
                     <td>
                         <span>Shipping Method:</span>
-                        <h3>{{ $data['courier_name'] ?? 'SteadFast' }}</h3>
+                        <h3>{{ $data['courier_name'] ?? 'Courier' }}</h3>
                     </td>
                     <td colspan="2">
                         <span>COD Amount:</span>

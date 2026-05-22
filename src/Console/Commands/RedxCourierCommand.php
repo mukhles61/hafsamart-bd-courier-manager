@@ -85,7 +85,7 @@ class RedxCourierCommand extends Command
             return self::FAILURE;
         }
 
-        $order = Order::query()->find($orderId);
+        $order = $this->findOrder($orderId);
 
         if (! $order) {
             $this->error("Order {$orderId} was not found.");
@@ -118,7 +118,7 @@ class RedxCourierCommand extends Command
             return self::FAILURE;
         }
 
-        $order = Order::query()->find($orderId);
+        $order = $this->findOrder($orderId);
 
         if (! $order) {
             $this->error("Order {$orderId} was not found.");
@@ -144,6 +144,15 @@ class RedxCourierCommand extends Command
     protected function missingTracking(): array
     {
         return ['ok' => false, 'message' => 'Please pass --tracking=TRACKING_ID.'];
+    }
+
+    protected function findOrder(string|int $orderId): ?Order
+    {
+        $orderId = trim((string) $orderId);
+
+        return Order::query()->find($orderId)
+            ?: Order::query()->where('code', $orderId)->first()
+            ?: Order::query()->where('code', '#' . ltrim($orderId, '#'))->first();
     }
 
     protected function redact(array $result): array

@@ -1221,8 +1221,9 @@
                                         optional($item->shippingAddress)->state,
                                         optional($item->shippingAddress)->country,
                                     ])->filter()->implode(', ')) ?: '-';
-                                    $quickCourierDriver = $item->courier_driver ?: ($item->steadfast_is_sent ? 'steadfast' : '-');
-                                    $quickCourierName = $quickCourierDriver === 'steadfast' ? 'SteadFast' : ucfirst((string) $quickCourierDriver);
+                                    $quickCourierDriver = \Khairulkabir\Steadfast\Support\CourierDisplay::code($item->courier_driver ?: ($item->steadfast_is_sent ? 'steadfast' : null));
+                                    $quickCourierName = $quickCourierDriver ? \Khairulkabir\Steadfast\Support\CourierDisplay::name($quickCourierDriver) : '-';
+                                    $quickTrackingId = $item->tracking_code ?: $item->steadfast_consignment_id ?: '-';
                                 @endphp
                                 <td>
                                     <div class="d-flex align-items-center gap-2">
@@ -1241,7 +1242,7 @@
                                             data-status="{{ e($item->status) }}"
                                             data-total="{{ e(number_format($item->amount, 2)) }}"
                                             data-courier="{{ e($quickCourierName) }}"
-                                            data-consignment="{{ e($item->steadfast_consignment_id ?: '-') }}"
+                                            data-consignment="{{ e($quickTrackingId) }}"
                                             data-delivery="{{ e($item->steadfast_is_sent ? ($item->courier_status ?: $item->stdf_delivery_status ?: '-') : ($item->status ?: '-')) }}"
                                         >{{ $item->code }}</button>
                                         <a href="{{ route('orders.edit', $item->id) }}" title="Open full order page">
@@ -1312,14 +1313,17 @@
 
                                 <td class="text-center">
                                     @php
-                                        $courierDriver = $item->courier_driver ?: ($item->steadfast_is_sent ? 'steadfast' : null);
+                                        $courierDriver = \Khairulkabir\Steadfast\Support\CourierDisplay::code($item->courier_driver ?: ($item->steadfast_is_sent ? 'steadfast' : null));
                                         $courierMeta = [
-                                            'steadfast' => ['label' => 'SteadFast', 'short' => 'S'],
-                                            'pathao' => ['label' => 'Pathao', 'short' => 'P'],
-                                            'redx' => ['label' => 'RedX', 'short' => 'R'],
-                                            'ecourier' => ['label' => 'eCourier', 'short' => 'e'],
-                                            'carrybee' => ['label' => 'CarryBee', 'short' => 'C'],
+                                            'steadfast' => ['short' => 'S'],
+                                            'pathao' => ['short' => 'P'],
+                                            'redx' => ['short' => 'R'],
+                                            'ecourier' => ['short' => 'e'],
+                                            'carrybee' => ['short' => 'C'],
                                         ][$courierDriver] ?? null;
+                                        if ($courierMeta) {
+                                            $courierMeta['label'] = \Khairulkabir\Steadfast\Support\CourierDisplay::name($courierDriver);
+                                        }
                                     @endphp
                                     @if ($courierMeta)
                                         <span class="bdcm-courier-badge bdcm-courier-{{ $courierDriver }}" title="{{ $courierMeta['label'] }}">
@@ -1427,7 +1431,7 @@
 
                                    
                                 </td>
-                                <td class="text-center" ><span class="bdcm-tracking-value" title="{{ $item->steadfast_consignment_id ?: '-' }}">{{ $item->steadfast_consignment_id ?: '-' }}</span></td>
+                                <td class="text-center" ><span class="bdcm-tracking-value" title="{{ $quickTrackingId }}">{{ $quickTrackingId }}</span></td>
                                 <td class="text-center" style="white-space: nowrap;" >
                                     @php
                                         $rawDeliveryStatus = (string) ($item->raw_courier_status ?: $item->stdf_delivery_status ?: '');

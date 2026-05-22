@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
 use Khairulkabir\Steadfast\Support\BdcourierResponseNormalizer;
+use Khairulkabir\Steadfast\Support\CourierDisplay;
 use Khairulkabir\Steadfast\Support\PhoneNumber;
 use Botble\Ecommerce\Events\OrderCancelledEvent;
 use Botble\Ecommerce\Events\OrderCompletedEvent;
@@ -349,8 +350,8 @@ class SteadfastController extends BaseController
             $shippingAddress->zip_code,
         ])->filter()->implode(', ') ?: '-';
 
-        $courierDriver = $parcel?->courier_driver ?: ($parcel?->steadfast_is_sent ? 'steadfast' : null);
-        $courierName = $courierDriver === 'steadfast' ? 'SteadFast' : ($courierDriver ? ucfirst($courierDriver) : '-');
+        $courierDriver = CourierDisplay::code($parcel?->courier_driver ?: ($parcel?->steadfast_is_sent ? 'steadfast' : null));
+        $courierName = $courierDriver ? CourierDisplay::name($courierDriver) : '-';
 
         return response()->json([
             'status' => true,
@@ -389,8 +390,8 @@ class SteadfastController extends BaseController
                 'courier' => [
                     'name' => $courierName,
                     'driver' => $courierDriver ?: '-',
-                    'consignment_id' => $parcel?->steadfast_consignment_id ?: '-',
-                    'tracking_code' => $parcel?->tracking_code ?: '-',
+                    'consignment_id' => $parcel?->tracking_code ?: $parcel?->steadfast_consignment_id ?: '-',
+                    'tracking_code' => $parcel?->tracking_code ?: $parcel?->steadfast_consignment_id ?: '-',
                     'delivery_status' => $parcel?->stdf_delivery_status ?: '-',
                     'sent' => (bool) ($parcel?->steadfast_is_sent),
                     'amount' => format_price($parcel?->steadfast_amount ?: $order->amount),
@@ -419,8 +420,8 @@ class SteadfastController extends BaseController
         $billingAddress = $order->billingAddress;
         $customerName = $shippingAddress->name ?: $billingAddress->name ?: $order->user->name ?: 'Guest';
         $phone = $shippingAddress->phone ?: $billingAddress->phone ?: $order->user->phone ?: '-';
-        $courierDriver = $parcel?->courier_driver ?: ($parcel?->steadfast_is_sent ? 'steadfast' : null);
-        $courierName = $courierDriver === 'steadfast' ? 'SteadFast' : ($courierDriver ? ucfirst($courierDriver) : '-');
+        $courierDriver = CourierDisplay::code($parcel?->courier_driver ?: ($parcel?->steadfast_is_sent ? 'steadfast' : null));
+        $courierName = $courierDriver ? CourierDisplay::name($courierDriver) : '-';
 
         $resolveSmsTimelineStatus = function ($log): array {
             if (! in_array($log->event_key, ['sms_queued', 'sms_sent'], true)) {

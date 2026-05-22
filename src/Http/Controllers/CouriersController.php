@@ -4,7 +4,6 @@ namespace Khairulkabir\Steadfast\Http\Controllers;
 
 use Botble\Base\Http\Controllers\BaseController;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Khairulkabir\Steadfast\Models\PathaoLocation;
 use Khairulkabir\Steadfast\Models\RedxLocation;
 use Khairulkabir\Steadfast\Services\CourierManager;
@@ -19,21 +18,25 @@ class CouriersController extends BaseController
     public function index(CourierManager $courierManager)
     {
         $this->pageTitle('Couriers');
+        $config = SteadfastsConfig::query()->first() ?: new SteadfastsConfig();
 
         return view('plugins/steadfast::couriers.index', [
             'drivers' => $courierManager->drivers(),
-            'config' => SteadfastsConfig::query()->first() ?: new SteadfastsConfig(),
+            'config' => $config,
             'pathaoStores' => $this->pathaoLocations('store'),
             'pathaoCities' => $this->pathaoLocations('city'),
             'pathaoZones' => $this->pathaoLocations('zone'),
             'pathaoAreas' => $this->pathaoLocations('area'),
             'redxPickupStores' => $this->redxLocations('pickup_store'),
             'redxAreas' => $this->redxLocations('area'),
+            'carrybeeStores' => session('carrybee_stores', []),
+            'selectedCarrybeeStoreId' => old('carrybee_store_id', $config->carrybee_store_id ?: session('carrybee_recommended_store_id', '')),
         ]);
     }
 
     public function update(Request $request)
     {
+        $config = SteadfastsConfig::query()->firstOrNew(['id' => 1]);
         $data = $request->validate([
             'enable_disable' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'boolean'],
@@ -93,10 +96,25 @@ class CouriersController extends BaseController
         ]);
 
         foreach (['enable_disable', 'notes', 'steadfast_webhook_enabled', 'pathao_enabled', 'pathao_webhook_enabled', 'redx_enabled', 'redx_webhook_enabled', 'ecourier_enabled', 'carrybee_enabled', 'carrybee_webhook_enabled', 'public_tracking_enabled', 'tracking_show_address', 'tracking_show_cod_amount'] as $field) {
-            $data[$field] = (bool) ($data[$field] ?? false);
+            if ($request->has($field)) {
+                $data[$field] = (bool) ($data[$field] ?? false);
+            }
         }
 
-        $config = SteadfastsConfig::query()->firstOrNew(['id' => 1]);
+        $data = $this->sanitizeSettingsData($data, $config);
+
+        if ($request->has('carrybee_store_id') && filled($data['carrybee_store_id'] ?? null)) {
+            $storeValidation = $this->validateCarryBeeStoreSelection((string) $data['carrybee_store_id']);
+
+            if (! ($storeValidation['ok'] ?? false)) {
+                return redirect()
+                    ->route('steadfast.couriers.index')
+                    ->with('carrybee_stores', $storeValidation['stores'] ?? [])
+                    ->with('carrybee_store_warning', 'Current saved Store ID is not available in CarryBee stores list.')
+                    ->with('error_msg', 'Selected CarryBee Store ID is invalid or not approved.');
+            }
+        }
+
         $config->fill($data)->save();
 
         return redirect()->route('steadfast.couriers.index')->with('success_msg', 'Courier API settings saved successfully.');
@@ -104,6 +122,7 @@ class CouriersController extends BaseController
 
     public function testCarryBeeConnection(Request $request)
     {
+        $config = SteadfastsConfig::query()->firstOrNew(['id' => 1]);
         $data = $request->validate([
             'carrybee_enabled' => ['nullable', 'boolean'],
             'carrybee_environment' => ['nullable', 'in:sandbox,production'],
@@ -124,10 +143,12 @@ class CouriersController extends BaseController
         ]);
 
         foreach (['carrybee_enabled', 'carrybee_webhook_enabled'] as $field) {
-            $data[$field] = (bool) ($data[$field] ?? false);
+            if ($request->has($field)) {
+                $data[$field] = (bool) ($data[$field] ?? false);
+            }
         }
 
-        SteadfastsConfig::query()->firstOrNew(['id' => 1])->fill($data)->save();
+        $config->fill($this->sanitizeSettingsData($data, $config))->save();
 
         $result = app(CarryBeeCourierService::class)->testConnection();
 
@@ -142,28 +163,37 @@ class CouriersController extends BaseController
     {
         $this->saveCarryBeeRequestData($request);
 
-        $result = app(CarryBeeCourierService::class)->stores(true);
+        $carryBeeService = app(CarryBeeCourierService::class);
+        $result = $carryBeeService->stores(true);
 
         if (! ($result['ok'] ?? false)) {
             return redirect()->route('steadfast.couriers.index')->with('error_msg', $result['message'] ?? 'CarryBee stores request failed.');
         }
 
-        $stores = $this->normalizeCarryBeeStores($result['data']['response'] ?? []);
-        $approvedStores = array_values(array_filter($stores, fn (array $store) => $store['approved']));
-        $recommended = $this->recommendedCarryBeeStore($approvedStores);
+        $stores = $carryBeeService->normalizeStores($result['data']['response'] ?? []);
+        $validStores = array_values(array_filter($stores, fn (array $store) => $this->isValidCarryBeeStore($store)));
+        $recommended = $this->recommendedCarryBeeStore($validStores);
+        $savedStoreId = (string) (SteadfastsConfig::query()->value('carrybee_store_id') ?: '');
+        $savedStoreExists = $savedStoreId !== '' && collect($stores)->contains(fn (array $store) => (string) ($store['id'] ?? '') === $savedStoreId);
 
-        if (! $approvedStores) {
+        if (! $validStores) {
             return redirect()
                 ->route('steadfast.couriers.index')
                 ->with('carrybee_stores', $stores)
                 ->with('error_msg', 'No approved CarryBee pickup store found. Please create/approve store in CarryBee.');
         }
 
-        return redirect()
+        $redirect = redirect()
             ->route('steadfast.couriers.index')
-            ->with('carrybee_stores', $approvedStores)
+            ->with('carrybee_stores', $stores)
             ->with('carrybee_recommended_store_id', $recommended['id'] ?? null)
-            ->with('success_msg', sprintf('CarryBee stores fetched. Select an approved store and save settings. Found %d approved store(s).', count($approvedStores)));
+            ->with('success_msg', sprintf('CarryBee stores fetched. Select an approved store and save settings. Found %d approved active store(s).', count($validStores)));
+
+        if ($savedStoreId !== '' && ! $savedStoreExists) {
+            $redirect->with('carrybee_store_warning', 'Current saved Store ID is not available in CarryBee stores list.');
+        }
+
+        return $redirect;
     }
 
     public function syncPathaoLocations(Request $request)
@@ -253,6 +283,7 @@ class CouriersController extends BaseController
 
     protected function saveRedxRequestData(Request $request): void
     {
+        $config = SteadfastsConfig::query()->firstOrNew(['id' => 1]);
         $data = $request->validate([
             'redx_enabled' => ['nullable', 'boolean'],
             'redx_environment' => ['nullable', 'in:sandbox,production'],
@@ -267,14 +298,17 @@ class CouriersController extends BaseController
         ]);
 
         foreach (['redx_enabled', 'redx_webhook_enabled'] as $field) {
-            $data[$field] = (bool) ($data[$field] ?? false);
+            if ($request->has($field)) {
+                $data[$field] = (bool) ($data[$field] ?? false);
+            }
         }
 
-        SteadfastsConfig::query()->firstOrNew(['id' => 1])->fill($data)->save();
+        $config->fill($this->sanitizeSettingsData($data, $config))->save();
     }
 
     protected function saveCarryBeeRequestData(Request $request): void
     {
+        $config = SteadfastsConfig::query()->firstOrNew(['id' => 1]);
         $data = $request->validate([
             'carrybee_enabled' => ['nullable', 'boolean'],
             'carrybee_environment' => ['nullable', 'in:sandbox,production'],
@@ -295,10 +329,66 @@ class CouriersController extends BaseController
         ]);
 
         foreach (['carrybee_enabled', 'carrybee_webhook_enabled'] as $field) {
-            $data[$field] = (bool) ($data[$field] ?? false);
+            if ($request->has($field)) {
+                $data[$field] = (bool) ($data[$field] ?? false);
+            }
         }
 
-        SteadfastsConfig::query()->firstOrNew(['id' => 1])->fill($data)->save();
+        $config->fill($this->sanitizeSettingsData($data, $config))->save();
+    }
+
+    protected function sanitizeSettingsData(array $data, SteadfastsConfig $config): array
+    {
+        foreach ($data as $field => $value) {
+            if (! is_string($value) || ! $this->isTemplateValue($value)) {
+                continue;
+            }
+
+            $existing = $config->getAttribute($field);
+            $data[$field] = is_string($existing) && $this->isTemplateValue($existing) ? null : $existing;
+        }
+
+        foreach (['redx_default_pickup_store_id', 'redx_default_pickup_area_id', 'redx_webhook_token'] as $field) {
+            if (! array_key_exists($field, $data)) {
+                continue;
+            }
+
+            if ($data[$field] === '') {
+                $data[$field] = null;
+            }
+        }
+
+        $data['redx_default_parcel_weight'] = $this->safeRedxParcelWeight(
+            $data['redx_default_parcel_weight'] ?? null,
+            $config->redx_default_parcel_weight
+        );
+
+        return $data;
+    }
+
+    protected function safeRedxParcelWeight(mixed $value, mixed $existing): float
+    {
+        if (is_string($value) && $this->isTemplateValue($value)) {
+            $value = null;
+        }
+
+        if ($value === null || $value === '') {
+            $value = is_string($existing) && $this->isTemplateValue($existing) ? null : $existing;
+        }
+
+        if (! is_numeric($value) || (float) $value <= 0) {
+            return 0.5;
+        }
+
+        return (float) $value;
+    }
+
+    protected function isTemplateValue(string $value): bool
+    {
+        return str_contains($value, '{{')
+            || str_contains($value, '}}')
+            || str_contains($value, '<?php')
+            || str_contains($value, '@php');
     }
 
     protected function redxSyncResponse(array $result, string $fallbackError)
@@ -310,69 +400,55 @@ class CouriersController extends BaseController
         return redirect()->route('steadfast.couriers.index')->with('success_msg', $result['message'] ?? 'RedX data synced successfully.');
     }
 
-    protected function normalizeCarryBeeStores(array $response): array
-    {
-        $items = Arr::get($response, 'data.stores')
-            ?? Arr::get($response, 'data')
-            ?? Arr::get($response, 'stores')
-            ?? $response;
-
-        if (! is_array($items)) {
-            return [];
-        }
-
-        if (Arr::isAssoc($items) && isset($items['id'])) {
-            $items = [$items];
-        }
-
-        return array_values(array_filter(array_map(function ($store): ?array {
-            if (! is_array($store)) {
-                return null;
-            }
-
-            $id = Arr::get($store, 'id') ?? Arr::get($store, 'store_id');
-
-            if (blank($id)) {
-                return null;
-            }
-
-            $status = strtolower((string) (Arr::get($store, 'status') ?? Arr::get($store, 'approval_status') ?? ''));
-            $approved = (bool) (
-                Arr::get($store, 'is_approved')
-                ?? Arr::get($store, 'approved')
-                ?? in_array($status, ['approved', 'active'], true)
-            );
-            $active = (bool) (
-                Arr::get($store, 'is_active')
-                ?? Arr::get($store, 'active')
-                ?? in_array($status, ['approved', 'active'], true)
-            );
-
-            return [
-                'id' => (string) $id,
-                'name' => (string) (Arr::get($store, 'name') ?? Arr::get($store, 'store_name') ?? ('Store #' . $id)),
-                'address' => (string) (Arr::get($store, 'address') ?? Arr::get($store, 'pickup_address') ?? ''),
-                'approved' => $approved,
-                'active' => $active,
-                'default' => (bool) (Arr::get($store, 'is_default') ?? Arr::get($store, 'default') ?? false),
-            ];
-        }, $items)));
-    }
-
     protected function recommendedCarryBeeStore(array $stores): ?array
     {
         foreach ($stores as $store) {
-            if ($store['approved'] && $store['active'] && $store['default']) {
+            if ($this->isValidCarryBeeStore($store) && ($store['default'] ?? false)) {
                 return $store;
             }
         }
 
         foreach ($stores as $store) {
-            if ($store['approved'] && $store['active']) {
+            if ($this->isValidCarryBeeStore($store)) {
                 return $store;
             }
         }
 
         return $stores[0] ?? null;
+    }
+
+    protected function validateCarryBeeStoreSelection(string $storeId): array
+    {
+        $service = app(CarryBeeCourierService::class);
+        $result = $service->stores(false);
+
+        if (! ($result['ok'] ?? false)) {
+            return [
+                'ok' => false,
+                'message' => $result['message'] ?? 'CarryBee stores request failed.',
+                'stores' => [],
+            ];
+        }
+
+        $stores = $service->normalizeStores($result['data']['response'] ?? []);
+        $matched = null;
+
+        foreach ($stores as $store) {
+            if ((string) ($store['id'] ?? '') === $storeId) {
+                $matched = $store;
+                break;
+            }
+        }
+
+        return [
+            'ok' => (bool) ($matched && $this->isValidCarryBeeStore($matched)),
+            'matched_store' => $matched,
+            'stores' => $stores,
+        ];
+    }
+
+    protected function isValidCarryBeeStore(array $store): bool
+    {
+        return (bool) ($store['approved'] ?? false) && (bool) ($store['active'] ?? false);
     }
 }

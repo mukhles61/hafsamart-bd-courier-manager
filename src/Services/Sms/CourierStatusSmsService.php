@@ -8,6 +8,7 @@ use Khairulkabir\Steadfast\Models\CourierSmsLog;
 use Khairulkabir\Steadfast\Models\CourierSmsTemplate;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Khairulkabir\Steadfast\Services\CourierTimelineService;
+use Khairulkabir\Steadfast\Support\CourierDisplay;
 use Khairulkabir\Steadfast\Support\OrderContact;
 use Khairulkabir\Steadfast\Support\SteadFastStatusMapper;
 
@@ -62,12 +63,7 @@ class CourierStatusSmsService
             ]);
         }
 
-        $courierName = match ($parcel->courier_driver) {
-            'pathao' => 'Pathao',
-            'redx' => 'RedX',
-            'ecourier' => 'eCourier',
-            default => 'SteadFast',
-        };
+        $courierName = CourierDisplay::name($parcel->courier_driver ?: 'steadfast');
 
         $message = $this->renderer->renderForOrder(
             template: $template,

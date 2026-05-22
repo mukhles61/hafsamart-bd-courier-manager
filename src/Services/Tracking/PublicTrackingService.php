@@ -16,6 +16,7 @@ use Khairulkabir\Steadfast\Models\CourierTrackingOtp;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
 use Khairulkabir\Steadfast\Services\Sms\SmsGatewayBridge;
+use Khairulkabir\Steadfast\Support\CourierDisplay;
 use Khairulkabir\Steadfast\Support\OrderContact;
 use Khairulkabir\Steadfast\Support\PhoneNumber;
 
@@ -329,13 +330,7 @@ class PublicTrackingService
 
     public function courierName(?string $courier): string
     {
-        return match (strtolower((string) $courier)) {
-            'pathao' => 'Pathao',
-            'redx' => 'RedX',
-            'ecourier' => 'eCourier',
-            'carrybee' => 'CarryBee',
-            default => 'SteadFast',
-        };
+        return CourierDisplay::name($courier ?: 'steadfast');
     }
 
     public function maskedAddress(Order $order): string

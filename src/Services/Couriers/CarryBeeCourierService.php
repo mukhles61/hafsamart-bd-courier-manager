@@ -5,6 +5,7 @@ namespace Khairulkabir\Steadfast\Services\Couriers;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
 
@@ -109,13 +110,24 @@ class CarryBeeCourierService
             return $this->failed('CarryBee endpoint path required from docs.', $this->debugRequest('create', $payload));
         }
 
+        $storeValidation = $this->validateSelectedStore();
+
+        if (! ($storeValidation['ok'] ?? false)) {
+            return $this->failed('Selected CarryBee Store ID is invalid or not approved.', [
+                'debug' => $this->debugRequest('create', $payload),
+                'store_validation' => $storeValidation,
+            ]);
+        }
+
         try {
             $response = $this->client()->post($url, $payload);
         } catch (\Throwable $exception) {
-            return $this->failed('CarryBee create order request failed: ' . $exception->getMessage());
+            return $this->failed('CarryBee create order request failed: ' . $exception->getMessage(), [
+                'debug' => $this->debugRequest('create', $payload),
+            ]);
         }
 
-        return $this->normalizeCreateResponse($response->json(), $response->status(), $payload, $response->body());
+        return $this->normalizeCreateResponse($response->json(), $response->status(), $payload, $response->body(), $response->headers());
     }
 
     public function createOrderEndpoint(): ?string
@@ -136,9 +148,61 @@ class CarryBeeCourierService
         if ($payload) {
             $debug['payload_preview'] = $this->maskSensitive($payload);
             $debug['validation_warnings'] = $this->validationWarnings($payload);
+            $debug['phone_format_candidates'] = $this->phoneFormatCandidates((string) ($payload['recipient_phone'] ?? ''));
+
+            if ($type === 'create' && filled($payload['store_id'] ?? null) && $this->isConfigured()) {
+                $debug['store_validation'] = $this->validateSelectedStore();
+            }
         }
 
         return $debug;
+    }
+
+    public function validateSelectedStore(): array
+    {
+        $storeId = (string) ($this->config->carrybee_store_id ?: env('CARRYBEE_STORE_ID', ''));
+
+        if ($storeId === '') {
+            return [
+                'ok' => false,
+                'message' => 'Default CarryBee Store ID is required before sending parcels.',
+                'saved_store_id' => '',
+            ];
+        }
+
+        $result = $this->stores(true);
+
+        if (! ($result['ok'] ?? false)) {
+            return [
+                'ok' => false,
+                'message' => $result['message'] ?? 'CarryBee stores request failed.',
+                'saved_store_id' => $storeId,
+                'stores_response' => $result,
+            ];
+        }
+
+        $stores = $this->normalizeStores($result['data']['response'] ?? []);
+        $matched = null;
+
+        foreach ($stores as $store) {
+            if ((string) ($store['id'] ?? '') === $storeId) {
+                $matched = $store;
+                break;
+            }
+        }
+
+        return [
+            'ok' => (bool) ($matched && ($matched['active'] ?? false) && ($matched['approved'] ?? false)),
+            'message' => $matched
+                ? (($matched['active'] ?? false) && ($matched['approved'] ?? false)
+                    ? 'Saved CarryBee Store ID is active and approved.'
+                    : 'Saved CarryBee Store ID exists but is not active and approved.')
+                : 'Saved CarryBee Store ID was not found in CarryBee stores response.',
+            'saved_store_id' => $storeId,
+            'matched_store' => $matched,
+            'summary' => $this->storesSummary($stores),
+            'debug' => $result['data']['debug'] ?? null,
+        ];
     }
 
     public function stores(bool $debug = false): array
@@ -230,7 +294,7 @@ class CarryBeeCourierService
         ], static fn ($value) => $value !== null && $value !== '');
     }
 
-    protected function normalizeCreateResponse(?array $decoded, int $status, array $payload, ?string $rawBody): array
+    protected function normalizeCreateResponse(?array $decoded, int $status, array $payload, ?string $rawBody, array $headers = []): array
     {
         $decoded = $decoded ?: [];
         $data = $decoded['data'] ?? $decoded['order'] ?? $decoded['parcel'] ?? $decoded;
@@ -253,7 +317,25 @@ class CarryBeeCourierService
             ];
         }
 
-        return $this->failed($decoded['message'] ?? $decoded['error'] ?? 'CarryBee rejected the parcel.', $this->safeJson($decoded), $status, $rawBody);
+        $message = $decoded['message'] ?? $decoded['error'] ?? 'CarryBee rejected the parcel.';
+
+        if ($status === 400) {
+            $message = 'CarryBee rejected the request with generic 400. Check store approval, phone format, and address city/zone.';
+        }
+
+        $debug = array_merge($this->debugRequest('create', $payload), [
+            'payload_sent' => $this->maskSensitive($payload),
+            'response_status' => $status,
+            'response_body' => $rawBody,
+            'response_json' => $this->safeJson($decoded),
+            'response_headers' => $this->safeHeaders($headers),
+        ]);
+
+        Log::warning('[bd-courier-manager] CarryBee create order rejected', $debug);
+
+        return $this->failed($message, [
+            'debug' => $debug,
+        ], $status, $rawBody);
     }
 
     protected function extractTrackingId(array $data): ?string
@@ -437,7 +519,146 @@ class CarryBeeCourierService
             $warnings[] = 'CarryBee item_weight must be grams and greater than zero.';
         }
 
+        if (! is_string($payload['store_id'] ?? null)) {
+            $warnings[] = 'CarryBee store_id must be sent as a string.';
+        }
+
+        if ((int) ($payload['delivery_type'] ?? 0) !== 1) {
+            $warnings[] = 'CarryBee delivery_type must be 1.';
+        }
+
+        if ((int) ($payload['product_type'] ?? 0) !== 1) {
+            $warnings[] = 'CarryBee product_type must be 1.';
+        }
+
+        if (filled($payload['city_id'] ?? null) && ! filter_var($payload['city_id'], FILTER_VALIDATE_INT)) {
+            $warnings[] = 'CarryBee city_id must be an integer.';
+        }
+
+        if (filled($payload['zone_id'] ?? null) && ! filter_var($payload['zone_id'], FILTER_VALIDATE_INT)) {
+            $warnings[] = 'CarryBee zone_id must be an integer.';
+        }
+
+        $itemWeight = (int) ($payload['item_weight'] ?? 0);
+        if ($itemWeight < 1 || $itemWeight > 25000) {
+            $warnings[] = 'CarryBee item_weight must be integer grams between 1 and 25000.';
+        }
+
+        $itemQuantity = (int) ($payload['item_quantity'] ?? 0);
+        if ($itemQuantity < 1 || $itemQuantity > 200) {
+            $warnings[] = 'CarryBee item_quantity must be an integer between 1 and 200.';
+        }
+
+        $collectableAmount = (int) ($payload['collectable_amount'] ?? -1);
+        if ($collectableAmount < 0 || $collectableAmount > 100000) {
+            $warnings[] = 'CarryBee collectable_amount must be an integer between 0 and 100000.';
+        }
+
+        if (! is_bool($payload['is_closed_box'] ?? null)) {
+            $warnings[] = 'CarryBee is_closed_box must be boolean.';
+        }
+
+        if (! is_bool($payload['is_exchange'] ?? null)) {
+            $warnings[] = 'CarryBee is_exchange must be boolean.';
+        }
+
         return $warnings;
+    }
+
+    public function normalizeStores(array $response): array
+    {
+        $items = Arr::get($response, 'data.stores')
+            ?? Arr::get($response, 'data')
+            ?? Arr::get($response, 'stores')
+            ?? $response;
+
+        if (! is_array($items)) {
+            return [];
+        }
+
+        if (Arr::isAssoc($items) && isset($items['id'])) {
+            $items = [$items];
+        }
+
+        return array_values(array_filter(array_map(function ($store): ?array {
+            if (! is_array($store)) {
+                return null;
+            }
+
+            $id = Arr::get($store, 'id') ?? Arr::get($store, 'store_id');
+
+            if (blank($id)) {
+                return null;
+            }
+
+            $status = strtolower((string) (Arr::get($store, 'status') ?? Arr::get($store, 'approval_status') ?? ''));
+            $isApproved = Arr::get($store, 'is_approved') ?? Arr::get($store, 'approved');
+            $isActive = Arr::get($store, 'is_active') ?? Arr::get($store, 'active');
+            $isDefaultPickup = Arr::get($store, 'is_default_pickup_store') ?? Arr::get($store, 'is_default') ?? Arr::get($store, 'default');
+
+            $approved = $status === 'approved' || $isApproved === true || $isApproved === 1 || $isApproved === '1';
+            $active = $isActive === null ? true : (bool) $isActive;
+
+            return [
+                'id' => (string) $id,
+                'name' => (string) (Arr::get($store, 'name') ?? Arr::get($store, 'store_name') ?? ('Store #' . $id)),
+                'address' => (string) (Arr::get($store, 'address') ?? Arr::get($store, 'pickup_address') ?? ''),
+                'status' => $status ?: null,
+                'is_active' => $isActive,
+                'is_approved' => $isApproved,
+                'is_default_pickup_store' => $isDefaultPickup,
+                'approved' => $approved,
+                'active' => $active,
+                'valid_for_create' => $approved && $active,
+                'default' => (bool) $isDefaultPickup,
+            ];
+        }, $items)));
+    }
+
+    public function storesSummary(array $stores): array
+    {
+        return [
+            'total' => count($stores),
+            'active' => count(array_filter($stores, fn (array $store) => (bool) ($store['active'] ?? false))),
+            'approved' => count(array_filter($stores, fn (array $store) => (bool) ($store['approved'] ?? false))),
+            'active_and_approved' => count(array_filter($stores, fn (array $store) => (bool) ($store['active'] ?? false) && (bool) ($store['approved'] ?? false))),
+            'default_pickup' => count(array_filter($stores, fn (array $store) => (bool) ($store['default'] ?? false))),
+            'store_ids' => array_values(array_map(fn (array $store) => (string) ($store['id'] ?? ''), $stores)),
+        ];
+    }
+
+    protected function phoneFormatCandidates(string $phone): array
+    {
+        $digits = preg_replace('/\D+/', '', $phone) ?: '';
+
+        if (str_starts_with($digits, '880')) {
+            $local = '0' . substr($digits, 3);
+            $international = $digits;
+        } elseif (str_starts_with($digits, '0')) {
+            $local = $digits;
+            $international = '88' . $digits;
+        } else {
+            $local = '0' . ltrim($digits, '0');
+            $international = '880' . ltrim($digits, '0');
+        }
+
+        return [
+            'as_sent' => $phone,
+            'local_11_digit' => $local,
+            'bd_country_code' => $international,
+            'accepted_by_current_validation' => (bool) preg_match('/^01[3-9]\d{8}$/', $phone),
+        ];
+    }
+
+    protected function safeHeaders(array $headers): array
+    {
+        $safe = [];
+
+        foreach ($headers as $key => $values) {
+            $safe[$key] = is_array($values) ? implode(', ', $values) : (string) $values;
+        }
+
+        return $safe;
     }
 
     protected function environment(): string

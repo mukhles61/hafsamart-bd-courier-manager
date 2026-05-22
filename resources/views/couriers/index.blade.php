@@ -196,6 +196,33 @@
             padding: 10px 12px;
         }
 
+        .bdcm-store-table-wrap {
+            overflow-x: auto;
+        }
+
+        .bdcm-store-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #e5eaf2;
+        }
+
+        .bdcm-store-table th,
+        .bdcm-store-table td {
+            padding: 9px 10px;
+            border-bottom: 1px solid #e5eaf2;
+            text-align: left;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .bdcm-store-table th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
         @media (max-width: 1200px) {
             .bdcm-couriers-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -235,6 +262,10 @@
 
         @if (session('error_msg'))
             <div class="alert alert-danger">{{ session('error_msg') }}</div>
+        @endif
+
+        @if (session('carrybee_store_warning'))
+            <div class="alert alert-warning">{{ session('carrybee_store_warning') }}</div>
         @endif
 
         @if ($errors->any())
@@ -294,6 +325,21 @@
                         <x-core::icon name="ti ti-chevron-down" />
                     </summary>
                     <div class="bdcm-courier-panel-body">
+                        @php
+                            $cleanSettingsValue = static function ($value, $fallback = '') {
+                                $value = (string) ($value ?? '');
+
+                                if (str_contains($value, '{{') || str_contains($value, '}}') || str_contains($value, '<?php') || str_contains($value, '@php')) {
+                                    return $fallback;
+                                }
+
+                                return $value;
+                            };
+                            $savedRedxStore = $cleanSettingsValue(old('redx_default_pickup_store_id', $config->redx_default_pickup_store_id ?: $config->redx_store_id));
+                            $savedRedxArea = $cleanSettingsValue(old('redx_default_pickup_area_id', $config->redx_default_pickup_area_id));
+                            $redxParcelWeight = $cleanSettingsValue(old('redx_default_parcel_weight', $config->redx_default_parcel_weight), '0.50') ?: '0.50';
+                            $redxWebhookToken = $cleanSettingsValue(old('redx_webhook_token', $config->redx_webhook_token));
+                        @endphp
                         <div class="bdcm-courier-form-grid">
                             <label class="form-check form-switch full">
                                 <input type="hidden" name="enable_disable" value="0">
@@ -442,7 +488,6 @@
                                 <label class="form-label">Default Pickup Store ID</label>
                                 <select class="form-select" name="redx_default_pickup_store_id">
                                     <option value="">Select pickup store</option>
-                                    @php($savedRedxStore = old('redx_default_pickup_store_id', $config->redx_default_pickup_store_id ?: $config->redx_store_id))
                                     @if($savedRedxStore && ! $redxPickupStores->contains('redx_id', (string) $savedRedxStore))
                                         <option value="{{ $savedRedxStore }}" selected>Saved store #{{ $savedRedxStore }}</option>
                                     @endif
@@ -457,7 +502,6 @@
                                 <label class="form-label">Default Pickup Area ID</label>
                                 <select class="form-select" name="redx_default_pickup_area_id">
                                     <option value="">Select pickup area</option>
-                                    @php($savedRedxArea = old('redx_default_pickup_area_id', $config->redx_default_pickup_area_id))
                                     @if($savedRedxArea && ! $redxAreas->contains('redx_id', (string) $savedRedxArea))
                                         <option value="{{ $savedRedxArea }}" selected>Saved area #{{ $savedRedxArea }}</option>
                                     @endif
@@ -470,7 +514,7 @@
                             </div>
                             <div>
                                 <label class="form-label">Default Parcel Weight</label>
-                                <input class="form-control" name="redx_default_parcel_weight" type="number" min="0.1" step="0.1" value="{{ old('redx_default_parcel_weight', $config->redx_default_parcel_weight ?: '0.50') }}">
+                                <input class="form-control" name="redx_default_parcel_weight" type="number" min="0.1" step="0.1" value="{{ $redxParcelWeight }}">
                             </div>
                             <label class="form-check form-switch full">
                                 <input type="hidden" name="redx_webhook_enabled" value="0">
@@ -488,7 +532,7 @@
                             </div>
                             <div>
                                 <label class="form-label">Webhook Token</label>
-                                <input class="form-control" name="redx_webhook_token" type="password" value="{{ old('redx_webhook_token', $config->redx_webhook_token) }}" autocomplete="off">
+                                <input class="form-control" name="redx_webhook_token" type="password" value="{{ $redxWebhookToken }}" autocomplete="off">
                             </div>
                             <div class="full d-flex flex-wrap gap-2">
                                 <button class="btn btn-info" type="submit" formaction="{{ route('steadfast.couriers.redx.sync-areas') }}">
@@ -511,17 +555,23 @@
                         <x-core::icon name="ti ti-chevron-down" />
                     </summary>
                     <div class="bdcm-courier-panel-body">
+                        @php
+                            $carrybeeStores = $carrybeeStores ?? session('carrybee_stores', []);
+                            $selectedCarrybeeStoreId = $selectedCarrybeeStoreId ?? old('carrybee_store_id', $config->carrybee_store_id ?: session('carrybee_recommended_store_id', ''));
+                            $validCarrybeeStores = array_values(array_filter($carrybeeStores, static fn ($store) => (bool) data_get($store, 'approved') && (bool) data_get($store, 'active')));
+                            $currentCarrybeeStoreReturned = $selectedCarrybeeStoreId && collect($carrybeeStores)->contains(fn ($store) => (string) data_get($store, 'id') === (string) $selectedCarrybeeStoreId);
+                        @endphp
                         <div class="bdcm-courier-form-grid">
                             <label class="form-check form-switch full">
                                 <input type="hidden" name="carrybee_enabled" value="0">
-                                <input class="form-check-input" name="carrybee_enabled" type="checkbox" value="1" @checked((bool) $config->carrybee_enabled)>
+                                <input class="form-check-input" name="carrybee_enabled" type="checkbox" value="1" @if ((bool) old('carrybee_enabled', $config->carrybee_enabled)) checked @endif>
                                 <span class="form-check-label">Enable CarryBee API credentials</span>
                             </label>
                             <div>
                                 <label class="form-label">Environment</label>
                                 <select class="form-select" name="carrybee_environment">
-                                    <option value="sandbox" @selected(old('carrybee_environment', $config->carrybee_environment ?: 'sandbox') === 'sandbox')>Sandbox</option>
-                                    <option value="production" @selected(old('carrybee_environment', $config->carrybee_environment) === 'production')>Production</option>
+                                    <option value="sandbox" @if (old('carrybee_environment', $config->carrybee_environment ?: 'sandbox') === 'sandbox') selected @endif>Sandbox</option>
+                                    <option value="production" @if (old('carrybee_environment', $config->carrybee_environment ?: 'sandbox') === 'production') selected @endif>Production</option>
                                 </select>
                             </div>
                             <div>
@@ -546,7 +596,7 @@
                             </div>
                             <label class="form-check form-switch full">
                                 <input type="hidden" name="carrybee_webhook_enabled" value="0">
-                                <input class="form-check-input" name="carrybee_webhook_enabled" type="checkbox" value="1" @checked((bool) $config->carrybee_webhook_enabled)>
+                                <input class="form-check-input" name="carrybee_webhook_enabled" type="checkbox" value="1" @if ((bool) old('carrybee_webhook_enabled', $config->carrybee_webhook_enabled)) checked @endif>
                                 <span class="form-check-label">Enable CarryBee webhook</span>
                             </label>
                             <div>
@@ -564,24 +614,22 @@
                             </div>
                             <div>
                                 <label class="form-label">Default CarryBee Store ID</label>
-                                @php
-                                    $carrybeeStores = session('carrybee_stores', []);
-                                    $carrybeeRecommendedStoreId = session('carrybee_recommended_store_id');
-                                    $selectedCarrybeeStoreId = old('carrybee_store_id', $config->carrybee_store_id ?: $carrybeeRecommendedStoreId);
-                                @endphp
-                                @if (! empty($carrybeeStores))
+                                @if (! empty($validCarrybeeStores))
                                     <select class="form-select" name="carrybee_store_id">
                                         <option value="">Select approved store</option>
-                                        @foreach ($carrybeeStores as $store)
-                                            <option value="{{ $store['id'] }}" @selected((string) $selectedCarrybeeStoreId === (string) $store['id'])>
-                                                {{ $store['name'] }} (#{{ $store['id'] }}){{ $store['default'] ? ' - Default' : '' }}{{ $store['active'] ? '' : ' - Inactive' }}
+                                        @foreach ($validCarrybeeStores as $store)
+                                            <option value="{{ data_get($store, 'id') }}" @if ((string) $selectedCarrybeeStoreId === (string) data_get($store, 'id')) selected @endif>
+                                                #{{ data_get($store, 'id') }} - {{ data_get($store, 'name', data_get($store, 'id')) }}{{ data_get($store, 'default', false) ? ' - Default pickup' : '' }}
                                             </option>
                                         @endforeach
                                     </select>
                                 @else
-                                    <input class="form-control" name="carrybee_store_id" value="{{ $selectedCarrybeeStoreId }}">
+                                    <input class="form-control" value="{{ $selectedCarrybeeStoreId ?? '' }}" readonly>
                                 @endif
                             </div>
+                            @if ($selectedCarrybeeStoreId && ! $currentCarrybeeStoreReturned && ! empty($carrybeeStores))
+                                <div class="alert alert-warning full mb-0">Current saved Store ID is not available in CarryBee stores list.</div>
+                            @endif
                             <div class="full d-flex flex-wrap gap-2">
                                 <button class="btn btn-info" type="submit" formaction="{{ route('steadfast.couriers.carrybee.test-connection') }}">
                                     <x-core::icon name="ti ti-plug-connected" />
@@ -592,6 +640,35 @@
                                     Fetch Stores
                                 </button>
                             </div>
+                            @if (! empty($carrybeeStores))
+                                <div class="full bdcm-store-table-wrap">
+                                    <table class="bdcm-store-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Store ID</th>
+                                                <th>Store name</th>
+                                                <th>Status</th>
+                                                <th>Active</th>
+                                                <th>Default pickup</th>
+                                                <th>Selectable</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($carrybeeStores as $store)
+                                                @php($isSelectableCarrybeeStore = (bool) data_get($store, 'approved') && (bool) data_get($store, 'active'))
+                                                <tr>
+                                                    <td>{{ data_get($store, 'id') }}</td>
+                                                    <td>{{ data_get($store, 'name', '-') }}</td>
+                                                    <td>{{ data_get($store, 'status', data_get($store, 'approved') ? 'approved' : '-') }}</td>
+                                                    <td>{{ data_get($store, 'is_active') === null ? (data_get($store, 'active') ? 'Yes' : '-') : (data_get($store, 'is_active') ? 'Yes' : 'No') }}</td>
+                                                    <td>{{ data_get($store, 'is_default_pickup_store') ? 'Yes' : 'No' }}</td>
+                                                    <td>{{ $isSelectableCarrybeeStore ? 'Yes' : 'No' }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
                             <details class="full bdcm-courier-panel">
                                 <summary>
                                     <span>Advanced API Endpoint Settings</span>

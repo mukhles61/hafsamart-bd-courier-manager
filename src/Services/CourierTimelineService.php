@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Khairulkabir\Steadfast\Models\CourierTimelineLog;
 use Khairulkabir\Steadfast\Models\Steadfast;
+use Khairulkabir\Steadfast\Support\CourierDisplay;
 
 class CourierTimelineService
 {
@@ -163,7 +164,7 @@ class CourierTimelineService
 
     protected function courierName(?string $courier): string
     {
-        return $courier ?: 'steadfast';
+        return CourierDisplay::name($courier ?: 'steadfast');
     }
 
     protected function invoiceNumber(?Steadfast $courierOrder, array $context): ?string
