@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Khairulkabir\Steadfast\Models\CourierWebhookLog;
 use Khairulkabir\Steadfast\Models\Steadfast;
+use Khairulkabir\Steadfast\Services\Couriers\CarryBeeStatusMapper;
 use Khairulkabir\Steadfast\Services\CourierTimelineService;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
 use Khairulkabir\Steadfast\Support\RedxStatusMapper;
@@ -18,7 +19,8 @@ class CourierWebhookProcessor
     public function __construct(
         protected CourierStatusSmsService $statusSmsService,
         protected CourierTimelineService $timelineService,
-        protected RedxStatusMapper $redxStatusMapper
+        protected RedxStatusMapper $redxStatusMapper,
+        protected CarryBeeStatusMapper $carryBeeStatusMapper
     )
     {
     }
@@ -34,7 +36,7 @@ class CourierWebhookProcessor
             'raw_status' => $this->stringValue($payload['status'] ?? null),
             'tracking_message' => $this->stringValue($payload['tracking_message'] ?? null),
             'updated_at' => $this->dateValue($payload['updated_at'] ?? null),
-            'payload' => $payload,
+            'payload' => $this->maskSensitivePayload($payload),
         ]);
     }
 
@@ -53,7 +55,7 @@ class CourierWebhookProcessor
             'raw_status' => $this->stringValue($body['status'] ?? $event),
             'tracking_message' => $this->stringValue($body['tracking_message'] ?? $body['message'] ?? $event),
             'updated_at' => $this->dateValue($body['updated_at'] ?? $body['updatedAt'] ?? $payload['updated_at'] ?? null),
-            'payload' => $payload,
+            'payload' => $this->maskSensitivePayload($payload),
         ]);
     }
 
@@ -72,6 +74,33 @@ class CourierWebhookProcessor
             'raw_status' => $rawStatus,
             'tracking_message' => trim($message . ($message && $messageBn ? ' | ' : '') . $messageBn) ?: $rawStatus,
             'updated_at' => $this->dateValue($payload['timestamp'] ?? $payload['updated_at'] ?? null),
+            'payload' => $this->maskSensitivePayload($payload),
+        ]);
+    }
+
+    public function processCarryBee(array $payload): CourierWebhookLog
+    {
+        $data = Arr::get($payload, 'data', []);
+        $body = is_array($data) ? array_merge($payload, $data) : $payload;
+        $rawStatus = $this->stringValue(
+            $body['status']
+                ?? $body['event_name']
+                ?? $body['event']
+                ?? $body['delivery_status']
+                ?? $body['current_status']
+                ?? null
+        );
+        $event = $this->stringValue($body['event'] ?? $body['event_name'] ?? $rawStatus ?? 'carrybee.webhook') ?: 'carrybee.webhook';
+
+        return $this->process('carrybee', [
+            'event' => $event,
+            'consignment_id' => $this->stringValue($body['tracking_id'] ?? $body['tracking_code'] ?? $body['tracking_number'] ?? $body['consignment_id'] ?? $body['parcel_id'] ?? $body['order_id'] ?? null),
+            'merchant_order_id' => $this->stringValue($body['merchant_order_id'] ?? $body['reference'] ?? $body['invoice'] ?? $body['invoice_number'] ?? null),
+            'status' => $this->carryBeeStatusMapper->map($rawStatus ?: $event),
+            'has_status' => filled($rawStatus) || filled($event),
+            'raw_status' => $rawStatus ?: $event,
+            'tracking_message' => $this->stringValue($body['tracking_message'] ?? $body['message'] ?? $event),
+            'updated_at' => $this->dateValue($body['updated_at'] ?? $body['timestamp'] ?? $body['event_at'] ?? $payload['updated_at'] ?? null),
             'payload' => $payload,
         ]);
     }
@@ -83,6 +112,7 @@ class CourierWebhookProcessor
         return match ($log->courier) {
             'pathao' => $this->processPathao($payload),
             'redx' => $this->processRedx($payload),
+            'carrybee' => $this->processCarryBee($payload),
             default => $this->processSteadFast($payload),
         };
     }
@@ -289,5 +319,16 @@ class CourierWebhookProcessor
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    protected function maskSensitivePayload(array $payload): array
+    {
+        array_walk_recursive($payload, function (&$value, $key): void {
+            if (preg_match('/secret|token|password|authorization|client_context|client_id/i', (string) $key)) {
+                $value = '[redacted]';
+            }
+        });
+
+        return $payload;
     }
 }

@@ -706,11 +706,16 @@
                                         && filled($config?->pathao_store_id);
                                     $redxReady = (bool) ($config?->redx_enabled ?? false)
                                         && filled($config?->redx_api_token ?? env('REDX_API_TOKEN'));
+                                    $carrybeeReady = (bool) ($config?->carrybee_enabled ?? false)
+                                        && filled($config?->carrybee_client_id ?? env('CARRYBEE_CLIENT_ID'))
+                                        && filled($config?->carrybee_client_secret ?? env('CARRYBEE_CLIENT_SECRET'))
+                                        && filled($config?->carrybee_client_context ?? env('CARRYBEE_CLIENT_CONTEXT'));
 
                                     $balanceLabel = match ($driverCode) {
                                         'steadfast' => 'Refresh',
                                         'pathao' => $pathaoReady ? 'API connected - balance not available' : 'Not configured',
                                         'redx' => $redxReady ? 'API connected - balance not available' : 'Not configured',
+                                        'carrybee' => $carrybeeReady ? 'API connected - balance not available' : 'Not configured',
                                         default => 'Coming soon',
                                     };
                                     $balanceClass = $driverCode === 'steadfast'
@@ -1702,7 +1707,7 @@
                                 </span>
                                 <span class="bdcm-send-courier-text">
                                     <span class="bdcm-send-courier-title">{{ $driver['name'] }}</span>
-                                    <span class="bdcm-send-courier-subtitle">{{ $driver['enabled'] ? 'Ready to send' : 'Coming soon' }}</span>
+                                    <span class="bdcm-send-courier-subtitle">{{ $driver['enabled'] ? 'Ready to send' : ($driver['code'] === 'ecourier' ? 'Coming soon' : 'Not configured') }}</span>
                                 </span>
                             </span>
                             @if ($driver['enabled'])

@@ -253,7 +253,7 @@
                             @endif
                         </span>
                         <span class="bdcm-courier-status {{ $driver['enabled'] ? 'enabled' : 'disabled' }}">
-                            {{ $driver['enabled'] ? 'Enabled' : 'Coming Soon' }}
+                            {{ $driver['enabled'] ? 'Enabled' : ($driver['code'] === 'ecourier' ? 'Coming Soon' : 'Not configured') }}
                         </span>
                     </div>
                     <div class="bdcm-courier-name">{{ $driver['name'] }}</div>
@@ -501,6 +501,132 @@
                                 </button>
                             </div>
                             <div class="bdcm-courier-note full">RedX create parcel, status sync, and webhook support are connected. Balance stays Coming soon because RedX balance API is not available here.</div>
+                        </div>
+                    </div>
+                </details>
+
+                <details class="bdcm-courier-panel">
+                    <summary>
+                        <span>CarryBee Settings</span>
+                        <x-core::icon name="ti ti-chevron-down" />
+                    </summary>
+                    <div class="bdcm-courier-panel-body">
+                        <div class="bdcm-courier-form-grid">
+                            <label class="form-check form-switch full">
+                                <input type="hidden" name="carrybee_enabled" value="0">
+                                <input class="form-check-input" name="carrybee_enabled" type="checkbox" value="1" @checked((bool) $config->carrybee_enabled)>
+                                <span class="form-check-label">Enable CarryBee API credentials</span>
+                            </label>
+                            <div>
+                                <label class="form-label">Environment</label>
+                                <select class="form-select" name="carrybee_environment">
+                                    <option value="sandbox" @selected(old('carrybee_environment', $config->carrybee_environment ?: 'sandbox') === 'sandbox')>Sandbox</option>
+                                    <option value="production" @selected(old('carrybee_environment', $config->carrybee_environment) === 'production')>Production</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Sandbox Base URL</label>
+                                <input class="form-control" name="carrybee_sandbox_base_url" value="{{ old('carrybee_sandbox_base_url', $config->carrybee_sandbox_base_url ?: 'https://sandbox.carrybee.com') }}">
+                            </div>
+                            <div>
+                                <label class="form-label">Production Base URL</label>
+                                <input class="form-control" name="carrybee_production_base_url" value="{{ old('carrybee_production_base_url', $config->carrybee_production_base_url) }}">
+                            </div>
+                            <div>
+                                <label class="form-label">Client ID</label>
+                                <input class="form-control" name="carrybee_client_id" type="password" value="{{ old('carrybee_client_id', $config->carrybee_client_id) }}" autocomplete="off">
+                            </div>
+                            <div>
+                                <label class="form-label">Client Secret</label>
+                                <input class="form-control" name="carrybee_client_secret" type="password" value="{{ old('carrybee_client_secret', $config->carrybee_client_secret) }}" autocomplete="off">
+                            </div>
+                            <div>
+                                <label class="form-label">Client Context</label>
+                                <input class="form-control" name="carrybee_client_context" type="password" value="{{ old('carrybee_client_context', $config->carrybee_client_context) }}" autocomplete="off">
+                            </div>
+                            <label class="form-check form-switch full">
+                                <input type="hidden" name="carrybee_webhook_enabled" value="0">
+                                <input class="form-check-input" name="carrybee_webhook_enabled" type="checkbox" value="1" @checked((bool) $config->carrybee_webhook_enabled)>
+                                <span class="form-check-label">Enable CarryBee webhook</span>
+                            </label>
+                            <div>
+                                <label class="form-label">Webhook Callback URL</label>
+                                <div class="input-group">
+                                    <input class="form-control" value="{{ route('steadfast.webhooks.carrybee') }}" readonly>
+                                    <button class="btn btn-outline-secondary bdcm-copy-webhook" type="button" data-copy="{{ route('steadfast.webhooks.carrybee') }}">
+                                        <x-core::icon name="ti ti-copy" />
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">Webhook Secret</label>
+                                <input class="form-control" name="carrybee_webhook_secret" type="password" value="{{ old('carrybee_webhook_secret', $config->carrybee_webhook_secret) }}" autocomplete="off">
+                            </div>
+                            <div>
+                                <label class="form-label">Default CarryBee Store ID</label>
+                                @php
+                                    $carrybeeStores = session('carrybee_stores', []);
+                                    $carrybeeRecommendedStoreId = session('carrybee_recommended_store_id');
+                                    $selectedCarrybeeStoreId = old('carrybee_store_id', $config->carrybee_store_id ?: $carrybeeRecommendedStoreId);
+                                @endphp
+                                @if (! empty($carrybeeStores))
+                                    <select class="form-select" name="carrybee_store_id">
+                                        <option value="">Select approved store</option>
+                                        @foreach ($carrybeeStores as $store)
+                                            <option value="{{ $store['id'] }}" @selected((string) $selectedCarrybeeStoreId === (string) $store['id'])>
+                                                {{ $store['name'] }} (#{{ $store['id'] }}){{ $store['default'] ? ' - Default' : '' }}{{ $store['active'] ? '' : ' - Inactive' }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                @else
+                                    <input class="form-control" name="carrybee_store_id" value="{{ $selectedCarrybeeStoreId }}">
+                                @endif
+                            </div>
+                            <div class="full d-flex flex-wrap gap-2">
+                                <button class="btn btn-info" type="submit" formaction="{{ route('steadfast.couriers.carrybee.test-connection') }}">
+                                    <x-core::icon name="ti ti-plug-connected" />
+                                    Test CarryBee Connection
+                                </button>
+                                <button class="btn btn-info" type="submit" formaction="{{ route('steadfast.couriers.carrybee.fetch-stores') }}">
+                                    <x-core::icon name="ti ti-building-store" />
+                                    Fetch Stores
+                                </button>
+                            </div>
+                            <details class="full bdcm-courier-panel">
+                                <summary>
+                                    <span>Advanced API Endpoint Settings</span>
+                                    <x-core::icon name="ti ti-chevron-down" />
+                                </summary>
+                                <div class="bdcm-courier-panel-body">
+                                    <div class="bdcm-courier-form-grid">
+                                        <div>
+                                            <label class="form-label">Default Pickup Address</label>
+                                            <input class="form-control" name="carrybee_default_pickup_address" value="{{ old('carrybee_default_pickup_address', $config->carrybee_default_pickup_address) }}">
+                                        </div>
+                                        <div>
+                                            <label class="form-label">Test Endpoint Path</label>
+                                            <input class="form-control" name="carrybee_test_endpoint_path" value="{{ old('carrybee_test_endpoint_path', $config->carrybee_test_endpoint_path ?: '/api/v2/cities') }}" placeholder="/api/v2/cities">
+                                        </div>
+                                        <div>
+                                            <label class="form-label">Create Parcel Endpoint Path</label>
+                                            <input class="form-control" name="carrybee_create_order_endpoint_path" value="{{ old('carrybee_create_order_endpoint_path', $config->carrybee_create_order_endpoint_path ?: '/api/v2/orders') }}" placeholder="/api/v2/orders">
+                                        </div>
+                                        <div>
+                                            <label class="form-label">Status Endpoint Path</label>
+                                            <input class="form-control" name="carrybee_status_endpoint_path" value="{{ old('carrybee_status_endpoint_path', $config->carrybee_status_endpoint_path ?: '/api/v2/orders/{tracking}/details') }}" placeholder="/api/v2/orders/{tracking}/details">
+                                        </div>
+                                        <div>
+                                            <label class="form-label">Stores Endpoint Path</label>
+                                            <input class="form-control" name="carrybee_stores_endpoint_path" value="{{ old('carrybee_stores_endpoint_path', $config->carrybee_stores_endpoint_path ?: '/api/v2/stores') }}" placeholder="/api/v2/stores">
+                                        </div>
+                                        <div>
+                                            <label class="form-label">Address Details Endpoint Path</label>
+                                            <input class="form-control" name="carrybee_address_details_endpoint_path" value="{{ old('carrybee_address_details_endpoint_path', $config->carrybee_address_details_endpoint_path ?: '/api/v2/address-details') }}" placeholder="/api/v2/address-details">
+                                        </div>
+                                    </div>
+                                </div>
+                            </details>
+                            <div class="bdcm-courier-note full">CarryBee uses Default CarryBee Store ID as the pickup store for parcel creation. Endpoint paths use official API v2 defaults and are available only in advanced settings.</div>
                         </div>
                     </div>
                 </details>

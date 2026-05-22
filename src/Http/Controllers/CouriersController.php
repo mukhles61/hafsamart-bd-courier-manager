@@ -4,9 +4,11 @@ namespace Khairulkabir\Steadfast\Http\Controllers;
 
 use Botble\Base\Http\Controllers\BaseController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Khairulkabir\Steadfast\Models\PathaoLocation;
 use Khairulkabir\Steadfast\Models\RedxLocation;
 use Khairulkabir\Steadfast\Services\CourierManager;
+use Khairulkabir\Steadfast\Services\Couriers\CarryBeeCourierService;
 use Khairulkabir\Steadfast\Services\PathaoApiService;
 use Khairulkabir\Steadfast\Services\RedxApiService;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
@@ -63,6 +65,22 @@ class CouriersController extends BaseController
             'ecourier_api_key' => ['nullable', 'string', 'max:500'],
             'ecourier_api_secret' => ['nullable', 'string', 'max:500'],
             'ecourier_user_id' => ['nullable', 'string', 'max:255'],
+            'carrybee_enabled' => ['nullable', 'boolean'],
+            'carrybee_environment' => ['nullable', 'in:sandbox,production'],
+            'carrybee_sandbox_base_url' => ['nullable', 'url', 'max:255'],
+            'carrybee_production_base_url' => ['nullable', 'url', 'max:255'],
+            'carrybee_client_id' => ['nullable', 'string', 'max:255'],
+            'carrybee_client_secret' => ['nullable', 'string', 'max:500'],
+            'carrybee_client_context' => ['nullable', 'string', 'max:500'],
+            'carrybee_webhook_enabled' => ['nullable', 'boolean'],
+            'carrybee_webhook_secret' => ['nullable', 'string', 'max:500'],
+            'carrybee_default_pickup_address' => ['nullable', 'string', 'max:1000'],
+            'carrybee_store_id' => ['nullable', 'string', 'max:100'],
+            'carrybee_test_endpoint_path' => ['nullable', 'string', 'max:255'],
+            'carrybee_create_order_endpoint_path' => ['nullable', 'string', 'max:255'],
+            'carrybee_status_endpoint_path' => ['nullable', 'string', 'max:255'],
+            'carrybee_stores_endpoint_path' => ['nullable', 'string', 'max:255'],
+            'carrybee_address_details_endpoint_path' => ['nullable', 'string', 'max:255'],
             'public_tracking_enabled' => ['nullable', 'boolean'],
             'tracking_page_slug' => ['nullable', 'string', 'max:120'],
             'tracking_otp_expiry_minutes' => ['nullable', 'integer', 'min:1', 'max:30'],
@@ -74,7 +92,7 @@ class CouriersController extends BaseController
             'tracking_show_cod_amount' => ['nullable', 'boolean'],
         ]);
 
-        foreach (['enable_disable', 'notes', 'steadfast_webhook_enabled', 'pathao_enabled', 'pathao_webhook_enabled', 'redx_enabled', 'redx_webhook_enabled', 'ecourier_enabled', 'public_tracking_enabled', 'tracking_show_address', 'tracking_show_cod_amount'] as $field) {
+        foreach (['enable_disable', 'notes', 'steadfast_webhook_enabled', 'pathao_enabled', 'pathao_webhook_enabled', 'redx_enabled', 'redx_webhook_enabled', 'ecourier_enabled', 'carrybee_enabled', 'carrybee_webhook_enabled', 'public_tracking_enabled', 'tracking_show_address', 'tracking_show_cod_amount'] as $field) {
             $data[$field] = (bool) ($data[$field] ?? false);
         }
 
@@ -82,6 +100,70 @@ class CouriersController extends BaseController
         $config->fill($data)->save();
 
         return redirect()->route('steadfast.couriers.index')->with('success_msg', 'Courier API settings saved successfully.');
+    }
+
+    public function testCarryBeeConnection(Request $request)
+    {
+        $data = $request->validate([
+            'carrybee_enabled' => ['nullable', 'boolean'],
+            'carrybee_environment' => ['nullable', 'in:sandbox,production'],
+            'carrybee_sandbox_base_url' => ['nullable', 'url', 'max:255'],
+            'carrybee_production_base_url' => ['nullable', 'url', 'max:255'],
+            'carrybee_client_id' => ['nullable', 'string', 'max:255'],
+            'carrybee_client_secret' => ['nullable', 'string', 'max:500'],
+            'carrybee_client_context' => ['nullable', 'string', 'max:500'],
+            'carrybee_webhook_enabled' => ['nullable', 'boolean'],
+            'carrybee_webhook_secret' => ['nullable', 'string', 'max:500'],
+            'carrybee_default_pickup_address' => ['nullable', 'string', 'max:1000'],
+            'carrybee_store_id' => ['nullable', 'string', 'max:100'],
+            'carrybee_test_endpoint_path' => ['nullable', 'string', 'max:255'],
+            'carrybee_create_order_endpoint_path' => ['nullable', 'string', 'max:255'],
+            'carrybee_status_endpoint_path' => ['nullable', 'string', 'max:255'],
+            'carrybee_stores_endpoint_path' => ['nullable', 'string', 'max:255'],
+            'carrybee_address_details_endpoint_path' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        foreach (['carrybee_enabled', 'carrybee_webhook_enabled'] as $field) {
+            $data[$field] = (bool) ($data[$field] ?? false);
+        }
+
+        SteadfastsConfig::query()->firstOrNew(['id' => 1])->fill($data)->save();
+
+        $result = app(CarryBeeCourierService::class)->testConnection();
+
+        if (! ($result['ok'] ?? false)) {
+            return redirect()->route('steadfast.couriers.index')->with('error_msg', $result['message'] ?? 'CarryBee connection test failed.');
+        }
+
+        return redirect()->route('steadfast.couriers.index')->with('success_msg', $result['message'] ?? 'CarryBee API endpoint is reachable.');
+    }
+
+    public function fetchCarryBeeStores(Request $request)
+    {
+        $this->saveCarryBeeRequestData($request);
+
+        $result = app(CarryBeeCourierService::class)->stores(true);
+
+        if (! ($result['ok'] ?? false)) {
+            return redirect()->route('steadfast.couriers.index')->with('error_msg', $result['message'] ?? 'CarryBee stores request failed.');
+        }
+
+        $stores = $this->normalizeCarryBeeStores($result['data']['response'] ?? []);
+        $approvedStores = array_values(array_filter($stores, fn (array $store) => $store['approved']));
+        $recommended = $this->recommendedCarryBeeStore($approvedStores);
+
+        if (! $approvedStores) {
+            return redirect()
+                ->route('steadfast.couriers.index')
+                ->with('carrybee_stores', $stores)
+                ->with('error_msg', 'No approved CarryBee pickup store found. Please create/approve store in CarryBee.');
+        }
+
+        return redirect()
+            ->route('steadfast.couriers.index')
+            ->with('carrybee_stores', $approvedStores)
+            ->with('carrybee_recommended_store_id', $recommended['id'] ?? null)
+            ->with('success_msg', sprintf('CarryBee stores fetched. Select an approved store and save settings. Found %d approved store(s).', count($approvedStores)));
     }
 
     public function syncPathaoLocations(Request $request)
@@ -191,6 +273,34 @@ class CouriersController extends BaseController
         SteadfastsConfig::query()->firstOrNew(['id' => 1])->fill($data)->save();
     }
 
+    protected function saveCarryBeeRequestData(Request $request): void
+    {
+        $data = $request->validate([
+            'carrybee_enabled' => ['nullable', 'boolean'],
+            'carrybee_environment' => ['nullable', 'in:sandbox,production'],
+            'carrybee_sandbox_base_url' => ['nullable', 'url', 'max:255'],
+            'carrybee_production_base_url' => ['nullable', 'url', 'max:255'],
+            'carrybee_client_id' => ['nullable', 'string', 'max:255'],
+            'carrybee_client_secret' => ['nullable', 'string', 'max:500'],
+            'carrybee_client_context' => ['nullable', 'string', 'max:500'],
+            'carrybee_webhook_enabled' => ['nullable', 'boolean'],
+            'carrybee_webhook_secret' => ['nullable', 'string', 'max:500'],
+            'carrybee_default_pickup_address' => ['nullable', 'string', 'max:1000'],
+            'carrybee_store_id' => ['nullable', 'string', 'max:100'],
+            'carrybee_test_endpoint_path' => ['nullable', 'string', 'max:255'],
+            'carrybee_create_order_endpoint_path' => ['nullable', 'string', 'max:255'],
+            'carrybee_status_endpoint_path' => ['nullable', 'string', 'max:255'],
+            'carrybee_stores_endpoint_path' => ['nullable', 'string', 'max:255'],
+            'carrybee_address_details_endpoint_path' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        foreach (['carrybee_enabled', 'carrybee_webhook_enabled'] as $field) {
+            $data[$field] = (bool) ($data[$field] ?? false);
+        }
+
+        SteadfastsConfig::query()->firstOrNew(['id' => 1])->fill($data)->save();
+    }
+
     protected function redxSyncResponse(array $result, string $fallbackError)
     {
         if (! ($result['ok'] ?? false)) {
@@ -198,5 +308,71 @@ class CouriersController extends BaseController
         }
 
         return redirect()->route('steadfast.couriers.index')->with('success_msg', $result['message'] ?? 'RedX data synced successfully.');
+    }
+
+    protected function normalizeCarryBeeStores(array $response): array
+    {
+        $items = Arr::get($response, 'data.stores')
+            ?? Arr::get($response, 'data')
+            ?? Arr::get($response, 'stores')
+            ?? $response;
+
+        if (! is_array($items)) {
+            return [];
+        }
+
+        if (Arr::isAssoc($items) && isset($items['id'])) {
+            $items = [$items];
+        }
+
+        return array_values(array_filter(array_map(function ($store): ?array {
+            if (! is_array($store)) {
+                return null;
+            }
+
+            $id = Arr::get($store, 'id') ?? Arr::get($store, 'store_id');
+
+            if (blank($id)) {
+                return null;
+            }
+
+            $status = strtolower((string) (Arr::get($store, 'status') ?? Arr::get($store, 'approval_status') ?? ''));
+            $approved = (bool) (
+                Arr::get($store, 'is_approved')
+                ?? Arr::get($store, 'approved')
+                ?? in_array($status, ['approved', 'active'], true)
+            );
+            $active = (bool) (
+                Arr::get($store, 'is_active')
+                ?? Arr::get($store, 'active')
+                ?? in_array($status, ['approved', 'active'], true)
+            );
+
+            return [
+                'id' => (string) $id,
+                'name' => (string) (Arr::get($store, 'name') ?? Arr::get($store, 'store_name') ?? ('Store #' . $id)),
+                'address' => (string) (Arr::get($store, 'address') ?? Arr::get($store, 'pickup_address') ?? ''),
+                'approved' => $approved,
+                'active' => $active,
+                'default' => (bool) (Arr::get($store, 'is_default') ?? Arr::get($store, 'default') ?? false),
+            ];
+        }, $items)));
+    }
+
+    protected function recommendedCarryBeeStore(array $stores): ?array
+    {
+        foreach ($stores as $store) {
+            if ($store['approved'] && $store['active'] && $store['default']) {
+                return $store;
+            }
+        }
+
+        foreach ($stores as $store) {
+            if ($store['approved'] && $store['active']) {
+                return $store;
+            }
+        }
+
+        return $stores[0] ?? null;
     }
 }

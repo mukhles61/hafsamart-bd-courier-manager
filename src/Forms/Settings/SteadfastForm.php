@@ -100,6 +100,14 @@ class SteadfastForm extends SettingForm
                  ->disabled()
              )
 
+             ->add('carrybee_webhook_callback_url',
+             TextField::class,
+             TextFieldOption::make()
+                 ->label(__('CarryBee Webhook Callback URL'))
+                 ->value(route('steadfast.webhooks.carrybee'))
+                 ->disabled()
+             )
+
              ->add('public_tracking_enabled',
                  OnOffCheckboxField::class,
                  CheckboxFieldOption::make()

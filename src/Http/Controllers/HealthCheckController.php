@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Schema;
 use Khairulkabir\Steadfast\Models\CourierSmsLog;
 use Khairulkabir\Steadfast\Models\CourierWebhookLog;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
+use Khairulkabir\Steadfast\Services\Couriers\CarryBeeCourierService;
 use Khairulkabir\Steadfast\Services\PathaoApiService;
 use Khairulkabir\Steadfast\Services\RedxApiService;
 use Khairulkabir\Steadfast\Services\Sms\SmsGatewayBridge;
@@ -105,13 +106,7 @@ class HealthCheckController extends BaseController
                 'message' => 'Driver placeholder is ready. API connection is not implemented yet.',
                 'details' => [],
             ],
-            [
-                'name' => 'CarryBee',
-                'status' => 'not_configured',
-                'label' => 'Coming soon',
-                'message' => 'Driver placeholder is ready. API connection is not implemented yet.',
-                'details' => [],
-            ],
+            $this->carrybeeCheck($config, $runLiveChecks),
         ];
 
         return [
@@ -229,6 +224,49 @@ class HealthCheckController extends BaseController
         }
     }
 
+    protected function carrybeeCheck(SteadfastsConfig $config, bool $runLiveChecks): array
+    {
+        $environment = $config->carrybee_environment ?: env('CARRYBEE_ENV', 'sandbox');
+        $baseUrl = $environment === 'production'
+            ? ($config->carrybee_production_base_url ?: env('CARRYBEE_PRODUCTION_BASE_URL'))
+            : ($config->carrybee_sandbox_base_url ?: env('CARRYBEE_SANDBOX_BASE_URL', 'https://sandbox.carrybee.com'));
+
+        $details = [
+            'Environment' => $environment,
+            'Base URL' => $baseUrl ?: 'Missing',
+            'Client ID' => filled($config->carrybee_client_id ?: env('CARRYBEE_CLIENT_ID')) ? 'Configured' : 'Missing',
+            'Client Secret' => filled($config->carrybee_client_secret ?: env('CARRYBEE_CLIENT_SECRET')) ? 'Configured' : 'Missing',
+            'Client Context' => filled($config->carrybee_client_context ?: env('CARRYBEE_CLIENT_CONTEXT')) ? 'Configured' : 'Missing',
+            'Enabled' => $config->carrybee_enabled ? 'Yes' : 'No',
+            'Webhook URL' => Route::has('steadfast.webhooks.carrybee') ? route('steadfast.webhooks.carrybee') : 'Route missing',
+            'Webhook Secret' => filled($config->carrybee_webhook_secret ?: env('CARRYBEE_WEBHOOK_SECRET')) ? 'Configured' : 'Not configured',
+            'Balance' => 'Balance not available',
+        ];
+
+        if (! app(CarryBeeCourierService::class)->isConfigured()) {
+            return $this->checkResult('CarryBee', 'not_configured', 'Not configured', 'Enable CarryBee and fill client credentials.', $details);
+        }
+
+        if (! $runLiveChecks) {
+            return $this->checkResult('CarryBee', 'warning', 'Configured', 'Click Run Health Check to test the CarryBee API endpoint.', $details);
+        }
+
+        try {
+            $response = app(CarryBeeCourierService::class)->testConnection();
+            $ok = (bool) ($response['ok'] ?? false);
+
+            return $this->checkResult(
+                'CarryBee',
+                $ok ? 'ok' : 'failed',
+                $ok ? 'Connected' : 'API error',
+                $response['message'] ?? ($ok ? 'CarryBee API endpoint responded. Balance not available.' : 'CarryBee API endpoint failed.'),
+                $details
+            );
+        } catch (\Throwable $exception) {
+            return $this->checkResult('CarryBee', 'failed', 'API error', $exception->getMessage(), $details);
+        }
+    }
+
     protected function smsGatewayChecks(): array
     {
         $bridge = app(SmsGatewayBridge::class);
@@ -305,6 +343,7 @@ class HealthCheckController extends BaseController
             'steadfast' => ['name' => 'SteadFast', 'route' => 'steadfast.webhooks.steadfast', 'enabled' => (bool) $config->steadfast_webhook_enabled, 'secret' => $config->steadfast_webhook_secret],
             'pathao' => ['name' => 'Pathao', 'route' => 'steadfast.webhooks.pathao', 'enabled' => (bool) $config->pathao_webhook_enabled, 'secret' => $config->pathao_webhook_secret],
             'redx' => ['name' => 'RedX', 'route' => 'steadfast.webhooks.redx', 'enabled' => (bool) $config->redx_webhook_enabled, 'secret' => $config->redx_webhook_token],
+            'carrybee' => ['name' => 'CarryBee', 'route' => 'steadfast.webhooks.carrybee', 'enabled' => (bool) $config->carrybee_webhook_enabled, 'secret' => $config->carrybee_webhook_secret],
         ];
 
         $checks = [];

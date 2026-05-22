@@ -105,6 +105,48 @@ class CourierWebhookController extends BaseController
         return $this->success();
     }
 
+    public function carrybee(Request $request): JsonResponse
+    {
+        $config = $this->config();
+        $payload = $request->json()->all() ?: $request->all();
+        $secret = (string) (($config->carrybee_webhook_secret ?? null) ?: env('CARRYBEE_WEBHOOK_SECRET', ''));
+
+        if (($payload['event'] ?? null) === 'webhook.integration') {
+            if (! $this->validCarryBeeSecret($request, $secret)) {
+                $this->saveDisabledLog('carrybee', $payload, 'Invalid CarryBee webhook verification secret.');
+
+                return response()->json(['status' => 'unauthorized'], 403);
+            }
+
+            return response()
+                ->json([
+                    'status' => 'accepted',
+                    'message' => 'CarryBee webhook integration accepted.',
+                ], 202)
+                ->header('X-CB-Webhook-Integration-Header', $secret);
+        }
+
+        if (! (bool) ($config->carrybee_webhook_enabled ?? false)) {
+            $this->saveDisabledLog('carrybee', $payload, 'CarryBee webhook is disabled.');
+
+            return $this->success();
+        }
+
+        if (! $this->validCarryBeeSecret($request, $secret)) {
+            $this->saveDisabledLog('carrybee', $payload, 'Invalid CarryBee webhook secret.');
+
+            return response()->json(['status' => 'unauthorized'], 403);
+        }
+
+        try {
+            $this->processor->processCarryBee($payload);
+        } catch (\Throwable $exception) {
+            $this->saveDisabledLog('carrybee', $payload, $exception->getMessage());
+        }
+
+        return $this->success();
+    }
+
     protected function success(): JsonResponse
     {
         return response()->json([
@@ -163,6 +205,19 @@ class CourierWebhookController extends BaseController
         $provided = (string) $request->query('token', '');
 
         return $provided !== '' && hash_equals($token, $provided);
+    }
+
+    protected function validCarryBeeSecret(Request $request, string $secret): bool
+    {
+        $secret = trim($secret);
+
+        if ($secret === '') {
+            return false;
+        }
+
+        $provided = (string) $request->header('X-CB-Webhook-Integration-Header', '');
+
+        return $provided !== '' && hash_equals($secret, $provided);
     }
 
     protected function saveDisabledLog(string $courier, array $payload, string $error): void

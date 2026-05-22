@@ -22,6 +22,32 @@ The Steadfast API Integration Plugin integrates the Steadfast API into your eCom
 2. Enter your API key, secret key, and other credentials.
 3. Enable or disable features such as fraud check and automatic updates based on your preferences.
 
+### CarryBee Environment Example
+
+Store real CarryBee credentials in `.env` or masked admin settings only. Do not commit real secrets.
+
+```env
+CARRYBEE_ENV=sandbox
+CARRYBEE_SANDBOX_BASE_URL=https://sandbox.carrybee.com
+CARRYBEE_PRODUCTION_BASE_URL=
+CARRYBEE_CLIENT_ID=
+CARRYBEE_CLIENT_SECRET=
+CARRYBEE_CLIENT_CONTEXT=
+CARRYBEE_WEBHOOK_SECRET=
+CARRYBEE_STORE_ID=
+CARRYBEE_TEST_ENDPOINT_PATH=/api/v2/cities
+CARRYBEE_CREATE_ORDER_ENDPOINT_PATH=/api/v2/orders
+CARRYBEE_STATUS_ENDPOINT_PATH=/api/v2/orders/{tracking}/details
+CARRYBEE_STORES_ENDPOINT_PATH=/api/v2/stores
+CARRYBEE_ADDRESS_DETAILS_ENDPOINT_PATH=/api/v2/address-details
+```
+
+CarryBee webhook URL:
+
+```text
+https://yourdomain.com/courier/webhooks/carrybee
+```
+
 ## Support
 For any issues or further assistance, contact:
 

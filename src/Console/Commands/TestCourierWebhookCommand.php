@@ -10,7 +10,7 @@ use Khairulkabir\Steadfast\Services\Webhooks\CourierWebhookProcessor;
 class TestCourierWebhookCommand extends Command
 {
     protected $signature = 'courier:test-webhook
-        {courier : steadfast, pathao, or redx}
+        {courier : steadfast, pathao, redx, or carrybee}
         {--order= : Ecommerce order ID to use}
         {--status= : Raw/event status to simulate}';
 
@@ -26,8 +26,8 @@ class TestCourierWebhookCommand extends Command
 
         $courier = strtolower((string) $this->argument('courier'));
 
-        if (! in_array($courier, ['steadfast', 'pathao', 'redx'], true)) {
-            $this->error('Courier must be steadfast, pathao, or redx.');
+        if (! in_array($courier, ['steadfast', 'pathao', 'redx', 'carrybee'], true)) {
+            $this->error('Courier must be steadfast, pathao, redx, or carrybee.');
 
             return self::FAILURE;
         }
@@ -45,13 +45,19 @@ class TestCourierWebhookCommand extends Command
             return self::FAILURE;
         }
 
-        $payload = $courier === 'pathao'
-            ? $this->pathaoPayload($parcel)
-            : ($courier === 'redx' ? $this->redxPayload($parcel) : $this->steadfastPayload($parcel));
+        $payload = match ($courier) {
+            'pathao' => $this->pathaoPayload($parcel),
+            'redx' => $this->redxPayload($parcel),
+            'carrybee' => $this->carrybeePayload($parcel),
+            default => $this->steadfastPayload($parcel),
+        };
 
-        $log = $courier === 'pathao'
-            ? $processor->processPathao($payload)
-            : ($courier === 'redx' ? $processor->processRedx($payload) : $processor->processSteadFast($payload));
+        $log = match ($courier) {
+            'pathao' => $processor->processPathao($payload),
+            'redx' => $processor->processRedx($payload),
+            'carrybee' => $processor->processCarryBee($payload),
+            default => $processor->processSteadFast($payload),
+        };
 
         $this->table(['Field', 'Value'], [
             ['Webhook Log ID', $log->getKey()],
@@ -111,6 +117,24 @@ class TestCourierWebhookCommand extends Command
             'message_bn' => '',
             'invoice_number' => '#' . $parcel->order_id,
             'delivery_type' => 'regular',
+        ];
+    }
+
+    protected function carrybeePayload(Steadfast $parcel): array
+    {
+        $status = $this->option('status') ?: 'Delivered';
+
+        return [
+            'event' => $status,
+            'tracking_id' => $parcel->steadfast_consignment_id,
+            'merchant_order_id' => '#' . $parcel->order_id,
+            'message' => 'Local CarryBee test webhook from BD Courier Manager.',
+            'updated_at' => now()->toDateTimeString(),
+            'data' => [
+                'tracking_id' => $parcel->steadfast_consignment_id,
+                'merchant_order_id' => '#' . $parcel->order_id,
+                'status' => $status,
+            ],
         ];
     }
 }
