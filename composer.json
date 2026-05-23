@@ -1,7 +1,12 @@
 {
-  "name": "khairulkabir/steadfast",
-  "description": "BD Courier Manager provides courier order management, SteadFast integration, tracking, fraud checking, invoice labels, and delivery status tools for Botble Ecommerce.",
+  "name": "hafsamart/bd-courier-manager",
+  "description": "Bangladesh courier, tracking, SMS automation, SMS campaigns, reports, and multi-courier management for Botble/Shofy.",
   "type": "package",
+  "authors": [
+    {
+      "name": "Hafsa Mart Official"
+    }
+  ],
   "require": {
     "picqer/php-barcode-generator": "v3.2.0" 
   }

@@ -1,16 +1,16 @@
-# Steadfast API Integration Plugin
+# BD Courier Manager
 
 ## Overview
-The Steadfast API Integration Plugin integrates the Steadfast API into your eCommerce platform, allowing seamless order management and shipment tracking. It automatically syncs with courier systems, ensuring efficient order fulfillment and customer satisfaction.
+BD Courier Manager provides Bangladesh courier, tracking, SMS automation, SMS campaigns, reports, and multi-courier management for Botble/Shofy.
 
 ## Key Features
-- **Real-time Shipment Tracking:** Stay updated with real-time tracking through the Steadfast API.
-- **Automated Order Status Updates After Delivery:** Automatically update the order status (delivered, pending, canceled).
+- **Multi-courier Management:** Manage SteadFast, Pathao, RedX, and CarryBee from one plugin.
+- **Real-time Shipment Tracking:** Keep courier status, internal tracking, and public tracking up to date.
+- **Automated Order Status Updates:** Normalize courier delivery statuses for order workflows.
 - **CMS Parcel Sending:** Send parcels from any CMS with ease and efficiency.
 - **Fraud Check Feature:** Detect fraudulent orders with advanced fraud detection.
-- **Auto-Update Delivery Info:** Keep delivery statuses synced and up-to-date automatically.
-- **User-friendly Interface:** Simple and intuitive interface for managing orders, payments, and deliveries.
-- **Bulk-Invoice Print System:** Simple and intuitive interface for Print Invoice.
+- **SMS Automation and Campaigns:** Send status SMS, campaign SMS, and tracking OTP messages.
+- **Invoice and Shipping Label Print:** Print courier-aware invoices and labels.
 
 ## Installation
 1. Upload the plugin files to your eCommerce platform.
@@ -18,9 +18,9 @@ The Steadfast API Integration Plugin integrates the Steadfast API into your eCom
 3. Configure your API credentials in the settings section.
 
 ## Configuration
-1. Navigate to **Settings > Steadfast API**.
-2. Enter your API key, secret key, and other credentials.
-3. Enable or disable features such as fraud check and automatic updates based on your preferences.
+1. Navigate to **BD Courier Manager > Couriers**.
+2. Configure only the courier credentials you will use.
+3. Enable or disable tracking, SMS, fraud check, and reporting settings based on your workflow.
 
 ### CarryBee Environment Example
 
@@ -49,12 +49,7 @@ https://yourdomain.com/courier/webhooks/carrybee
 ```
 
 ## Support
-For any issues or further assistance, contact:
-
-**Developer:** Khairul Kabir  
-- **Email:** khairulkabir.dev@gmail.com  
-- **Phone:** 01980542289  
-- **Facebook:** [Khairul Kabir](https://www.facebook.com/khairulkabir.dev/)
+For support, contact Hafsa Mart Official.
 
 ## License
 This plugin is licensed under the MIT License. See the LICENSE file for details.

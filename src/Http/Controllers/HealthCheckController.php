@@ -66,7 +66,9 @@ class HealthCheckController extends BaseController
 
     protected function buildReport(bool $runLiveChecks): array
     {
-        $config = SteadfastsConfig::query()->firstOrNew();
+        $config = Schema::hasTable('steadfasts_configs')
+            ? SteadfastsConfig::query()->firstOrNew()
+            : new SteadfastsConfig();
 
         $sections = [
             'couriers' => $this->courierChecks($config, $runLiveChecks),
@@ -387,9 +389,14 @@ class HealthCheckController extends BaseController
 
     protected function databaseChecks(): array
     {
-        $required = [
+        $baseTables = [
             'steadfasts',
+            'steadfasts_translations',
             'steadfasts_configs',
+        ];
+
+        $required = [
+            ...$baseTables,
             'courier_timeline_logs',
             'courier_webhook_logs',
             'courier_sms_logs',
@@ -405,7 +412,17 @@ class HealthCheckController extends BaseController
 
         foreach ($required as $table) {
             $exists = Schema::hasTable($table);
-            $checks[] = $this->checkResult($table, $exists ? 'ok' : 'failed', $exists ? 'Exists' : 'Missing', $exists ? 'Database table is ready.' : 'Run migrations before using this feature.', []);
+            $checks[] = $this->checkResult(
+                $table,
+                $exists ? 'ok' : 'failed',
+                $exists ? 'Exists' : 'Missing',
+                $exists
+                    ? 'Database table is ready.'
+                    : (in_array($table, $baseTables, true)
+                        ? 'Required BD Courier Manager table is missing. Run repair migration steps from documentation.'
+                        : 'Run migrations before using this feature.'),
+                []
+            );
         }
 
         return [

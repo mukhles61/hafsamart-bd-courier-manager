@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Botble\Base\Facades\AdminHelper;
+use Botble\Base\Facades\BaseHelper;
 
 Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], function () {
 
@@ -35,7 +36,7 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
         ->name('steadfast.webhooks.carrybee');
 
     AdminHelper::registerRoutes(function () {
-        Route::group(['prefix' => 'steadfasts', 'as' => 'steadfast.'], function () {
+        Route::group(['prefix' => 'bd-courier-manager', 'as' => 'steadfast.'], function () {
             Route::get('dashboard', 'DashboardController@index')->name('dashboard');
             Route::get('couriers', 'CouriersController@index')->name('couriers.index');
             Route::get('couriers/logo/{driver}', 'CouriersController@logo')->name('couriers.logo');
@@ -72,8 +73,8 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::get('logs/courier', 'LogsController@courier')->name('logs.courier');
             Route::get('logs/webhooks', 'LogsController@webhooks')->name('logs.webhooks');
             Route::post('logs/webhooks/{log}/retry', 'LogsController@retryWebhook')->name('logs.webhooks.retry');
-            Route::get('health', 'HealthCheckController@index')->name('health.index');
-            Route::post('health/test-sms', 'HealthCheckController@sendTestSms')->name('health.test-sms');
+            Route::get('health-check', 'HealthCheckController@index')->name('health.index');
+            Route::post('health-check/test-sms', 'HealthCheckController@sendTestSms')->name('health.test-sms');
             Route::get('reports', 'ReportsController@index')->name('reports.index');
             Route::get('reports/export', 'ReportsController@export')->name('reports.export');
             Route::get('orders/{order}/quick-view', 'SteadfastController@quickViewOrder')->name('orders.quick-view');
@@ -92,6 +93,17 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::any('fake-order-check', 'SteadfastController@fakeOrderCheck')->name('fake-order-check');
 
         });
+        Route::get('steadfasts/{path?}', function (?string $path = null) {
+            $path = trim((string) $path, '/');
+            if ($path === 'health' || str_starts_with($path, 'health/')) {
+                $path = 'health-check' . substr($path, strlen('health'));
+            }
+
+            $target = trim(BaseHelper::getAdminPrefix() . '/bd-courier-manager/' . $path, '/');
+
+            return redirect()->to(url($target), 301);
+        })->where('path', '.*');
+
         Route::group(['prefix' => 'settings/steadfasts_configs', 'as' => 'steadfast.steadfasts_configs', 'permission' => 'steadfast.steadfasts_configs'], function () {
             Route::get('/', [
                 'uses' => 'Settings\SteadfastController@edit',
