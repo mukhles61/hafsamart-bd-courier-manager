@@ -11,6 +11,7 @@ use Khairulkabir\Steadfast\Services\Couriers\CarryBeeCourierService;
 use Khairulkabir\Steadfast\Services\PathaoApiService;
 use Khairulkabir\Steadfast\Services\RedxApiService;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
+use Khairulkabir\Steadfast\Services\CourierActivityLogger;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class CouriersController extends BaseController
@@ -98,6 +99,7 @@ class CouriersController extends BaseController
         }
 
         $data = $this->sanitizeSettingsData($data, $config);
+        $oldData = $config->getAttributes();
 
         if ($request->has('carrybee_store_id') && filled($data['carrybee_store_id'] ?? null)) {
             $storeValidation = $this->validateCarryBeeStoreSelection((string) $data['carrybee_store_id']);
@@ -112,6 +114,9 @@ class CouriersController extends BaseController
         }
 
         $config->fill($data)->save();
+
+        $logger = app(CourierActivityLogger::class);
+        $logger->log('update_courier_settings', 'settings', $config, $logger->changedFields($oldData, $config->fresh()->getAttributes()));
 
         return redirect()->route('steadfast.couriers.index')->with('success_msg', 'Courier API settings saved successfully.');
     }
@@ -147,6 +152,12 @@ class CouriersController extends BaseController
         $config->fill($this->sanitizeSettingsData($data, $config))->save();
 
         $result = app(CarryBeeCourierService::class)->testConnection();
+
+        app(CourierActivityLogger::class)->log('test_courier_connection', 'couriers', $config, [
+            'courier' => 'carrybee',
+            'status' => ($result['ok'] ?? false) ? 'success' : 'fail',
+            'message' => $result['message'] ?? null,
+        ]);
 
         if (! ($result['ok'] ?? false)) {
             return redirect()->route('steadfast.couriers.index')->with('error_msg', $result['message'] ?? 'CarryBee connection test failed.');
@@ -189,6 +200,15 @@ class CouriersController extends BaseController
             ->with('carrybee_stores', $stores)
             ->with('carrybee_recommended_store_id', $recommended['id'] ?? null)
             ->with('success_msg', sprintf('CarryBee stores fetched. Select an approved store and save settings. Found %d approved active store(s).', count($validStores)));
+
+        app(CourierActivityLogger::class)->log('fetch_courier_stores', 'couriers', [
+            'courier' => 'carrybee',
+        ], [
+            'courier' => 'carrybee',
+            'store_count' => count($stores),
+            'approved_store_count' => count($validStores),
+            'selected_store' => $savedStoreId ?: null,
+        ]);
 
         if ($savedStoreId !== '' && ! $savedStoreExists) {
             $redirect->with('carrybee_store_warning', 'Current saved Store ID is not available in CarryBee stores list.');

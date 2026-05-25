@@ -14,6 +14,7 @@ use Khairulkabir\Steadfast\Supports\PrintPDFHelper;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Khairulkabir\Steadfast\Henddler\SteadfastHenddler;
 use Khairulkabir\Steadfast\Services\CourierManager;
+use Khairulkabir\Steadfast\Services\CourierActivityLogger;
 use Khairulkabir\Steadfast\Services\CourierTimelineService;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
 use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
@@ -325,8 +326,16 @@ class SteadfastController extends BaseController
 
        
         if (!is_null($type) && $type == "label") {
+            app(CourierActivityLogger::class)->log('print_label', 'orders', $order, [
+                'metadata' => ['type' => 'label'],
+            ]);
+
             return view('plugins/steadfast::invoice.label', $pdfData);
         }
+
+        app(CourierActivityLogger::class)->log('print_invoice', 'orders', $order, [
+            'metadata' => ['type' => 'invoice'],
+        ]);
        
         return view('plugins/steadfast::invoice.index', $pdfData);
     }
@@ -553,6 +562,16 @@ class SteadfastController extends BaseController
                     ? 'plugins/steadfast::invoice.bulk-label' 
                     : 'plugins/steadfast::invoice.bulk';
 
+            app(CourierActivityLogger::class)->log($type == 'label' ? 'bulk_print_label' : 'bulk_print_invoice', 'orders', [
+                'order_id' => null,
+            ], [
+                'metadata' => [
+                    'order_ids' => $orders->pluck('id')->values()->all(),
+                    'order_count' => $orders->count(),
+                    'type' => $type == 'label' ? 'label' : 'invoice',
+                ],
+            ]);
+
         // Render the appropriate view as HTML
             $renderedHtml = view($view, compact('pdfData'))->render();
     
@@ -595,6 +614,18 @@ class SteadfastController extends BaseController
 
         $response = $this->steadfastHandler->placeOrder($ids, $amounts, $driver->code());
 
+        app(CourierActivityLogger::class)->log(count((array) $ids) > 1 ? 'bulk_send_to_courier' : 'send_to_courier', 'orders', [
+            'courier' => $driver->code(),
+        ], [
+            'metadata' => [
+                'order_ids' => array_values((array) $ids),
+                'amounts' => $amounts,
+                'courier' => $driver->code(),
+                'status' => (bool) ($response['status'] ?? false) ? 'success' : 'failed',
+                'message' => $response['message'] ?? null,
+            ],
+        ]);
+
         return response()->json([
             'status' => (bool) ($response['status'] ?? false),
             'message' => $response['message'] ?? "Unable to send order to {$driver->name()}.",
@@ -629,6 +660,16 @@ class SteadfastController extends BaseController
                 $steadfast->courier_status = $newNormalizedStatus;
                 $steadfast->stdf_delivery_status = $newNormalizedStatus;
                 $steadfast->save();
+
+                app(CourierActivityLogger::class)->log('sync_status', 'orders', $steadfast, [
+                    'old_value' => ['courier_status' => $oldNormalizedStatus, 'raw_status' => $oldStatus],
+                    'new_value' => ['courier_status' => $newNormalizedStatus, 'raw_status' => $response['delivery_status']],
+                    'metadata' => [
+                        'order_id' => $steadfast->order_id,
+                        'courier' => $steadfast->courier_driver ?: 'steadfast',
+                        'tracking_code' => $consignmentId,
+                    ],
+                ]);
 
                 if ($oldNormalizedStatus !== $newNormalizedStatus) {
                     $order = Order::find($steadfast->order_id);
@@ -1038,6 +1079,17 @@ class SteadfastController extends BaseController
             // Add each phone's result independently
             $response['data'][] = $phoneResponse;
         }
+
+        app(CourierActivityLogger::class)->log('fraud_check', 'fraud', [
+            'order_id' => null,
+        ], [
+            'metadata' => [
+                'phone_count' => count($response['data']),
+                'cms' => (bool) $cms,
+                'api' => (bool) $api,
+                'phones' => collect($response['data'])->pluck('phone')->take(10)->values()->all(),
+            ],
+        ]);
     
         return response()->json($response);
     }

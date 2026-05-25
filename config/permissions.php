@@ -91,6 +91,11 @@ return [
         'parent_flag' => 'steadfast.index',
     ],
     [
+        'name' => 'Activity Logs',
+        'flag' => 'steadfast.activity-logs.index',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
         'name' => 'Manage BD Courier Manager Health Check',
         'flag' => 'steadfast.health.index',
         'parent_flag' => 'steadfast.index',

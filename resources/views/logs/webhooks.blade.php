@@ -27,13 +27,22 @@
         .bdcm-courier-stats { display: flex; gap: 10px; flex-wrap: wrap; }
         .bdcm-courier-chip { border: 1px solid #dbe3ef; border-radius: 8px; padding: 8px 12px; background: #f8fafc; font-weight: 700; }
         @media (max-width: 1100px) { .bdcm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bdcm-filter { grid-template-columns: 1fr; } .bdcm-header { display: grid; } }
+        @media (max-width: 767px) {
+            .bdcm-page { max-width: 100%; overflow-x: hidden; }
+            .bdcm-header, .bdcm-filter { grid-template-columns: 1fr; }
+            .bdcm-header .btn, .bdcm-filter .btn { width: 100%; }
+            .bdcm-stats { grid-template-columns: 1fr; }
+            .bdcm-card-body { padding: 14px; }
+            .bdcm-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .bdcm-table { min-width: 980px; }
+        }
     </style>
 
     <div class="bdcm-page">
         <div class="bdcm-header">
             <div>
                 <h1 class="bdcm-title">Webhook Logs</h1>
-                <div class="bdcm-subtitle">Real-time courier callbacks from SteadFast and Pathao, with status changes and SMS results.</div>
+                <div class="bdcm-subtitle">Webhook callbacks from SteadFast, Pathao, RedX, and CarryBee, with status changes and processing results.</div>
             </div>
             <a class="btn btn-primary" href="{{ route('steadfast.couriers.index') }}">Courier Settings</a>
         </div>
@@ -71,7 +80,7 @@
                     <input class="bdcm-input" name="search" value="{{ $search }}" placeholder="Search consignment, order, message...">
                     <select class="bdcm-input" name="courier">
                         <option value="">All Couriers</option>
-                        @foreach (['steadfast' => 'SteadFast', 'pathao' => 'Pathao', 'redx' => 'RedX'] as $value => $label)
+                        @foreach (['steadfast' => 'SteadFast', 'pathao' => 'Pathao', 'redx' => 'RedX', 'carrybee' => 'CarryBee'] as $value => $label)
                             <option value="{{ $value }}" @selected($selectedCourier === $value)>{{ $label }}</option>
                         @endforeach
                     </select>

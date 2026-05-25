@@ -6,6 +6,7 @@ use Botble\Base\Http\Controllers\BaseController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Khairulkabir\Steadfast\Models\CourierWebhookLog;
+use Khairulkabir\Steadfast\Services\CourierActivityLogger;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
 use Khairulkabir\Steadfast\Services\Webhooks\CourierWebhookProcessor;
 
@@ -34,6 +35,7 @@ class CourierWebhookController extends BaseController
 
         try {
             $this->processor->processSteadFast($payload);
+            $this->logWebhookActivity('steadfast', $payload, null);
         } catch (\Throwable $exception) {
             $this->saveDisabledLog('steadfast', $payload, $exception->getMessage());
         }
@@ -72,6 +74,7 @@ class CourierWebhookController extends BaseController
 
         try {
             $this->processor->processPathao($payload);
+            $this->logWebhookActivity('pathao', $payload, null);
         } catch (\Throwable $exception) {
             $this->saveDisabledLog('pathao', $payload, $exception->getMessage());
         }
@@ -98,6 +101,7 @@ class CourierWebhookController extends BaseController
 
         try {
             $this->processor->processRedx($payload);
+            $this->logWebhookActivity('redx', $payload, null);
         } catch (\Throwable $exception) {
             $this->saveDisabledLog('redx', $payload, $exception->getMessage());
         }
@@ -140,6 +144,7 @@ class CourierWebhookController extends BaseController
 
         try {
             $this->processor->processCarryBee($payload);
+            $this->logWebhookActivity('carrybee', $payload, null);
         } catch (\Throwable $exception) {
             $this->saveDisabledLog('carrybee', $payload, $exception->getMessage());
         }
@@ -230,6 +235,24 @@ class CourierWebhookController extends BaseController
             'payload_json' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'processed' => false,
             'error_message' => $error,
+        ]);
+
+        $this->logWebhookActivity($courier, $payload, $error);
+    }
+
+    protected function logWebhookActivity(string $courier, array $payload, ?string $error): void
+    {
+        app(CourierActivityLogger::class)->log('webhook_received', 'webhooks', [
+            'courier' => $courier,
+            'tracking_code' => $payload['consignment_id'] ?? $payload['tracking_id'] ?? $payload['tracking_number'] ?? null,
+            'order_code' => $payload['invoice'] ?? $payload['merchant_order_id'] ?? $payload['invoice_number'] ?? null,
+        ], [
+            'courier' => $courier,
+            'event' => $payload['event'] ?? $payload['notification_type'] ?? $payload['status'] ?? null,
+            'status' => $payload['status'] ?? $payload['delivery_status'] ?? null,
+            'tracking' => $payload['consignment_id'] ?? $payload['tracking_id'] ?? $payload['tracking_number'] ?? null,
+            'processed' => $error === null,
+            'error' => $error,
         ]);
     }
 

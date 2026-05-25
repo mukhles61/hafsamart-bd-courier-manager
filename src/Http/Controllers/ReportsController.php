@@ -17,6 +17,7 @@ use Khairulkabir\Steadfast\Models\CourierSmsLog;
 use Khairulkabir\Steadfast\Models\CourierTimelineLog;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
+use Khairulkabir\Steadfast\Services\CourierActivityLogger;
 use Khairulkabir\Steadfast\Services\Sms\SmsCampaignMessageService;
 use Khairulkabir\Steadfast\Services\Tracking\PublicTrackingService;
 use Khairulkabir\Steadfast\Support\OrderContact;
@@ -81,6 +82,11 @@ class ReportsController extends BaseController
         $section = $request->input('section', 'all');
         $config = SteadfastsConfig::query()->firstOrNew();
         $costPerSegment = (float) ($config->sms_campaign_cost_per_segment ?: 0.35);
+
+        app(CourierActivityLogger::class)->log('export_report', 'reports', null, [
+            'report_type' => $section,
+            'filters' => $filters,
+        ]);
 
         $callback = function () use ($filters, $section, $costPerSegment): void {
             $handle = fopen('php://output', 'w');

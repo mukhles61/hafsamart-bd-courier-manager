@@ -14,6 +14,7 @@ use Khairulkabir\Steadfast\Models\CourierSmsLog;
 use Khairulkabir\Steadfast\Models\CourierWebhookLog;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
 use Khairulkabir\Steadfast\Services\Couriers\CarryBeeCourierService;
+use Khairulkabir\Steadfast\Services\CourierActivityLogger;
 use Khairulkabir\Steadfast\Services\PathaoApiService;
 use Khairulkabir\Steadfast\Services\RedxApiService;
 use Khairulkabir\Steadfast\Services\Sms\SmsGatewayBridge;
@@ -34,6 +35,13 @@ class HealthCheckController extends BaseController
             $report = $this->buildReport(false);
         }
 
+        if ($force) {
+            app(CourierActivityLogger::class)->log('run_health_check', 'health_check', null, [
+                'overall_status' => $report['summary']['overall'] ?? null,
+                'warnings_count' => $report['summary']['warnings'] ?? null,
+            ]);
+        }
+
         return view('plugins/steadfast::health.index', [
             'report' => $report,
             'force' => $force,
@@ -52,6 +60,12 @@ class HealthCheckController extends BaseController
             statusKey: 'health_check_test',
             respectThrottle: false
         );
+
+        app(CourierActivityLogger::class)->log('send_test_sms', 'sms', $log, [
+            'phone' => $data['phone'],
+            'provider' => 'sms-gateways',
+            'status' => $log->status,
+        ]);
 
         if ($log->status === 'failed') {
             return redirect()
@@ -301,19 +315,32 @@ class HealthCheckController extends BaseController
             Cache::put('bdcm_queue_last_manual_check_at', $lastManualCheck, now()->addDays(7));
         }
 
+        $cloudPanelCron = '* * * * * cd /home/hafsa_mart/htdocs/hafsamart.com && php artisan queue:work --stop-when-empty --sleep=3 --tries=3 >> /dev/null 2>&1';
+        $supervisorCommand = 'php artisan queue:work --sleep=3 --tries=3 --timeout=90';
+        $queueMessage = $connection === 'sync'
+            ? 'Sync queue works for small tasks but is not recommended for bulk SMS campaigns.'
+            : ($usableConnection ? "QUEUE_CONNECTION={$connection} is configured." : "QUEUE_CONNECTION={$connection} is not a supported queue connection here.");
+        $workerDetected = $lastManualCheck || $connection === 'sync';
+        $workerMessage = $workerDetected
+            ? 'Queue readiness marker detected recently.'
+            : 'Queue worker not detected. Add cron or Supervisor.';
+
         $checks = [
-            $this->checkResult('Queue connection', $usableConnection ? 'ok' : 'failed', $connection, $usableConnection ? "QUEUE_CONNECTION={$connection} is usable for this install." : "QUEUE_CONNECTION={$connection} is not a supported queue connection here.", []),
+            $this->checkResult('Queue connection', $connection === 'sync' ? 'warning' : ($usableConnection ? 'ok' : 'failed'), "QUEUE_CONNECTION={$connection}", $queueMessage, []),
             $this->checkResult('Jobs table', $jobsTable ? 'ok' : ($connection === 'database' ? 'failed' : 'not_configured'), $jobsTable ? 'Exists' : 'Missing', $jobsTable ? "{$pendingJobs} pending job(s)." : 'jobs table is required when QUEUE_CONNECTION=database.', []),
-            $this->checkResult('Failed jobs table', $failedJobsTable ? ($failedJobs > 0 ? 'warning' : 'ok') : 'not_configured', $failedJobsTable ? "{$failedJobs} failed" : 'Missing', $failedJobsTable ? 'Failed jobs table is available.' : 'failed_jobs table is recommended for production.', []),
-            $this->checkResult('Queue worker command', $workerCommandExists ? 'ok' : 'failed', $workerCommandExists ? 'Available' : 'Missing', $workerCommandExists ? 'queue:work command is available. CloudPanel/cPanel cron can run php artisan queue:work --stop-when-empty --sleep=3 --tries=3.' : 'Laravel queue:work command is missing.', []),
-            $this->checkResult('Last manual queue check', $lastManualCheck ? 'ok' : 'not_configured', $lastManualCheck ?: 'Not detected', $lastManualCheck ? 'Health check confirmed queue prerequisites recently.' : 'Click Run Health Check after configuring cron to record a local queue readiness marker.', []),
+            $this->checkResult('Failed jobs table', $failedJobsTable ? ($failedJobs > 0 ? 'warning' : 'ok') : ($connection === 'database' ? 'failed' : 'not_configured'), $failedJobsTable ? "{$failedJobs} failed" : 'Missing', $failedJobsTable ? 'Failed jobs table is available.' : 'failed_jobs table is recommended for production.', []),
+            $this->checkResult('Queue worker command', $workerCommandExists ? 'ok' : 'failed', $workerCommandExists ? 'Available' : 'Missing', $workerCommandExists ? 'queue:work command is available.' : 'Laravel queue:work command is missing.', [
+                'CloudPanel/cPanel cron' => $cloudPanelCron,
+                'VPS/Supervisor command' => $supervisorCommand,
+            ]),
+            $this->checkResult('Queue worker heartbeat', $workerDetected ? ($connection === 'sync' ? 'warning' : 'ok') : 'warning', $lastManualCheck ?: ($connection === 'sync' ? 'Sync queue' : 'Not detected'), $workerMessage, []),
         ];
 
         return [
             'title' => 'Queue Worker',
             'status' => $this->worstStatus($checks),
             'meta' => [
-                'command' => 'php artisan queue:work --stop-when-empty --sleep=3 --tries=3',
+                'command' => $cloudPanelCron . PHP_EOL . $supervisorCommand,
             ],
             'checks' => $checks,
         ];

@@ -650,3 +650,268 @@
         }
     }
 </style>
+<style>
+    .bd-courier-manager-page.bdcm-page,
+    .bdcm-page {
+        display: grid;
+        gap: 18px;
+    }
+
+    .bdcm-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .bdcm-title {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: 0;
+    }
+
+    .bdcm-subtitle {
+        margin-top: 6px;
+        color: #64748b;
+    }
+
+    .bdcm-card {
+        background: #fff;
+        border: 1px solid #dbe3ef;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, .04);
+    }
+
+    .bdcm-card-body {
+        padding: 18px;
+    }
+
+    .bdcm-filter {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+        align-items: end;
+    }
+
+    .bdcm-input {
+        width: 100%;
+        min-height: 40px;
+        border: 1px solid #dbe3ef;
+        border-radius: 6px;
+        padding: 8px 12px;
+        background: #fff;
+    }
+
+    .bdcm-table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .bdcm-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 900px;
+    }
+
+    .bdcm-table th,
+    .bdcm-table td {
+        padding: 12px 10px;
+        border-bottom: 1px solid #edf2f7;
+        vertical-align: top;
+    }
+
+    .bdcm-table th {
+        color: #475569;
+        font-size: 12px;
+        text-transform: uppercase;
+        background: #f8fafc;
+    }
+
+    .bdcm-pill {
+        display: inline-flex;
+        align-items: center;
+        min-height: 24px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 800;
+        background: #e0f2fe;
+        color: #0369a1;
+    }
+
+    .bdcm-muted { color: #64748b; }
+    .bdcm-payload {
+        display: none;
+        margin-top: 10px;
+        padding: 12px;
+        border-radius: 8px;
+        background: #0f172a;
+        color: #e5e7eb;
+        max-height: 320px;
+        overflow: auto;
+        white-space: pre-wrap;
+    }
+
+    @media (max-width: 767px) {
+        .bd-courier-manager-page,
+        .bdcm-page,
+        .bdcm-orders-page,
+        .bdcm-courier-page,
+        .bdcm-sms-page,
+        .bdcm-campaigns,
+        .bdcm-reports {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .bd-courier-manager-page *,
+        .bdcm-page *,
+        .bdcm-orders-page *,
+        .bdcm-courier-page *,
+        .bdcm-sms-page *,
+        .bdcm-campaigns *,
+        .bdcm-reports * {
+            min-width: 0;
+            box-sizing: border-box;
+        }
+
+        .bdcm-header,
+        .bdcm-page-head,
+        .bdcm-card-head,
+        .bdcm-actions,
+        .bdcm-courier-actions,
+        .bdcm-health-actions,
+        .bdcm-filter,
+        .bdcm-date-filter,
+        .bdcm-bulk-actions,
+        .bdcm-courier-filters {
+            display: grid !important;
+            grid-template-columns: 1fr !important;
+            gap: 10px !important;
+            align-items: stretch !important;
+            width: 100% !important;
+        }
+
+        .bdcm-header .btn,
+        .bdcm-page-head .btn,
+        .bdcm-card-head .btn,
+        .bdcm-actions .btn,
+        .bdcm-filter .btn,
+        .bdcm-date-filter .btn,
+        .bdcm-bulk-actions .btn,
+        .bdcm-courier-actions .btn,
+        .bdcm-tabs .btn {
+            width: 100%;
+            justify-content: center;
+            white-space: normal;
+        }
+
+        .bdcm-card,
+        .bdcm-card-body,
+        .bdcm-panel,
+        .bdcm-section,
+        .bdcm-courier-card {
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+
+        .bdcm-card-body,
+        .bdcm-table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .bdcm-tabs,
+        .bdcm-courier-tabs,
+        .bdcm-filter-tabs {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            overflow-x: auto;
+            gap: 8px;
+            padding-bottom: 6px;
+        }
+
+        .bdcm-tabs > *,
+        .bdcm-courier-tabs > *,
+        .bdcm-filter-tabs > * {
+            flex: 0 0 auto;
+        }
+
+        .bdcm-kpi-grid,
+        .bdcm-stats,
+        .bdcm-courier-grid,
+        .bdcm-report-grid {
+            grid-template-columns: 1fr !important;
+        }
+
+        .bdcm-mobile-card-table,
+        .table-has-actions {
+            min-width: 0 !important;
+            border-collapse: separate !important;
+            border-spacing: 0 12px !important;
+        }
+
+        .bdcm-mobile-card-table thead,
+        .table-has-actions thead {
+            display: none !important;
+        }
+
+        .bdcm-mobile-card-table tbody,
+        .bdcm-mobile-card-table tr,
+        .bdcm-mobile-card-table td,
+        .table-has-actions tbody,
+        .table-has-actions tr,
+        .table-has-actions td {
+            display: block !important;
+            width: 100% !important;
+        }
+
+        .bdcm-mobile-card-table tr,
+        .table-has-actions tr {
+            background: #fff;
+            border: 1px solid #dbe3ef;
+            border-radius: 10px;
+            padding: 12px;
+            box-shadow: 0 8px 22px rgba(15, 23, 42, .05);
+        }
+
+        .bdcm-mobile-card-table td,
+        .table-has-actions td {
+            border: 0 !important;
+            padding: 7px 0 !important;
+            text-align: left !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere;
+        }
+
+        .bdcm-mobile-card-table td::before,
+        .table-has-actions td::before {
+            content: attr(data-label);
+            display: block;
+            margin-bottom: 3px;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .table-has-actions td:nth-child(1)::before { content: "Select"; }
+        .table-has-actions td:nth-child(2)::before { content: "Order"; }
+        .table-has-actions td:nth-child(3)::before { content: "Customer"; }
+        .table-has-actions td:nth-child(4)::before { content: "Phone"; }
+        .table-has-actions td:nth-child(5)::before { content: "Date"; }
+        .table-has-actions td:nth-child(6)::before { content: "Courier"; }
+        .table-has-actions td:nth-child(7)::before { content: "Tracking"; }
+        .table-has-actions td:nth-child(8)::before { content: "COD / Total"; }
+        .table-has-actions td:nth-child(9)::before { content: "Status"; }
+        .table-has-actions td:nth-child(10)::before { content: "Actions"; }
+
+        .table-has-actions .dropdown-menu {
+            max-width: calc(100vw - 32px);
+            white-space: normal;
+        }
+    }
+</style>

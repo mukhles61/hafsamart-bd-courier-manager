@@ -69,10 +69,21 @@
                     <div class="bdcm-track-card bdcm-panel">
                         <h2 class="bdcm-section-title">Order Products / Invoice Items</h2>
                         @foreach($order->products as $product)
+                            @php($productUrl = $product->product?->url ?? null)
                             <div class="bdcm-product">
-                                <img src="{{ $product->product_image_url }}" alt="{{ $product->product_name }}">
+                                @if($productUrl)
+                                    <a href="{{ $productUrl }}" target="_blank" rel="noopener">
+                                        <img src="{{ $product->product_image_url }}" alt="{{ $product->product_name }}">
+                                    </a>
+                                @else
+                                    <img src="{{ $product->product_image_url }}" alt="{{ $product->product_name }}">
+                                @endif
                                 <div>
-                                    <strong>{{ \Illuminate\Support\Str::limit($product->product_name, 72) }}</strong>
+                                    @if($productUrl)
+                                        <a href="{{ $productUrl }}" target="_blank" rel="noopener"><strong>{{ \Illuminate\Support\Str::limit($product->product_name, 72) }}</strong></a>
+                                    @else
+                                        <strong>{{ \Illuminate\Support\Str::limit($product->product_name, 72) }}</strong>
+                                    @endif
                                     <span class="bdcm-small-muted">
                                         SKU: {{ $product->product?->sku ?: '-' }} ·
                                         Size: {{ $productOptions($product, 'size') }} ·

@@ -108,10 +108,21 @@
             <div class="bdcm-card bdcm-panel">
                 <h2 class="bdcm-section-title">Order Products</h2>
                 @foreach ($order->products as $product)
+                    @php($productUrl = $product->product?->url ?? null)
                     <div class="bdcm-product">
-                        <img src="{{ $product->product_image_url }}" alt="{{ $product->product_name }}">
+                        @if($productUrl)
+                            <a href="{{ $productUrl }}">
+                                <img src="{{ $product->product_image_url }}" alt="{{ $product->product_name }}">
+                            </a>
+                        @else
+                            <img src="{{ $product->product_image_url }}" alt="{{ $product->product_name }}">
+                        @endif
                         <div>
-                            <strong>{{ \Illuminate\Support\Str::limit($product->product_name, 72) }}</strong>
+                            @if($productUrl)
+                                <a href="{{ $productUrl }}"><strong>{{ \Illuminate\Support\Str::limit($product->product_name, 72) }}</strong></a>
+                            @else
+                                <strong>{{ \Illuminate\Support\Str::limit($product->product_name, 72) }}</strong>
+                            @endif
                             <span class="bdcm-small-muted" style="display: block;">
                                 Size: {{ $productOptions($product, 'size') }} ·
                                 Color: {{ $productOptions($product, 'color') }} ·

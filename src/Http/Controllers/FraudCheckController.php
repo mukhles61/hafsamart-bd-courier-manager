@@ -5,6 +5,7 @@ namespace Khairulkabir\Steadfast\Http\Controllers;
 use Botble\Base\Http\Controllers\BaseController;
 use Illuminate\Http\Request;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
+use Khairulkabir\Steadfast\Services\CourierActivityLogger;
 use Khairulkabir\Steadfast\Services\Fraud\BdcourierFraudService;
 use Khairulkabir\Steadfast\Support\BdcourierResponseNormalizer;
 use Khairulkabir\Steadfast\Support\PhoneNumber;
@@ -31,11 +32,15 @@ class FraudCheckController extends BaseController
         ]);
 
         $config = $this->config();
+        $oldData = $config->getAttributes();
         $config->fill([
             'bdcourier_API' => (bool) ($data['bdcourier_API'] ?? false),
             'bdcourier_auth' => trim((string) ($data['bdcourier_auth'] ?? '')),
         ]);
         $config->save();
+
+        $logger = app(CourierActivityLogger::class);
+        $logger->log('update_fraud_settings', 'fraud', $config, $logger->changedFields($oldData, $config->fresh()->getAttributes()));
 
         return redirect()->route('steadfast.fraud.index')->with('success_msg', 'Fraud check settings saved successfully.');
     }
@@ -58,6 +63,12 @@ class FraudCheckController extends BaseController
         if (($result['ok'] ?? false) && is_array($result['data'] ?? null)) {
             $result['normalized'] = app(BdcourierResponseNormalizer::class)->normalize($result['data']);
         }
+
+        app(CourierActivityLogger::class)->log('fraud_check', 'fraud', null, [
+            'phone' => $phone,
+            'status' => ($result['ok'] ?? false) ? 'success' : 'failed',
+            'summary' => $result['normalized']['summary'] ?? null,
+        ]);
 
         return redirect()
             ->route('steadfast.fraud.index')

@@ -13,6 +13,7 @@ use Khairulkabir\Steadfast\Models\CourierSmsCampaignTemplate;
 use Khairulkabir\Steadfast\Models\CourierSmsContact;
 use Khairulkabir\Steadfast\Models\CourierSmsImportBatch;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
+use Khairulkabir\Steadfast\Services\CourierActivityLogger;
 use Khairulkabir\Steadfast\Services\Sms\SmsCampaignMessageService;
 use Khairulkabir\Steadfast\Services\Sms\SmsCampaignRecipientResolver;
 use Khairulkabir\Steadfast\Services\Sms\SmsGatewayBridge;
@@ -64,6 +65,13 @@ class SmsCampaignController extends BaseController
             'status' => 'draft',
         ]));
 
+        app(CourierActivityLogger::class)->log('create_sms_campaign', 'sms_campaigns', $campaign, [
+            'name' => $campaign->name,
+            'target_type' => $campaign->target_type,
+            'total_recipients' => $campaign->total_recipients,
+            'estimated_cost' => $campaign->estimated_cost,
+        ]);
+
         return redirect()
             ->route('steadfast.sms-campaigns.index', ['campaign' => $campaign->getKey()])
             ->with('success_msg', 'Campaign draft saved. Preview recipients before sending.');
@@ -79,12 +87,17 @@ class SmsCampaignController extends BaseController
         $recipients = $resolver->resolve($data['target_type'], $data['filters_json'], (bool) $this->settings()->sms_campaign_respect_opt_out);
         $segments = $messageService->segmentCount($data['message']);
 
+        $oldData = $campaign->getAttributes();
+
         $campaign->update(array_merge($data, [
             'total_recipients' => $recipients->count(),
             'pending_count' => $recipients->count(),
             'estimated_segments' => $segments,
             'estimated_cost' => $messageService->estimateCost($recipients->count(), $segments, (float) ($this->settings()->sms_campaign_cost_per_segment ?: 0)),
         ]));
+
+        $logger = app(CourierActivityLogger::class);
+        $logger->log('update_sms_campaign', 'sms_campaigns', $campaign, $logger->changedFields($oldData, $campaign->fresh()->getAttributes()));
 
         return redirect()
             ->route('steadfast.sms-campaigns.index', ['campaign' => $campaign->getKey()])
@@ -190,6 +203,13 @@ class SmsCampaignController extends BaseController
 
         $this->refreshCampaignStats($campaign, false);
 
+        app(CourierActivityLogger::class)->log('start_sms_campaign', 'sms_campaigns', $campaign, [
+            'name' => $campaign->name,
+            'recipient_count' => $recipients->count(),
+            'batch_size' => $batchSize,
+            'delay_between_sms_seconds' => $delay,
+        ]);
+
         return redirect()
             ->route('steadfast.sms-campaigns.index', ['campaign' => $campaign->getKey()])
             ->with('success_msg', 'Campaign queued. Run queue worker to process SMS safely.');
@@ -226,6 +246,17 @@ class SmsCampaignController extends BaseController
 
         $this->refreshCampaignStats($campaign, ! in_array($campaign->status, ['paused', 'cancelled'], true));
 
+        $auditAction = match ($action) {
+            'pause' => 'pause_sms_campaign',
+            'cancel' => 'cancel_sms_campaign',
+            default => 'update_sms_campaign',
+        };
+
+        app(CourierActivityLogger::class)->log($auditAction, 'sms_campaigns', $campaign, [
+            'campaign_action' => $action,
+            'status' => $campaign->status,
+        ]);
+
         return redirect()->back()->with('success_msg', 'Campaign action completed.');
     }
 
@@ -234,6 +265,11 @@ class SmsCampaignController extends BaseController
         if (! in_array($campaign->status, ['draft', 'cancelled', 'failed'], true)) {
             return redirect()->back()->with('error_msg', 'Only draft/cancelled/failed campaigns can be deleted.');
         }
+
+        app(CourierActivityLogger::class)->log('delete_sms_campaign', 'sms_campaigns', $campaign, [
+            'name' => $campaign->name,
+            'status' => $campaign->status,
+        ]);
 
         $campaign->delete();
 
@@ -254,6 +290,13 @@ class SmsCampaignController extends BaseController
         }
 
         $log = $bridge->sendRaw($phone, $request->input('message'), statusKey: 'campaign_test', respectThrottle: false);
+
+        app(CourierActivityLogger::class)->log('send_test_sms', 'sms', $log, [
+            'phone' => $phone,
+            'provider' => 'sms-gateways',
+            'status' => $log->status,
+            'campaign_test' => true,
+        ]);
 
         return redirect()->back()->with($log->status === 'failed' ? 'error_msg' : 'success_msg', $log->status === 'failed' ? ($log->response ?: 'SMS failed.') : 'Test SMS sent to gateway.');
     }

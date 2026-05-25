@@ -176,7 +176,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-fraud',
-                    'priority' => 9,
+                    'priority' => 10,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Fraud Check',
                     'icon' => 'ti ti-shield-check',
@@ -186,7 +186,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-health',
-                    'priority' => 10,
+                    'priority' => 11,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Health Check',
                     'icon' => 'fa fa-heartbeat',
@@ -196,7 +196,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-reports',
-                    'priority' => 11,
+                    'priority' => 12,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Reports',
                     'icon' => 'ti ti-report-analytics',
@@ -205,8 +205,18 @@ class SteadfastServiceProvider extends ServiceProvider
                 ]);
 
                 DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-activity-logs',
+                    'priority' => 13,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Activity Logs',
+                    'icon' => 'ti ti-activity',
+                    'url' => route('steadfast.activity-logs.index'),
+                    'permissions' => ['steadfast.activity-logs.index'],
+                ]);
+
+                DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-general-settings',
-                    'priority' => 12,
+                    'priority' => 14,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Settings',
                     'icon' => 'ti ti-settings',

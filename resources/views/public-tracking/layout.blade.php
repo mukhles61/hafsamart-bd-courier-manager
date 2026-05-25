@@ -358,6 +358,20 @@
         .bdcm-product { grid-template-columns: 44px minmax(0, 1fr); }
         .bdcm-product > strong { grid-column: 2; }
     }
+
+    @media (max-width: 767px) {
+        .bdcm-public-tracking { overflow-x: hidden; }
+        .bdcm-shell { width: min(100% - 18px, 980px); }
+        .bdcm-detail-row { display: grid; grid-template-columns: 1fr; gap: 4px; }
+        .bdcm-detail-row strong { text-align: left; overflow-wrap: anywhere; }
+        .bdcm-product {
+            grid-template-columns: 52px minmax(0, 1fr);
+            align-items: start;
+        }
+        .bdcm-product > strong { grid-column: 2; justify-self: start; }
+        .bdcm-product a { color: var(--bdcm-blue); overflow-wrap: anywhere; }
+        .bdcm-current-status { font-size: 23px; }
+    }
 </style>
 
 <section class="bdcm-public-tracking">

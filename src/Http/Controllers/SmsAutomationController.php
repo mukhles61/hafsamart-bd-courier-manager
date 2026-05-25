@@ -9,6 +9,7 @@ use Illuminate\Validation\Rule;
 use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Khairulkabir\Steadfast\Models\CourierSmsLog;
 use Khairulkabir\Steadfast\Models\CourierSmsTemplate;
+use Khairulkabir\Steadfast\Services\CourierActivityLogger;
 use Khairulkabir\Steadfast\Services\Sms\CourierSmsTemplateRenderer;
 use Khairulkabir\Steadfast\Services\Sms\SmsGatewayBridge;
 
@@ -58,6 +59,11 @@ class SmsAutomationController extends BaseController
             );
         }
 
+        app(CourierActivityLogger::class)->log('update_sms_automation', 'sms_automation', null, [
+            'template_count' => count($data['templates']),
+            'enabled_count' => collect($data['templates'])->filter(fn ($template) => (bool) ($template['is_enabled'] ?? false))->count(),
+        ]);
+
         return redirect()->back()->with('success_msg', 'Courier SMS templates updated successfully.');
     }
 
@@ -73,6 +79,12 @@ class SmsAutomationController extends BaseController
             message: $data['message'],
             statusKey: 'test',
         );
+
+        app(CourierActivityLogger::class)->log('send_test_sms', 'sms', $log, [
+            'phone' => $data['phone'],
+            'provider' => 'sms-gateways',
+            'status' => $log->status,
+        ]);
 
         if ($log->status === 'failed') {
             return redirect()->back()->withErrors($log->response ?: 'Test SMS failed.');

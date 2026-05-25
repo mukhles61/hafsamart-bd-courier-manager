@@ -73,6 +73,11 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::get('logs/courier', 'LogsController@courier')->name('logs.courier');
             Route::get('logs/webhooks', 'LogsController@webhooks')->name('logs.webhooks');
             Route::post('logs/webhooks/{log}/retry', 'LogsController@retryWebhook')->name('logs.webhooks.retry');
+            Route::get('activity-logs', [
+                'uses' => 'ActivityLogController@index',
+                'as' => 'activity-logs.index',
+                'permission' => 'steadfast.activity-logs.index',
+            ]);
             Route::get('health-check', 'HealthCheckController@index')->name('health.index');
             Route::post('health-check/test-sms', 'HealthCheckController@sendTestSms')->name('health.test-sms');
             Route::get('reports', 'ReportsController@index')->name('reports.index');
@@ -93,6 +98,12 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::any('fake-order-check', 'SteadfastController@fakeOrderCheck')->name('fake-order-check');
 
         });
+        Route::get('steadfasts/activity-logs', [
+            'uses' => 'ActivityLogController@index',
+            'as' => 'steadfast.activity-logs.legacy',
+            'permission' => 'steadfast.activity-logs.index',
+        ]);
+
         Route::get('steadfasts/{path?}', function (?string $path = null) {
             $path = trim((string) $path, '/');
             if ($path === 'health' || str_starts_with($path, 'health/')) {
