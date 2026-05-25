@@ -1,11 +1,22 @@
 @php
     $shopName = $config->tracking_shop_name ?: $config->business_name ?: 'Hafsa Mart';
+    $favicon = class_exists('Theme') ? rescue(fn () => Theme::getFavicon(), null, false) : null;
+    $faviconUrl = $favicon && class_exists('RvMedia') ? RvMedia::getImageUrl($favicon) : url('/favicon.ico');
+    $faviconType = $favicon && class_exists('RvMedia') ? rescue(fn () => RvMedia::getMimeType($favicon), 'image/x-icon') : 'image/x-icon';
 @endphp
 
-@push('header')
+<!doctype html>
+<html lang="{{ app()->getLocale() }}">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=1" name="viewport">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Track Order') - {{ $shopName }}</title>
-@endpush
-
+    <link rel="icon" href="{{ $faviconUrl }}" type="{{ $faviconType }}">
+    <link rel="shortcut icon" href="{{ $faviconUrl }}" type="{{ $faviconType }}">
+</head>
+<body>
 <style>
     .bdcm-public-tracking {
         --bdcm-blue: #206bc4;
@@ -356,3 +367,5 @@
 </section>
 
 @yield('scripts')
+</body>
+</html>

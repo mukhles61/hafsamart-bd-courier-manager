@@ -28,7 +28,7 @@ class CarryBeeDriver implements CourierDriverInterface
 
     public function logo(): ?string
     {
-        return null;
+        return route('steadfast.couriers.logo', ['driver' => $this->code()]);
     }
 
     public function isEnabled(): bool

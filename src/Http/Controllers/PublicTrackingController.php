@@ -3,7 +3,6 @@
 namespace Khairulkabir\Steadfast\Http\Controllers;
 
 use Botble\Base\Http\Controllers\BaseController;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Khairulkabir\Steadfast\Services\Tracking\PublicTrackingService;
 
@@ -143,19 +142,8 @@ class PublicTrackingController extends BaseController
         return (bool) ($tracking->config()->public_tracking_enabled ?? true);
     }
 
-    protected function renderTrackingView(string $view, array $data): string|View
+    protected function renderTrackingView(string $view, array $data)
     {
-        if (class_exists('Theme')) {
-            \Theme::breadcrumb()
-                ->add('Track Order', route('steadfast.public-tracking.index'));
-
-            return \Theme::scope(
-                'bd-courier-manager-public-tracking',
-                $data,
-                "plugins/steadfast::public-tracking.{$view}"
-            )->render();
-        }
-
         return view("plugins/steadfast::public-tracking.{$view}", $data);
     }
 }

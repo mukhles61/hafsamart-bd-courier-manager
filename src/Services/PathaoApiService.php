@@ -128,13 +128,17 @@ class PathaoApiService
         return [
             'ok' => true,
             'status' => 200,
-            'message' => 'Pathao locations synced successfully.',
+            'message' => $stores['count'] > 0
+                ? 'Pathao locations synced successfully.'
+                : 'Pathao API returned an empty stores list. Check that the merchant account has an approved store and the base URL matches the credential environment.',
             'counts' => [
                 'stores' => $stores['count'],
                 'cities' => $cities['count'],
                 'zones' => $zones['count'],
                 'areas' => $areas['count'],
             ],
+            'first_store_id' => $stores['first_store_id'] ?? null,
+            'first_store_name' => $stores['first_store_name'] ?? null,
         ];
     }
 
@@ -329,6 +333,8 @@ class PathaoApiService
         $count = 0;
         $firstCityId = null;
         $firstZoneId = null;
+        $firstStoreId = null;
+        $firstStoreName = null;
 
         foreach ($items as $item) {
             $pathaoId = (int) ($item[$idKey] ?? 0);
@@ -349,6 +355,8 @@ class PathaoApiService
             );
 
             if ($type === 'store') {
+                $firstStoreId ??= $pathaoId;
+                $firstStoreName ??= $name;
                 $firstCityId ??= (int) ($item['city_id'] ?? 0) ?: null;
                 $firstZoneId ??= (int) ($item['zone_id'] ?? 0) ?: null;
             }
@@ -360,6 +368,8 @@ class PathaoApiService
             'count' => $count,
             'first_city_id' => $firstCityId,
             'first_zone_id' => $firstZoneId,
+            'first_store_id' => $firstStoreId,
+            'first_store_name' => $firstStoreName,
         ];
     }
 

@@ -449,6 +449,13 @@
                                 <label class="form-label">Integration Verification Secret</label>
                                 <input class="form-control" name="pathao_webhook_integration_secret" type="password" value="{{ old('pathao_webhook_integration_secret', $config->pathao_webhook_integration_secret) }}" autocomplete="off">
                             </div>
+                            <div class="full d-flex flex-wrap gap-2">
+                                <button class="btn btn-info" type="submit" formaction="{{ route('steadfast.couriers.pathao.sync-locations') }}">
+                                    <x-core::icon name="ti ti-building-store" />
+                                    Fetch Pathao Stores
+                                </button>
+                            </div>
+                            <div class="bdcm-courier-note full">Fetch Pathao Stores authenticates with the saved credentials, loads available stores, and selects the first store automatically when no Store ID is saved. If the API returns no stores, check store approval and the base URL environment.</div>
                         </div>
                     </div>
                 </details>
@@ -558,8 +565,9 @@
                         @php
                             $carrybeeStores = $carrybeeStores ?? session('carrybee_stores', []);
                             $selectedCarrybeeStoreId = $selectedCarrybeeStoreId ?? old('carrybee_store_id', $config->carrybee_store_id ?: session('carrybee_recommended_store_id', ''));
-                            $validCarrybeeStores = array_values(array_filter($carrybeeStores, static fn ($store) => (bool) data_get($store, 'approved') && (bool) data_get($store, 'active')));
+                            $validCarrybeeStores = array_values(array_filter($carrybeeStores, static fn ($store) => (bool) data_get($store, 'valid_for_create')));
                             $currentCarrybeeStoreReturned = $selectedCarrybeeStoreId && collect($carrybeeStores)->contains(fn ($store) => (string) data_get($store, 'id') === (string) $selectedCarrybeeStoreId);
+                            $selectedCarrybeeStore = $selectedCarrybeeStoreId ? collect($carrybeeStores)->first(fn ($store) => (string) data_get($store, 'id') === (string) $selectedCarrybeeStoreId) : null;
                         @endphp
                         <div class="bdcm-courier-form-grid">
                             <label class="form-check form-switch full">
@@ -630,6 +638,9 @@
                             @if ($selectedCarrybeeStoreId && ! $currentCarrybeeStoreReturned && ! empty($carrybeeStores))
                                 <div class="alert alert-warning full mb-0">Current saved Store ID is not available in CarryBee stores list.</div>
                             @endif
+                            @if ($selectedCarrybeeStore && ! data_get($selectedCarrybeeStore, 'valid_for_create'))
+                                <div class="alert alert-warning full mb-0">CarryBee store found but not approved/selectable for API parcel creation. Contact CarryBee support to approve Store ID {{ data_get($selectedCarrybeeStore, 'id') }}.</div>
+                            @endif
                             <div class="full d-flex flex-wrap gap-2">
                                 <button class="btn btn-info" type="submit" formaction="{{ route('steadfast.couriers.carrybee.test-connection') }}">
                                     <x-core::icon name="ti ti-plug-connected" />
@@ -655,14 +666,14 @@
                                         </thead>
                                         <tbody>
                                             @foreach ($carrybeeStores as $store)
-                                                @php($isSelectableCarrybeeStore = (bool) data_get($store, 'approved') && (bool) data_get($store, 'active'))
+                                                @php($isSelectableCarrybeeStore = (bool) data_get($store, 'valid_for_create'))
                                                 <tr>
                                                     <td>{{ data_get($store, 'id') }}</td>
                                                     <td>{{ data_get($store, 'name', '-') }}</td>
                                                     <td>{{ data_get($store, 'status', data_get($store, 'approved') ? 'approved' : '-') }}</td>
                                                     <td>{{ data_get($store, 'is_active') === null ? (data_get($store, 'active') ? 'Yes' : '-') : (data_get($store, 'is_active') ? 'Yes' : 'No') }}</td>
                                                     <td>{{ data_get($store, 'is_default_pickup_store') ? 'Yes' : 'No' }}</td>
-                                                    <td>{{ $isSelectableCarrybeeStore ? 'Yes' : 'No' }}</td>
+                                                    <td>{{ data_get($store, 'selectable') ? 'Yes' : 'No' }}</td>
                                                 </tr>
                                             @endforeach
                                         </tbody>
@@ -703,7 +714,7 @@
                                     </div>
                                 </div>
                             </details>
-                            <div class="bdcm-courier-note full">CarryBee uses Default CarryBee Store ID as the pickup store for parcel creation. Endpoint paths use official API v2 defaults and are available only in advanced settings.</div>
+                            <div class="bdcm-courier-note full">CarryBee API credentials can be connected while parcel sending is blocked by store approval. A store must be active, approved, and selectable before it can be used for parcel creation.</div>
                         </div>
                     </div>
                 </details>

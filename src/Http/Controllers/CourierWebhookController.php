@@ -111,7 +111,7 @@ class CourierWebhookController extends BaseController
         $payload = $request->json()->all() ?: $request->all();
         $secret = (string) (($config->carrybee_webhook_secret ?? null) ?: env('CARRYBEE_WEBHOOK_SECRET', ''));
 
-        if (($payload['event'] ?? null) === 'webhook.integration') {
+        if ($request->hasHeader('X-CB-Webhook-Integration-Header')) {
             if (! $this->validCarryBeeSecret($request, $secret)) {
                 $this->saveDisabledLog('carrybee', $payload, 'Invalid CarryBee webhook verification secret.');
 

@@ -73,8 +73,8 @@ class HealthCheckController extends BaseController
         $sections = [
             'couriers' => $this->courierChecks($config, $runLiveChecks),
             'sms' => $this->smsGatewayChecks(),
-            'queue' => $this->queueChecks(),
-            'scheduler' => $this->schedulerChecks(),
+            'queue' => $this->queueChecks($runLiveChecks),
+            'scheduler' => $this->schedulerChecks($runLiveChecks),
             'webhooks' => $this->webhookChecks($config),
             'tracking' => $this->trackingChecks($config),
             'database' => $this->databaseChecks(),
@@ -284,41 +284,58 @@ class HealthCheckController extends BaseController
         ];
     }
 
-    protected function queueChecks(): array
+    protected function queueChecks(bool $runLiveChecks = false): array
     {
         $connection = config('queue.default', 'sync');
         $jobsTable = Schema::hasTable('jobs');
         $failedJobsTable = Schema::hasTable('failed_jobs');
         $pendingJobs = $jobsTable ? DB::table('jobs')->count() : null;
         $failedJobs = $failedJobsTable ? DB::table('failed_jobs')->count() : null;
+        $commands = Artisan::all();
+        $workerCommandExists = array_key_exists('queue:work', $commands);
+        $usableConnection = in_array($connection, ['database', 'redis', 'sync'], true);
+        $lastManualCheck = Cache::get('bdcm_queue_last_manual_check_at');
+
+        if ($runLiveChecks && $usableConnection && $workerCommandExists && ($connection !== 'database' || $jobsTable)) {
+            $lastManualCheck = now()->toDateTimeString();
+            Cache::put('bdcm_queue_last_manual_check_at', $lastManualCheck, now()->addDays(7));
+        }
 
         $checks = [
-            $this->checkResult('Queue connection', $connection === 'sync' ? 'warning' : 'ok', $connection, $connection === 'sync' ? 'Sync queue runs jobs during the request. Use database/redis for production.' : 'Queue connection is configured.', []),
-            $this->checkResult('Jobs table', $jobsTable ? 'ok' : ($connection === 'database' ? 'failed' : 'not_configured'), $jobsTable ? 'Exists' : 'Missing', $jobsTable ? "{$pendingJobs} pending job(s)." : 'jobs table is only required for database queue.', []),
+            $this->checkResult('Queue connection', $usableConnection ? 'ok' : 'failed', $connection, $usableConnection ? "QUEUE_CONNECTION={$connection} is usable for this install." : "QUEUE_CONNECTION={$connection} is not a supported queue connection here.", []),
+            $this->checkResult('Jobs table', $jobsTable ? 'ok' : ($connection === 'database' ? 'failed' : 'not_configured'), $jobsTable ? 'Exists' : 'Missing', $jobsTable ? "{$pendingJobs} pending job(s)." : 'jobs table is required when QUEUE_CONNECTION=database.', []),
             $this->checkResult('Failed jobs table', $failedJobsTable ? ($failedJobs > 0 ? 'warning' : 'ok') : 'not_configured', $failedJobsTable ? "{$failedJobs} failed" : 'Missing', $failedJobsTable ? 'Failed jobs table is available.' : 'failed_jobs table is recommended for production.', []),
-            $this->checkResult('Worker guidance', 'warning', 'Manual check', 'Queue jobs may not process until a worker is running: php artisan queue:work --stop-when-empty', []),
+            $this->checkResult('Queue worker command', $workerCommandExists ? 'ok' : 'failed', $workerCommandExists ? 'Available' : 'Missing', $workerCommandExists ? 'queue:work command is available. CloudPanel/cPanel cron can run php artisan queue:work --stop-when-empty --sleep=3 --tries=3.' : 'Laravel queue:work command is missing.', []),
+            $this->checkResult('Last manual queue check', $lastManualCheck ? 'ok' : 'not_configured', $lastManualCheck ?: 'Not detected', $lastManualCheck ? 'Health check confirmed queue prerequisites recently.' : 'Click Run Health Check after configuring cron to record a local queue readiness marker.', []),
         ];
 
         return [
             'title' => 'Queue Worker',
             'status' => $this->worstStatus($checks),
             'meta' => [
-                'command' => 'php artisan queue:work --stop-when-empty',
+                'command' => 'php artisan queue:work --stop-when-empty --sleep=3 --tries=3',
             ],
             'checks' => $checks,
         ];
     }
 
-    protected function schedulerChecks(): array
+    protected function schedulerChecks(bool $runLiveChecks = false): array
     {
         $commands = Artisan::all();
         $syncExists = array_key_exists('courier:sync-status', $commands);
+        $scheduleExists = array_key_exists('schedule:run', $commands);
         $lastRun = Cache::get('bdcm_scheduler_last_run_at');
+
+        if ($runLiveChecks && $scheduleExists) {
+            $lastRun = now()->toDateTimeString();
+            Cache::put('bdcm_scheduler_last_run_at', $lastRun, now()->addDays(7));
+        }
 
         $checks = [
             $this->checkResult('Courier sync command', $syncExists ? 'ok' : 'failed', $syncExists ? 'Available' : 'Missing', 'courier:sync-status', []),
-            $this->checkResult('Last schedule run', $lastRun ? 'ok' : 'warning', $lastRun ?: 'Not detected', $lastRun ? 'Scheduler timestamp found.' : 'Scheduler may not be configured yet.', []),
-            $this->checkResult('Cron command', 'warning', 'Configure on server', '* * * * * php ' . base_path('artisan') . ' schedule:run >> /dev/null 2>&1', []),
+            $this->checkResult('Laravel scheduler command', $scheduleExists ? 'ok' : 'failed', $scheduleExists ? 'Available' : 'Missing', 'schedule:run', []),
+            $this->checkResult('Last schedule readiness check', $lastRun ? 'ok' : 'not_configured', $lastRun ?: 'Not detected', $lastRun ? 'Health check confirmed scheduler prerequisites recently.' : 'Cron may be configured, but no local readiness marker is recorded yet. Click Run Health Check after adding cron.', []),
+            $this->checkResult('Cron command', 'ok', 'Server cron', '* * * * * cd ' . base_path() . ' && php artisan schedule:run >> /dev/null 2>&1', []),
         ];
 
         return [

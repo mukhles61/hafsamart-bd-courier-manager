@@ -187,13 +187,13 @@ class CarryBeeCourierService
             }
         }
 
-        return [
-            'ok' => (bool) ($matched && ($matched['active'] ?? false) && ($matched['approved'] ?? false)),
-            'message' => $matched
-                ? (($matched['active'] ?? false) && ($matched['approved'] ?? false)
-                    ? 'Saved CarryBee Store ID is active and approved.'
-                    : 'Saved CarryBee Store ID exists but is not active and approved.')
-                : 'Saved CarryBee Store ID was not found in CarryBee stores response.',
+            return [
+                'ok' => (bool) ($matched && ($matched['valid_for_create'] ?? false)),
+                'message' => $matched
+                    ? (($matched['valid_for_create'] ?? false)
+                        ? 'Saved CarryBee Store ID is active, approved, and selectable.'
+                        : $this->storeNotSelectableMessage($matched))
+                    : 'Saved CarryBee Store ID was not found in CarryBee stores response.',
             'saved_store_id' => $storeId,
             'matched_store' => $matched,
             'summary' => $this->storesSummary($stores),
@@ -619,9 +619,11 @@ class CarryBeeCourierService
             $isApproved = Arr::get($store, 'is_approved') ?? Arr::get($store, 'approved');
             $isActive = Arr::get($store, 'is_active') ?? Arr::get($store, 'active');
             $isDefaultPickup = Arr::get($store, 'is_default_pickup_store') ?? Arr::get($store, 'is_default') ?? Arr::get($store, 'default');
+            $isSelectable = Arr::get($store, 'is_selectable') ?? Arr::get($store, 'selectable') ?? Arr::get($store, 'valid_for_create');
 
-            $approved = $status === 'approved' || $isApproved === true || $isApproved === 1 || $isApproved === '1';
-            $active = $isActive === null ? true : (bool) $isActive;
+            $approved = $status === 'approved' || $this->truthyApiFlag($isApproved);
+            $active = $isActive === null ? true : $this->truthyApiFlag($isActive);
+            $selectable = $isSelectable === null ? $approved : $this->truthyApiFlag($isSelectable);
 
             return [
                 'id' => (string) $id,
@@ -631,9 +633,11 @@ class CarryBeeCourierService
                 'is_active' => $isActive,
                 'is_approved' => $isApproved,
                 'is_default_pickup_store' => $isDefaultPickup,
+                'is_selectable' => $isSelectable,
                 'approved' => $approved,
                 'active' => $active,
-                'valid_for_create' => $approved && $active,
+                'selectable' => $selectable,
+                'valid_for_create' => $approved && $active && $selectable,
                 'default' => (bool) $isDefaultPickup,
             ];
         }, $items)));
@@ -645,10 +649,38 @@ class CarryBeeCourierService
             'total' => count($stores),
             'active' => count(array_filter($stores, fn (array $store) => (bool) ($store['active'] ?? false))),
             'approved' => count(array_filter($stores, fn (array $store) => (bool) ($store['approved'] ?? false))),
-            'active_and_approved' => count(array_filter($stores, fn (array $store) => (bool) ($store['active'] ?? false) && (bool) ($store['approved'] ?? false))),
+            'selectable' => count(array_filter($stores, fn (array $store) => (bool) ($store['selectable'] ?? false))),
+            'active_and_approved' => count(array_filter($stores, fn (array $store) => (bool) ($store['valid_for_create'] ?? false))),
             'default_pickup' => count(array_filter($stores, fn (array $store) => (bool) ($store['default'] ?? false))),
             'store_ids' => array_values(array_map(fn (array $store) => (string) ($store['id'] ?? ''), $stores)),
         ];
+    }
+
+    public function storeNotSelectableMessage(array $store): string
+    {
+        $storeId = $store['id'] ?? $this->config->carrybee_store_id ?? 'unknown';
+
+        return sprintf(
+            'CarryBee store found but not approved/selectable for API parcel creation. Contact CarryBee support to approve Store ID %s.',
+            (string) ($storeId ?: 'unknown')
+        );
+    }
+
+    protected function truthyApiFlag(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (is_numeric($value)) {
+            return (int) $value === 1;
+        }
+
+        if (is_string($value)) {
+            return in_array(strtolower(trim($value)), ['1', 'true', 'yes', 'active', 'approved'], true);
+        }
+
+        return false;
     }
 
     protected function phoneFormatCandidates(string $phone): array

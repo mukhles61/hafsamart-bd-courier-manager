@@ -173,10 +173,15 @@ class CouriersController extends BaseController
         $savedStoreExists = $savedStoreId !== '' && collect($stores)->contains(fn (array $store) => (string) ($store['id'] ?? '') === $savedStoreId);
 
         if (! $validStores) {
+            $firstStore = $stores[0] ?? null;
+            $message = $firstStore
+                ? $carryBeeService->storeNotSelectableMessage($firstStore)
+                : 'No CarryBee pickup store found. Confirm the API environment/base URL and create a pickup store in CarryBee.';
+
             return redirect()
                 ->route('steadfast.couriers.index')
                 ->with('carrybee_stores', $stores)
-                ->with('error_msg', 'No approved CarryBee pickup store found. Please create/approve store in CarryBee.');
+                ->with('error_msg', $message);
         }
 
         $redirect = redirect()
@@ -216,12 +221,25 @@ class CouriersController extends BaseController
         }
 
         $counts = $result['counts'] ?? [];
+
+        if (($counts['stores'] ?? 0) < 1) {
+            return redirect()
+                ->route('steadfast.couriers.index')
+                ->with('error_msg', $result['message'] ?? 'Pathao API returned an empty stores list. Check credentials, approved stores, and base URL environment.');
+        }
+
+        if (! filled($config->pathao_store_id) && filled($result['first_store_id'] ?? null)) {
+            $config->pathao_store_id = (string) $result['first_store_id'];
+            $config->save();
+        }
+
         $message = sprintf(
-            'Pathao locations synced: %d stores, %d cities, %d zones, %d areas.',
+            'Pathao locations synced: %d stores, %d cities, %d zones, %d areas. %s',
             $counts['stores'] ?? 0,
             $counts['cities'] ?? 0,
             $counts['zones'] ?? 0,
-            $counts['areas'] ?? 0
+            $counts['areas'] ?? 0,
+            filled($config->pathao_store_id) ? 'Store ID ' . $config->pathao_store_id . ' is selected.' : 'Select a store and save settings.'
         );
 
         return redirect()->route('steadfast.couriers.index')->with('success_msg', $message);
@@ -445,6 +463,6 @@ class CouriersController extends BaseController
 
     protected function isValidCarryBeeStore(array $store): bool
     {
-        return (bool) ($store['approved'] ?? false) && (bool) ($store['active'] ?? false);
+        return (bool) ($store['valid_for_create'] ?? false);
     }
 }
