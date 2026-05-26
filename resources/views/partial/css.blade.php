@@ -655,6 +655,9 @@
     .bdcm-page {
         display: grid;
         gap: 18px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
     }
 
     .bdcm-header {
@@ -686,6 +689,7 @@
 
     .bdcm-card-body {
         padding: 18px;
+        min-width: 0;
     }
 
     .bdcm-filter {
@@ -705,6 +709,8 @@
     }
 
     .bdcm-table-wrap {
+        width: 100%;
+        max-width: 100%;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
     }
@@ -742,6 +748,7 @@
     }
 
     .bdcm-muted { color: #64748b; }
+    .bdcm-break { overflow-wrap: anywhere; word-break: break-word; }
     .bdcm-payload {
         display: none;
         margin-top: 10px;
@@ -814,6 +821,7 @@
         .bdcm-panel,
         .bdcm-section,
         .bdcm-courier-card {
+            width: 100%;
             max-width: 100%;
             overflow-wrap: anywhere;
         }
@@ -822,6 +830,12 @@
         .bdcm-table-wrap {
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
+        }
+
+        .bdcm-table-wrap {
+            display: block;
+            width: 100%;
+            max-width: 100%;
         }
 
         .bdcm-tabs,
@@ -852,6 +866,10 @@
             min-width: 0 !important;
             border-collapse: separate !important;
             border-spacing: 0 12px !important;
+        }
+
+        .bdcm-mobile-card-table {
+            width: 100% !important;
         }
 
         .bdcm-mobile-card-table thead,
@@ -912,6 +930,13 @@
         .table-has-actions .dropdown-menu {
             max-width: calc(100vw - 32px);
             white-space: normal;
+        }
+
+        .bdcm-payload,
+        pre.bdcm-payload {
+            max-width: 100%;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
         }
     }
 </style>

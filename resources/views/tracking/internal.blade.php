@@ -69,7 +69,10 @@
                     <div class="bdcm-track-card bdcm-panel">
                         <h2 class="bdcm-section-title">Order Products / Invoice Items</h2>
                         @foreach($order->products as $product)
-                            @php($productUrl = $product->product?->url ?? null)
+                            @php
+                                $linkedProduct = $product->product?->original_product ?: $product->product;
+                                $productUrl = $linkedProduct ? rescue(fn () => $linkedProduct->url ?: null, null, false) : null;
+                            @endphp
                             <div class="bdcm-product">
                                 @if($productUrl)
                                     <a href="{{ $productUrl }}" target="_blank" rel="noopener">

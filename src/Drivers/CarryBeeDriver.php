@@ -72,8 +72,8 @@ class CarryBeeDriver implements CourierDriverInterface
             'status' => 422,
             'ok' => false,
             'message' => $this->apiService->isConfigured()
-                ? 'CarryBee API connected - balance not available.'
-                : 'CarryBee is not configured.',
+                ? 'Connected — No balance API'
+                : 'Not configured',
         ];
     }
 

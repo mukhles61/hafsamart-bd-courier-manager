@@ -551,7 +551,7 @@
                                     Sync RedX Pickup Stores
                                 </button>
                             </div>
-                            <div class="bdcm-courier-note full">RedX create parcel, status sync, and webhook support are connected. Balance is not available because RedX balance API is not available here.</div>
+                            <div class="bdcm-courier-note full">RedX create parcel, status sync, and webhook support are connected. Connected — No balance API.</div>
                         </div>
                     </div>
                 </details>
@@ -564,7 +564,8 @@
                     <div class="bdcm-courier-panel-body">
                         @php
                             $carrybeeStores = $carrybeeStores ?? session('carrybee_stores', []);
-                            $selectedCarrybeeStoreId = $selectedCarrybeeStoreId ?? old('carrybee_store_id', $config->carrybee_store_id ?: session('carrybee_recommended_store_id', ''));
+                            $selectedCarrybeeStoreId = $selectedCarrybeeStoreId ?? old('carrybee_selected_store_id', $config->carrybee_store_id ?: session('carrybee_recommended_store_id', ''));
+                            $savedCarrybeeStoreId = (string) ($config->carrybee_store_id ?: '');
                             $validCarrybeeStores = array_values(array_filter($carrybeeStores, static fn ($store) => (bool) data_get($store, 'valid_for_create')));
                             $currentCarrybeeStoreReturned = $selectedCarrybeeStoreId && collect($carrybeeStores)->contains(fn ($store) => (string) data_get($store, 'id') === (string) $selectedCarrybeeStoreId);
                             $selectedCarrybeeStore = $selectedCarrybeeStoreId ? collect($carrybeeStores)->first(fn ($store) => (string) data_get($store, 'id') === (string) $selectedCarrybeeStoreId) : null;
@@ -622,17 +623,9 @@
                             </div>
                             <div>
                                 <label class="form-label">Default CarryBee Store ID</label>
-                                @if (! empty($validCarrybeeStores))
-                                    <select class="form-select" name="carrybee_store_id">
-                                        <option value="">Select approved store</option>
-                                        @foreach ($validCarrybeeStores as $store)
-                                            <option value="{{ data_get($store, 'id') }}" @if ((string) $selectedCarrybeeStoreId === (string) data_get($store, 'id')) selected @endif>
-                                                #{{ data_get($store, 'id') }} - {{ data_get($store, 'name', data_get($store, 'id')) }}{{ data_get($store, 'default', false) ? ' - Default pickup' : '' }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                @else
-                                    <input class="form-control" value="{{ $selectedCarrybeeStoreId ?? '' }}" readonly>
+                                <input class="form-control" value="{{ $savedCarrybeeStoreId ? 'Default CarryBee Store ID: ' . $savedCarrybeeStoreId : 'Default CarryBee Store ID is missing' }}" readonly>
+                                @if (! $savedCarrybeeStoreId)
+                                    <div class="text-warning small mt-1">Default CarryBee Store ID is missing. Click Set Default Store and choose or manually add your approved CarryBee store ID.</div>
                                 @endif
                             </div>
                             @if ($selectedCarrybeeStoreId && ! $currentCarrybeeStoreReturned && ! empty($carrybeeStores))
@@ -651,17 +644,50 @@
                                     Fetch Stores
                                 </button>
                             </div>
+                            <div class="bdcm-courier-note full">
+                                Use Set Default Store to update Store ID safely. Default Pickup Address is separate and is not used as Store ID.
+                            </div>
+                            <div class="full bdcm-courier-panel" style="padding: 14px; border-radius: 8px;">
+                                <div class="bdcm-courier-settings-head" style="padding: 0 0 12px; border-bottom: 0;">
+                                    <div>
+                                        <h3 class="bdcm-courier-settings-title" style="font-size: 15px;">Set Default Store</h3>
+                                        <div class="bdcm-courier-note">Choose an approved active store from Fetch Stores, or manually enter the Store ID if fetching fails.</div>
+                                    </div>
+                                </div>
+                                <div class="bdcm-courier-form-grid">
+                                    <div>
+                                        <label class="form-label">Approved Store</label>
+                                        <select class="form-select" name="carrybee_selected_store_id">
+                                            <option value="">Select approved fetched store</option>
+                                            @foreach ($validCarrybeeStores as $store)
+                                                <option value="{{ data_get($store, 'id') }}" @if ((string) old('carrybee_selected_store_id', $selectedCarrybeeStoreId) === (string) data_get($store, 'id')) selected @endif>
+                                                    #{{ data_get($store, 'id') }} - {{ data_get($store, 'name', data_get($store, 'id')) }}{{ data_get($store, 'default', false) ? ' - Default pickup' : '' }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="form-label">Manual Store ID</label>
+                                        <input class="form-control" name="carrybee_manual_store_id" value="{{ old('carrybee_manual_store_id') }}" placeholder="14265">
+                                    </div>
+                                    <div class="full">
+                                        <button class="btn btn-primary" type="submit" formaction="{{ route('steadfast.couriers.carrybee.default-store') }}">
+                                            <x-core::icon name="ti ti-check" />
+                                            Set Default Store
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
                             @if (! empty($carrybeeStores))
                                 <div class="full bdcm-store-table-wrap">
                                     <table class="bdcm-store-table">
                                         <thead>
                                             <tr>
                                                 <th>Store ID</th>
-                                                <th>Store name</th>
+                                                <th>Name</th>
+                                                <th>Address</th>
                                                 <th>Status</th>
-                                                <th>Active</th>
-                                                <th>Default pickup</th>
-                                                <th>Selectable</th>
+                                                <th>Set</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -670,10 +696,21 @@
                                                 <tr>
                                                     <td>{{ data_get($store, 'id') }}</td>
                                                     <td>{{ data_get($store, 'name', '-') }}</td>
-                                                    <td>{{ data_get($store, 'status', data_get($store, 'approved') ? 'approved' : '-') }}</td>
-                                                    <td>{{ data_get($store, 'is_active') === null ? (data_get($store, 'active') ? 'Yes' : '-') : (data_get($store, 'is_active') ? 'Yes' : 'No') }}</td>
-                                                    <td>{{ data_get($store, 'is_default_pickup_store') ? 'Yes' : 'No' }}</td>
-                                                    <td>{{ data_get($store, 'selectable') ? 'Yes' : 'No' }}</td>
+                                                    <td>{{ data_get($store, 'address', '-') ?: '-' }}</td>
+                                                    <td>
+                                                        {{ data_get($store, 'status', data_get($store, 'approved') ? 'approved' : '-') }}
+                                                        / {{ data_get($store, 'active') ? 'Active' : 'Inactive' }}
+                                                        / {{ data_get($store, 'selectable') ? 'Selectable' : 'Not selectable' }}
+                                                    </td>
+                                                    <td>
+                                                        @if($isSelectableCarrybeeStore)
+                                                            <button class="btn btn-sm btn-outline-primary" type="submit" name="carrybee_selected_store_id" value="{{ data_get($store, 'id') }}" formaction="{{ route('steadfast.couriers.carrybee.default-store') }}">
+                                                                Set Default Store
+                                                            </button>
+                                                        @else
+                                                            <span class="text-muted">Not approved</span>
+                                                        @endif
+                                                    </td>
                                                 </tr>
                                             @endforeach
                                         </tbody>

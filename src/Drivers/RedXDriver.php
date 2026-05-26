@@ -103,7 +103,7 @@ class RedXDriver implements CourierDriverInterface
 
     public function getCurrentBalance(): array
     {
-        return ['status' => 422, 'ok' => false, 'message' => 'RedX balance API is not available yet.'];
+        return ['status' => 422, 'ok' => false, 'message' => $this->apiService->isConfigured() ? 'Connected — No balance API' : 'Not configured'];
     }
 
     public function notesEnabled(): bool

@@ -108,7 +108,10 @@
             <div class="bdcm-card bdcm-panel">
                 <h2 class="bdcm-section-title">Order Products</h2>
                 @foreach ($order->products as $product)
-                    @php($productUrl = $product->product?->url ?? null)
+                    @php
+                        $linkedProduct = $product->product?->original_product ?: $product->product;
+                        $productUrl = $linkedProduct ? rescue(fn () => $linkedProduct->url ?: null, null, false) : null;
+                    @endphp
                     <div class="bdcm-product">
                         @if($productUrl)
                             <a href="{{ $productUrl }}">
@@ -124,6 +127,7 @@
                                 <strong>{{ \Illuminate\Support\Str::limit($product->product_name, 72) }}</strong>
                             @endif
                             <span class="bdcm-small-muted" style="display: block;">
+                                SKU: {{ $product->product?->sku ?: '-' }} ·
                                 Size: {{ $productOptions($product, 'size') }} ·
                                 Color: {{ $productOptions($product, 'color') }} ·
                                 Qty: {{ (int) $product->qty }} ·

@@ -1,6 +1,8 @@
 @extends('core/base::layouts.master')
 
 @section('content')
+    @include('plugins/steadfast::partial.css')
+
     <style>
         .bdcm-page { display: grid; gap: 18px; }
         .bdcm-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
@@ -34,11 +36,11 @@
             .bdcm-stats { grid-template-columns: 1fr; }
             .bdcm-card-body { padding: 14px; }
             .bdcm-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-            .bdcm-table { min-width: 980px; }
+            .bdcm-table { min-width: 0; }
         }
     </style>
 
-    <div class="bdcm-page">
+    <div class="bd-courier-manager-page bdcm-page">
         <div class="bdcm-header">
             <div>
                 <h1 class="bdcm-title">Webhook Logs</h1>
@@ -99,7 +101,7 @@
 
         <div class="bdcm-card">
             <div class="bdcm-card-body bdcm-table-wrap">
-                <table class="bdcm-table">
+                    <table class="bdcm-table bdcm-mobile-card-table">
                     <thead>
                         <tr>
                             <th>Time</th>
@@ -117,19 +119,19 @@
                     <tbody>
                         @forelse ($logs as $log)
                             <tr>
-                                <td>{{ $log->created_at?->format('d M Y, h:i A') }}</td>
-                                <td><span class="bdcm-pill">{{ ucfirst($log->courier) }}</span></td>
-                                <td>{{ $log->event ?: '-' }}</td>
-                                <td>{{ $log->order?->code ?: ($log->merchant_order_id ?: '-') }}</td>
-                                <td>{{ $log->consignment_id ?: '-' }}</td>
-                                <td>
+                                <td data-label="Time">{{ $log->created_at?->format('d M Y, h:i A') }}</td>
+                                <td data-label="Courier"><span class="bdcm-pill">{{ ucfirst($log->courier) }}</span></td>
+                                <td data-label="Event">{{ $log->event ?: '-' }}</td>
+                                <td data-label="Order">{{ $log->order?->code ?: ($log->merchant_order_id ?: '-') }}</td>
+                                <td data-label="Consignment">{{ $log->consignment_id ?: '-' }}</td>
+                                <td data-label="Status Change">
                                     <div>{{ $log->old_status ?: '-' }} -> <strong>{{ $log->new_status ?: '-' }}</strong></div>
                                     @if ($log->tracking_message)
                                         <div class="bdcm-muted">{{ \Illuminate\Support\Str::limit($log->tracking_message, 90) }}</div>
                                     @endif
                                 </td>
-                                <td><span class="bdcm-pill {{ $log->sms_sent ? 'bdcm-pill-green' : 'bdcm-pill-orange' }}">{{ $log->sms_sent ? 'Sent' : 'No SMS' }}</span></td>
-                                <td>
+                                <td data-label="SMS"><span class="bdcm-pill {{ $log->sms_sent ? 'bdcm-pill-green' : 'bdcm-pill-orange' }}">{{ $log->sms_sent ? 'Sent' : 'No SMS' }}</span></td>
+                                <td data-label="Result">
                                     <span class="bdcm-pill {{ $log->processed ? 'bdcm-pill-green' : 'bdcm-pill-red' }}">{{ $log->processed ? 'Success' : 'Failed' }}</span>
                                     @if ($log->error_message)
                                         <div class="bdcm-muted">{{ \Illuminate\Support\Str::limit($log->error_message, 100) }}</div>
@@ -137,11 +139,11 @@
                                         <div class="bdcm-muted">{{ $log->sms_result }}</div>
                                     @endif
                                 </td>
-                                <td>
+                                <td data-label="Payload">
                                     <button class="btn btn-sm btn-outline-primary bdcm-payload-toggle" type="button">View</button>
                                     <pre class="bdcm-payload">{{ json_encode(json_decode($log->payload_json ?: '{}', true), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
                                 </td>
-                                <td>
+                                <td data-label="Action">
                                     @if (! $log->processed)
                                         <form method="POST" action="{{ route('steadfast.logs.webhooks.retry', $log) }}">
                                             @csrf

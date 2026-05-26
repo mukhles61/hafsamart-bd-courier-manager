@@ -46,6 +46,7 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::post('couriers/redx/sync-pickup-stores', 'CouriersController@syncRedxPickupStores')->name('couriers.redx.sync-pickup-stores');
             Route::post('couriers/carrybee/test-connection', 'CouriersController@testCarryBeeConnection')->name('couriers.carrybee.test-connection');
             Route::post('couriers/carrybee/fetch-stores', 'CouriersController@fetchCarryBeeStores')->name('couriers.carrybee.fetch-stores');
+            Route::post('couriers/carrybee/default-store', 'CouriersController@setCarryBeeDefaultStore')->name('couriers.carrybee.default-store');
             Route::get('tracking', 'InternalTrackingController@index')->name('tracking.index');
             Route::get('tracking/orders', 'InternalTrackingController@orders')->name('tracking.orders');
             Route::get('tracking/orders/{order}', 'InternalTrackingController@show')->name('tracking.show');

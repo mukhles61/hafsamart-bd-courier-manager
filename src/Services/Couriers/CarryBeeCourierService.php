@@ -161,7 +161,7 @@ class CarryBeeCourierService
         if ($storeId === '') {
             return [
                 'ok' => false,
-                'message' => 'Default CarryBee Store ID is required before sending parcels.',
+                'message' => 'Default CarryBee Store ID is missing. Click Set Default Store and choose or manually add your approved CarryBee store ID.',
                 'saved_store_id' => '',
             ];
         }
@@ -170,8 +170,8 @@ class CarryBeeCourierService
 
         if (! ($result['ok'] ?? false)) {
             return [
-                'ok' => false,
-                'message' => $result['message'] ?? 'CarryBee stores request failed.',
+                'ok' => true,
+                'message' => 'CarryBee stores lookup failed, so saved Store ID will be used without remote store-list validation.',
                 'saved_store_id' => $storeId,
                 'stores_response' => $result,
             ];
@@ -188,12 +188,12 @@ class CarryBeeCourierService
         }
 
             return [
-                'ok' => (bool) ($matched && ($matched['valid_for_create'] ?? false)),
-                'message' => $matched
-                    ? (($matched['valid_for_create'] ?? false)
-                        ? 'Saved CarryBee Store ID is active, approved, and selectable.'
-                        : $this->storeNotSelectableMessage($matched))
-                    : 'Saved CarryBee Store ID was not found in CarryBee stores response.',
+            'ok' => (bool) (! $matched || ($matched['valid_for_create'] ?? false)),
+            'message' => $matched
+                ? (($matched['valid_for_create'] ?? false)
+                    ? 'Saved CarryBee Store ID is active, approved, and selectable.'
+                    : $this->storeNotSelectableMessage($matched))
+                    : 'Saved CarryBee Store ID was not found in CarryBee stores response, so it will be treated as a manually configured Store ID.',
             'saved_store_id' => $storeId,
             'matched_store' => $matched,
             'summary' => $this->storesSummary($stores),
@@ -516,7 +516,7 @@ class CarryBeeCourierService
         $phone = (string) ($payload['recipient_phone'] ?? '');
 
         if (blank($payload['store_id'] ?? null)) {
-            $warnings[] = 'Default CarryBee Store ID is required before sending parcels. Click Fetch Stores and select an approved store.';
+            $warnings[] = 'Default CarryBee Store ID is missing. Click Set Default Store and choose or manually add your approved CarryBee store ID.';
         }
 
         if (blank($payload['city_id'] ?? null) || blank($payload['zone_id'] ?? null)) {

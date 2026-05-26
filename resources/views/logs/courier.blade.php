@@ -1,6 +1,8 @@
 @extends('core/base::layouts.master')
 
 @section('content')
+    @include('plugins/steadfast::partial.css')
+
     <style>
         .bdcm-page { display: grid; gap: 18px; }
         .bdcm-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
@@ -17,10 +19,11 @@
         .bdcm-pill-green { background: #dcfce7; color: #15803d; }
         .bdcm-pill-red { background: #fee2e2; color: #b91c1c; }
         .bdcm-muted { color: #64748b; }
-        @media (max-width: 900px) { .bdcm-filter { grid-template-columns: 1fr; } .bdcm-header { display: grid; } .bdcm-table { min-width: 980px; } .bdcm-card-body { overflow-x: auto; } }
+        @media (max-width: 900px) { .bdcm-filter { grid-template-columns: 1fr; } .bdcm-header { display: grid; } .bdcm-card-body { overflow-x: auto; } }
+        @media (max-width: 767px) { .bdcm-filter .btn { width: 100%; } .bdcm-table { min-width: 0; } }
     </style>
 
-    <div class="bdcm-page">
+    <div class="bd-courier-manager-page bdcm-page">
         <div class="bdcm-header">
             <div>
                 <h1 class="bdcm-title">Courier Logs</h1>
@@ -47,7 +50,8 @@
 
         <div class="bdcm-card">
             <div class="bdcm-card-body">
-                <table class="bdcm-table">
+                <div class="bdcm-table-wrap">
+                <table class="bdcm-table bdcm-mobile-card-table">
                     <thead>
                         <tr>
                             <th>Time</th>
@@ -65,26 +69,27 @@
                         @forelse ($parcels as $parcel)
                             @php($order = $parcel->order)
                             <tr>
-                                <td>{{ $parcel->updated_at?->format('d M Y, h:i A') }}</td>
-                                <td>{{ $order?->code ?: '#' . $parcel->order_id }}</td>
-                                <td>{{ $order ? \Khairulkabir\Steadfast\Support\OrderContact::name($order) : '-' }}</td>
-                                <td>{{ $order ? \Khairulkabir\Steadfast\Support\OrderContact::phone($order) : '-' }}</td>
-                                <td>{{ $parcel->steadfast_amount ? number_format((float) $parcel->steadfast_amount, 2) : '-' }}</td>
-                                <td>{{ $parcel->steadfast_consignment_id ?: '-' }}</td>
-                                <td>{{ $parcel->tracking_code ?: '-' }}</td>
-                                <td>
+                                <td data-label="Time">{{ $parcel->updated_at?->format('d M Y, h:i A') }}</td>
+                                <td data-label="Order">{{ $order?->code ?: '#' . $parcel->order_id }}</td>
+                                <td data-label="Customer">{{ $order ? \Khairulkabir\Steadfast\Support\OrderContact::name($order) : '-' }}</td>
+                                <td data-label="Phone">{{ $order ? \Khairulkabir\Steadfast\Support\OrderContact::phone($order) : '-' }}</td>
+                                <td data-label="COD">{{ $parcel->steadfast_amount ? number_format((float) $parcel->steadfast_amount, 2) : '-' }}</td>
+                                <td data-label="Consignment">{{ $parcel->steadfast_consignment_id ?: '-' }}</td>
+                                <td data-label="Tracking">{{ $parcel->tracking_code ?: '-' }}</td>
+                                <td data-label="Status">
                                     @php($logCourierStatus = $parcel->courier_status ?: $parcel->stdf_delivery_status ?: 'pending')
                                     <span class="bdcm-pill {{ in_array($logCourierStatus, ['failed', 'error', 'cancelled', 'returned'], true) ? 'bdcm-pill-red' : 'bdcm-pill-green' }}">
                                         {{ str_replace('_', ' ', $logCourierStatus) }}
                                     </span>
                                 </td>
-                                <td>{{ $parcel->error ? \Illuminate\Support\Str::limit($parcel->error, 100) : '-' }}</td>
+                                <td data-label="Error">{{ $parcel->error ? \Illuminate\Support\Str::limit($parcel->error, 100) : '-' }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="9">No courier logs found.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
+                </div>
                 <div class="mt-3">{{ $parcels->links() }}</div>
             </div>
         </div>

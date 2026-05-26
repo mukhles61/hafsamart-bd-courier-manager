@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Khairulkabir\Steadfast\Models\CourierSmsLog;
+use Khairulkabir\Steadfast\Models\CourierSmsCampaignLog;
 use Khairulkabir\Steadfast\Models\CourierWebhookLog;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
 use Khairulkabir\Steadfast\Services\Couriers\CarryBeeCourierService;
@@ -249,7 +250,7 @@ class HealthCheckController extends BaseController
             'Enabled' => $config->carrybee_enabled ? 'Yes' : 'No',
             'Webhook URL' => Route::has('steadfast.webhooks.carrybee') ? route('steadfast.webhooks.carrybee') : 'Route missing',
             'Webhook Secret' => filled($config->carrybee_webhook_secret ?: env('CARRYBEE_WEBHOOK_SECRET')) ? 'Configured' : 'Not configured',
-            'Balance' => 'Balance not available',
+            'Balance' => 'Connected — No balance API',
         ];
 
         if (! app(CarryBeeCourierService::class)->isConfigured()) {
@@ -268,7 +269,7 @@ class HealthCheckController extends BaseController
                 'CarryBee',
                 $ok ? 'ok' : 'failed',
                 $ok ? 'Connected' : 'API error',
-                $response['message'] ?? ($ok ? 'CarryBee API endpoint responded. Balance not available.' : 'CarryBee API endpoint failed.'),
+                $response['message'] ?? ($ok ? 'CarryBee API endpoint responded. Connected — No balance API.' : 'CarryBee API endpoint failed.'),
                 $details
             );
         } catch (\Throwable $exception) {
@@ -308,22 +309,25 @@ class HealthCheckController extends BaseController
         $commands = Artisan::all();
         $workerCommandExists = array_key_exists('queue:work', $commands);
         $usableConnection = in_array($connection, ['database', 'redis', 'sync'], true);
-        $lastManualCheck = Cache::get('bdcm_queue_last_manual_check_at');
-
-        if ($runLiveChecks && $usableConnection && $workerCommandExists && ($connection !== 'database' || $jobsTable)) {
-            $lastManualCheck = now()->toDateTimeString();
-            Cache::put('bdcm_queue_last_manual_check_at', $lastManualCheck, now()->addDays(7));
-        }
+        $lastHeartbeat = Cache::get('bdcm_queue_worker_heartbeat_at') ?: Cache::get('bdcm_queue_last_worker_heartbeat_at');
+        $lastProcessedJob = $this->lastProcessedQueueJobTime();
 
         $cloudPanelCron = '* * * * * cd /home/hafsa_mart/htdocs/hafsamart.com && php artisan queue:work --stop-when-empty --sleep=3 --tries=3 >> /dev/null 2>&1';
+        $schedulerCron = '* * * * * cd /home/hafsa_mart/htdocs/hafsamart.com && php artisan schedule:run >> /dev/null 2>&1';
         $supervisorCommand = 'php artisan queue:work --sleep=3 --tries=3 --timeout=90';
-        $queueMessage = $connection === 'sync'
-            ? 'Sync queue works for small tasks but is not recommended for bulk SMS campaigns.'
-            : ($usableConnection ? "QUEUE_CONNECTION={$connection} is configured." : "QUEUE_CONNECTION={$connection} is not a supported queue connection here.");
-        $workerDetected = $lastManualCheck || $connection === 'sync';
-        $workerMessage = $workerDetected
-            ? 'Queue readiness marker detected recently.'
-            : 'Queue worker not detected. Add cron or Supervisor.';
+        $queueMessage = match (true) {
+            $connection === 'sync' => 'Sync queue works for small tasks but is not recommended for bulk SMS campaigns.',
+            ! $usableConnection => "QUEUE_CONNECTION={$connection} is not a supported queue connection here.",
+            $connection === 'database' && ! $jobsTable => 'QUEUE_CONNECTION=database requires a jobs table.',
+            $connection === 'database' && ! $failedJobsTable => 'QUEUE_CONNECTION=database should have a failed_jobs table for production visibility.',
+            default => "QUEUE_CONNECTION={$connection} is configured.",
+        };
+        $workerDetected = $connection !== 'sync' && filled($lastHeartbeat);
+        $workerMessage = $connection === 'sync'
+            ? 'Sync queue runs inline. It works for small tasks but is not recommended for bulk SMS campaigns.'
+            : ($workerDetected
+                ? 'Queue worker heartbeat detected.'
+                : 'Queue worker not detected. Add CloudPanel cron or Supervisor.');
 
         $checks = [
             $this->checkResult('Queue connection', $connection === 'sync' ? 'warning' : ($usableConnection ? 'ok' : 'failed'), "QUEUE_CONNECTION={$connection}", $queueMessage, []),
@@ -331,19 +335,54 @@ class HealthCheckController extends BaseController
             $this->checkResult('Failed jobs table', $failedJobsTable ? ($failedJobs > 0 ? 'warning' : 'ok') : ($connection === 'database' ? 'failed' : 'not_configured'), $failedJobsTable ? "{$failedJobs} failed" : 'Missing', $failedJobsTable ? 'Failed jobs table is available.' : 'failed_jobs table is recommended for production.', []),
             $this->checkResult('Queue worker command', $workerCommandExists ? 'ok' : 'failed', $workerCommandExists ? 'Available' : 'Missing', $workerCommandExists ? 'queue:work command is available.' : 'Laravel queue:work command is missing.', [
                 'CloudPanel/cPanel cron' => $cloudPanelCron,
+                'Scheduler cron' => $schedulerCron,
                 'VPS/Supervisor command' => $supervisorCommand,
             ]),
-            $this->checkResult('Queue worker heartbeat', $workerDetected ? ($connection === 'sync' ? 'warning' : 'ok') : 'warning', $lastManualCheck ?: ($connection === 'sync' ? 'Sync queue' : 'Not detected'), $workerMessage, []),
+            $this->checkResult('Queue worker heartbeat', $workerDetected ? 'ok' : 'warning', $lastHeartbeat ?: ($connection === 'sync' ? 'Sync queue' : 'Not detected'), $workerMessage, [
+                'Last processed queued SMS/campaign job' => $lastProcessedJob ?: 'Not available',
+            ]),
         ];
 
         return [
             'title' => 'Queue Worker',
             'status' => $this->worstStatus($checks),
             'meta' => [
-                'command' => $cloudPanelCron . PHP_EOL . $supervisorCommand,
+                'command' => "CloudPanel/cPanel queue cron:\n{$cloudPanelCron}\n\nScheduler cron:\n{$schedulerCron}\n\nVPS/Supervisor:\n{$supervisorCommand}",
             ],
             'checks' => $checks,
         ];
+    }
+
+    protected function lastProcessedQueueJobTime(): ?string
+    {
+        $times = [];
+
+        if (Schema::hasTable('courier_sms_campaign_logs')) {
+            $campaignLog = CourierSmsCampaignLog::query()
+                ->whereIn('status', ['sent', 'failed', 'skipped'])
+                ->latest('updated_at')
+                ->first();
+
+            if ($campaignLog?->updated_at) {
+                $times[] = $campaignLog->updated_at;
+            }
+        }
+
+        if (Schema::hasTable('courier_sms_logs')) {
+            $smsLog = CourierSmsLog::query()
+                ->whereIn('status', ['sent', 'delivered', 'failed', 'skipped'])
+                ->latest('updated_at')
+                ->first();
+
+            if ($smsLog?->updated_at) {
+                $times[] = $smsLog->updated_at;
+            }
+        }
+
+        return collect($times)
+            ->sortDesc()
+            ->first()
+            ?->format('Y-m-d H:i:s');
     }
 
     protected function schedulerChecks(bool $runLiveChecks = false): array

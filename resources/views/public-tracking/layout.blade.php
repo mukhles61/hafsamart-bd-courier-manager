@@ -328,6 +328,8 @@
         object-fit: cover;
         background: #f1f5f9;
     }
+    .bdcm-product a { color: var(--bdcm-blue); overflow-wrap: anywhere; }
+    .bdcm-product > strong { white-space: nowrap; }
 
     .bdcm-invoice-total {
         border-top: 1px solid #e2e8f0;
@@ -369,7 +371,7 @@
             align-items: start;
         }
         .bdcm-product > strong { grid-column: 2; justify-self: start; }
-        .bdcm-product a { color: var(--bdcm-blue); overflow-wrap: anywhere; }
+        .bdcm-product > strong { white-space: normal; }
         .bdcm-current-status { font-size: 23px; }
     }
 </style>

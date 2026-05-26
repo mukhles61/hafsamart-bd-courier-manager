@@ -8,7 +8,7 @@
 <!-- load the model -->
 @include('plugins/steadfast::partial.modal')
 
-<div class="table-wrapper">
+<div class="bd-courier-manager-page bdcm-orders-page table-wrapper">
 
     <div class="card has-actions has-filter">
         <style>
@@ -639,6 +639,17 @@
                 .bdcm-date-filter-actions { width: 100%; }
                 .bdcm-date-filter-actions .btn { flex: 1; justify-content: center; }
                 .bdcm-order-modal-grid { grid-template-columns: 1fr; }
+                .bdcm-courier-filter-strip {
+                    display: grid;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    width: 100%;
+                    overflow-x: visible;
+                }
+                .bdcm-courier-filter-button {
+                    justify-content: center;
+                    min-width: 0;
+                    width: 100%;
+                }
             }
         </style>
         <div class="card-header">
@@ -712,9 +723,9 @@
 
                                     $balanceLabel = match ($driverCode) {
                                         'steadfast' => 'Refresh',
-                                        'pathao' => $pathaoReady ? 'API connected - balance not available' : 'Not configured',
-                                        'redx' => $redxReady ? 'API connected - balance not available' : 'Not configured',
-                                        'carrybee' => $carrybeeReady ? 'API connected - balance not available' : 'Not configured',
+                                        'pathao' => $pathaoReady ? 'Connected — No balance API' : 'Not configured',
+                                        'redx' => $redxReady ? 'Connected — No balance API' : 'Not configured',
+                                        'carrybee' => $carrybeeReady ? 'Connected — No balance API' : 'Not configured',
                                         default => 'Not configured',
                                     };
                                     $balanceClass = $driverCode === 'steadfast'
@@ -1164,6 +1175,144 @@
                 .bdcm-selected-count {
                     width: 100%;
                     text-align: center;
+                }
+            }
+
+            @media(max-width: 767px) {
+                .bdcm-orders-page,
+                .bdcm-orders-page > .card,
+                .bdcm-orders-table-shell {
+                    width: 100%;
+                    max-width: 100%;
+                    min-width: 0;
+                    overflow-x: hidden;
+                }
+                .bdcm-orders-page .card-header > .w-100,
+                .bdcm-orders-page .card-header > .w-100 > div {
+                    width: 100%;
+                    min-width: 0;
+                }
+                .bdcm-orders-page .table-search-input,
+                .bdcm-orders-page .table-search-input label {
+                    display: block;
+                    width: 100%;
+                    max-width: 100%;
+                }
+                .bdcm-orders-page .table-search-input input {
+                    width: 100% !important;
+                    min-width: 0 !important;
+                }
+                #flaxbody {
+                    display: grid !important;
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                    gap: 8px;
+                    width: 100%;
+                }
+                #flaxbody .btn,
+                #flaxbody .balance-button {
+                    width: 100%;
+                    min-width: 0;
+                    white-space: normal;
+                }
+                .bdcm-order-kpis {
+                    grid-template-columns: 1fr !important;
+                }
+                .bdcm-date-filter-actions {
+                    display: grid;
+                    grid-template-columns: 1fr;
+                    gap: 8px;
+                }
+                .table-has-actions.table-has-filter {
+                    overflow-x: visible;
+                    padding: 0 8px 12px;
+                }
+                .table-has-actions .table {
+                    width: 100% !important;
+                    min-width: 0 !important;
+                    table-layout: auto;
+                    border-collapse: separate !important;
+                    border-spacing: 0 12px !important;
+                }
+                .table-has-actions colgroup,
+                .table-has-actions thead {
+                    display: none !important;
+                }
+                .table-has-actions tbody,
+                .table-has-actions tr,
+                .table-has-actions td {
+                    display: block !important;
+                    width: 100% !important;
+                    max-width: 100% !important;
+                }
+                .table-has-actions tr {
+                    padding: 12px;
+                    border: 1px solid #dbe3ef;
+                    border-radius: 10px;
+                    background: #fff;
+                    box-shadow: 0 8px 20px rgba(15, 23, 42, .05);
+                }
+                .table-has-actions .table td {
+                    border: 0 !important;
+                    padding: 7px 0 !important;
+                    text-align: left !important;
+                    white-space: normal !important;
+                    overflow: visible !important;
+                    text-overflow: clip !important;
+                }
+                .table-has-actions td::before {
+                    content: attr(data-label);
+                    display: block;
+                    margin-bottom: 3px;
+                    color: #64748b;
+                    font-size: 11px;
+                    font-weight: 800;
+                    text-transform: uppercase;
+                }
+                .table-has-actions td:nth-child(1)::before { content: "Select"; }
+                .table-has-actions td:nth-child(2)::before { content: "Order"; }
+                .table-has-actions td:nth-child(3)::before { content: "Customer"; }
+                .table-has-actions td:nth-child(4)::before { content: "Phone"; }
+                .table-has-actions td:nth-child(5)::before { content: "Date"; }
+                .table-has-actions td:nth-child(6)::before { content: "Fraud"; }
+                .table-has-actions td:nth-child(7)::before { content: "Courier"; }
+                .table-has-actions td:nth-child(8)::before { content: "Send"; }
+                .table-has-actions td:nth-child(9)::before { content: "Print"; }
+                .table-has-actions td:nth-child(10)::before { content: "Tracking"; }
+                .table-has-actions td:nth-child(11)::before { content: "Delivery Status"; }
+                .table-has-actions td:nth-child(12)::before { content: "COD / Total"; }
+                .table-has-actions td > div,
+                .table-has-actions td span,
+                .table-has-actions td button,
+                .table-has-actions td a {
+                    max-width: 100%;
+                    white-space: normal !important;
+                    overflow-wrap: anywhere;
+                }
+                .table-has-actions .bdcm-status-badge,
+                .table-has-actions .bdcm-courier-badge,
+                .bdcm-tracking-value {
+                    display: inline-flex;
+                    max-width: 100%;
+                    white-space: normal !important;
+                    overflow-wrap: anywhere;
+                    text-align: left;
+                }
+                .table-has-actions .bdcm-icon-btn,
+                .table-has-actions .bdcm-fraud-check-btn {
+                    width: 38px;
+                    min-width: 38px;
+                }
+                .table-has-actions td:nth-child(11) .status-icon {
+                    justify-content: flex-start;
+                }
+                .bdcm-selected-actions {
+                    max-height: 45vh;
+                    overflow-y: auto;
+                }
+                .bdcm-selected-actions .btn {
+                    width: calc(50% - 4px);
+                    justify-content: center;
+                    white-space: normal;
                 }
             }
 

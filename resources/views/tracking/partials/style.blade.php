@@ -215,6 +215,8 @@
 
     .bdcm-product:last-child { border-bottom: 0; }
     .bdcm-product img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #f1f5f9; }
+    .bdcm-product a { color: var(--bdcm-blue); overflow-wrap: anywhere; }
+    .bdcm-product > strong { white-space: nowrap; }
     .bdcm-timeline { display: grid; gap: 0; }
     .bdcm-timeline-row { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 15px 0; border-bottom: 1px solid #e6edf7; }
     .bdcm-timeline-row:last-child { border-bottom: 0; }
@@ -272,7 +274,7 @@
             align-items: start;
         }
         .bdcm-product > strong { grid-column: 2; justify-self: start; }
-        .bdcm-product a { color: var(--bdcm-blue); overflow-wrap: anywhere; }
+        .bdcm-product > strong { white-space: normal; }
         .bdcm-product img { max-width: 52px; }
         .bdcm-current-status { font-size: 23px; }
     }

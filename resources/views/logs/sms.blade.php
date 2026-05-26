@@ -1,6 +1,8 @@
 @extends('core/base::layouts.master')
 
 @section('content')
+    @include('plugins/steadfast::partial.css')
+
     <style>
         .bdcm-page { display: grid; gap: 18px; }
         .bdcm-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
@@ -18,10 +20,11 @@
         .bdcm-pill-red { background: #fee2e2; color: #b91c1c; }
         .bdcm-muted { color: #64748b; }
         .bdcm-message { max-width: 520px; white-space: normal; }
-        @media (max-width: 900px) { .bdcm-filter { grid-template-columns: 1fr; } .bdcm-header { display: grid; } .bdcm-table { min-width: 900px; } .bdcm-card-body { overflow-x: auto; } }
+        @media (max-width: 900px) { .bdcm-filter { grid-template-columns: 1fr; } .bdcm-header { display: grid; } .bdcm-card-body { overflow-x: auto; } }
+        @media (max-width: 767px) { .bdcm-filter .btn { width: 100%; } .bdcm-table { min-width: 0; } .bdcm-message { max-width: 100%; } }
     </style>
 
-    <div class="bdcm-page">
+    <div class="bd-courier-manager-page bdcm-page">
         <div class="bdcm-header">
             <div>
                 <h1 class="bdcm-title">SMS Logs</h1>
@@ -48,7 +51,8 @@
 
         <div class="bdcm-card">
             <div class="bdcm-card-body">
-                <table class="bdcm-table">
+                <div class="bdcm-table-wrap">
+                <table class="bdcm-table bdcm-mobile-card-table">
                     <thead>
                         <tr>
                             <th>Time</th>
@@ -64,20 +68,20 @@
                     <tbody>
                         @forelse ($logs as $log)
                             <tr>
-                                <td>{{ $log->created_at?->format('d M Y, h:i A') }}</td>
-                                <td>{{ $log->order?->code ?: '-' }}</td>
-                                <td>{{ $log->phone ?: '-' }}</td>
-                                <td>{{ $log->status_key ?: '-' }}</td>
-                                <td>{{ $log->template?->title ?: '-' }}</td>
-                                <td class="bdcm-message">{{ $log->display_message ?: '-' }}</td>
-                                <td>
+                                <td data-label="Time">{{ $log->created_at?->format('d M Y, h:i A') }}</td>
+                                <td data-label="Order">{{ $log->order?->code ?: '-' }}</td>
+                                <td data-label="Phone">{{ $log->phone ?: '-' }}</td>
+                                <td data-label="Status">{{ $log->status_key ?: '-' }}</td>
+                                <td data-label="Template">{{ $log->template?->title ?: '-' }}</td>
+                                <td data-label="Message" class="bdcm-message">{{ $log->display_message ?: '-' }}</td>
+                                <td data-label="Result">
                                     @php
                                         $displayResult = $log->display_result ?: $log->status;
                                         $resultClass = str_contains(strtolower($displayResult), 'fail') || str_contains(strtolower($displayResult), 'reject') ? 'bdcm-pill-red' : 'bdcm-pill-green';
                                     @endphp
                                     <span class="bdcm-pill {{ $resultClass }}">{{ $displayResult }}</span>
                                 </td>
-                                <td>
+                                <td data-label="Gateway Log">
                                     {{ $log->sms_gateways_log_id ?: '-' }}
                                     @if ($log->response)
                                         <div class="bdcm-muted">{{ \Illuminate\Support\Str::limit($log->response, 90) }}</div>
@@ -89,6 +93,7 @@
                         @endforelse
                     </tbody>
                 </table>
+                </div>
                 <div class="mt-3">{{ $logs->links() }}</div>
             </div>
         </div>

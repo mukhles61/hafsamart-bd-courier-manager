@@ -1,6 +1,8 @@
 @extends('core/base::layouts.master')
 
 @section('content')
+    @include('plugins/steadfast::partial.css')
+
     @php
         $money = fn ($amount) => $amount === null ? 'Not available' : 'TK ' . number_format((float) $amount, 2);
         $number = fn ($value) => number_format((float) $value);
@@ -22,7 +24,7 @@
     @endphp
 
     <style>
-        .bdcm-reports { --bdcm-blue:#206bc4; --bdcm-border:#dbe4f0; --bdcm-muted:#64748b; --bdcm-text:#10203f; color:var(--bdcm-text); }
+        .bdcm-reports { --bdcm-blue:#206bc4; --bdcm-border:#dbe4f0; --bdcm-muted:#64748b; --bdcm-text:#10203f; color:var(--bdcm-text); width:100%; max-width:100%; min-width:0; overflow-x:hidden; }
         .bdcm-reports * { box-sizing:border-box; }
         .bdcm-page-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:18px; }
         .bdcm-page-title { margin:0; font-size:28px; line-height:1.15; font-weight:800; letter-spacing:0; color:#0f172a; }
@@ -69,6 +71,8 @@
             .bdcm-filter-grid { grid-template-columns:1fr; }
             .bdcm-actions .btn, .bdcm-section-actions .btn { width:100%; justify-content:center; }
             .bdcm-card-body { padding:12px; }
+            .bdcm-page-head, .bdcm-card-head { display:grid; grid-template-columns:1fr; }
+            .bdcm-table-wrap { max-width:100%; }
         }
         @media (max-width: 430px) {
             .bdcm-page-title { font-size:23px; }

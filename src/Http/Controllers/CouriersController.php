@@ -31,7 +31,7 @@ class CouriersController extends BaseController
             'redxPickupStores' => $this->redxLocations('pickup_store'),
             'redxAreas' => $this->redxLocations('area'),
             'carrybeeStores' => session('carrybee_stores', []),
-            'selectedCarrybeeStoreId' => old('carrybee_store_id', $config->carrybee_store_id ?: session('carrybee_recommended_store_id', '')),
+            'selectedCarrybeeStoreId' => old('carrybee_selected_store_id', $config->carrybee_store_id ?: session('carrybee_recommended_store_id', '')),
         ]);
     }
 
@@ -75,7 +75,6 @@ class CouriersController extends BaseController
             'carrybee_webhook_enabled' => ['nullable', 'boolean'],
             'carrybee_webhook_secret' => ['nullable', 'string', 'max:500'],
             'carrybee_default_pickup_address' => ['nullable', 'string', 'max:1000'],
-            'carrybee_store_id' => ['nullable', 'string', 'max:100'],
             'carrybee_test_endpoint_path' => ['nullable', 'string', 'max:255'],
             'carrybee_create_order_endpoint_path' => ['nullable', 'string', 'max:255'],
             'carrybee_status_endpoint_path' => ['nullable', 'string', 'max:255'],
@@ -101,18 +100,6 @@ class CouriersController extends BaseController
         $data = $this->sanitizeSettingsData($data, $config);
         $oldData = $config->getAttributes();
 
-        if ($request->has('carrybee_store_id') && filled($data['carrybee_store_id'] ?? null)) {
-            $storeValidation = $this->validateCarryBeeStoreSelection((string) $data['carrybee_store_id']);
-
-            if (! ($storeValidation['ok'] ?? false)) {
-                return redirect()
-                    ->route('steadfast.couriers.index')
-                    ->with('carrybee_stores', $storeValidation['stores'] ?? [])
-                    ->with('carrybee_store_warning', 'Current saved Store ID is not available in CarryBee stores list.')
-                    ->with('error_msg', 'Selected CarryBee Store ID is invalid or not approved.');
-            }
-        }
-
         $config->fill($data)->save();
 
         $logger = app(CourierActivityLogger::class);
@@ -135,7 +122,6 @@ class CouriersController extends BaseController
             'carrybee_webhook_enabled' => ['nullable', 'boolean'],
             'carrybee_webhook_secret' => ['nullable', 'string', 'max:500'],
             'carrybee_default_pickup_address' => ['nullable', 'string', 'max:1000'],
-            'carrybee_store_id' => ['nullable', 'string', 'max:100'],
             'carrybee_test_endpoint_path' => ['nullable', 'string', 'max:255'],
             'carrybee_create_order_endpoint_path' => ['nullable', 'string', 'max:255'],
             'carrybee_status_endpoint_path' => ['nullable', 'string', 'max:255'],
@@ -215,6 +201,52 @@ class CouriersController extends BaseController
         }
 
         return $redirect;
+    }
+
+    public function setCarryBeeDefaultStore(Request $request)
+    {
+        $this->saveCarryBeeRequestData($request);
+
+        $data = $request->validate([
+            'carrybee_selected_store_id' => ['nullable', 'string', 'max:100'],
+            'carrybee_manual_store_id' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $selectedStoreId = trim((string) ($data['carrybee_selected_store_id'] ?? ''));
+        $manualStoreId = trim((string) ($data['carrybee_manual_store_id'] ?? ''));
+        $storeId = $selectedStoreId !== '' ? $selectedStoreId : $manualStoreId;
+
+        if ($storeId === '') {
+            return redirect()
+                ->route('steadfast.couriers.index')
+                ->with('error_msg', 'Default CarryBee Store ID is missing. Click Set Default Store and choose or manually add your approved CarryBee store ID.');
+        }
+
+        if ($selectedStoreId !== '') {
+            $storeValidation = $this->validateCarryBeeStoreSelection($selectedStoreId);
+
+            if (! ($storeValidation['ok'] ?? false)) {
+                return redirect()
+                    ->route('steadfast.couriers.index')
+                    ->with('carrybee_stores', $storeValidation['stores'] ?? [])
+                    ->with('carrybee_store_warning', 'Selected CarryBee Store ID is invalid or not approved/selectable.')
+                    ->with('error_msg', 'Selected CarryBee Store ID is invalid or not approved.');
+            }
+        }
+
+        $config = SteadfastsConfig::query()->firstOrNew(['id' => 1]);
+        $oldStoreId = (string) ($config->carrybee_store_id ?: '');
+        $config->carrybee_store_id = (string) $storeId;
+        $config->save();
+
+        app(CourierActivityLogger::class)->log('update_carrybee_default_store', 'couriers', $config, [
+            'old_store_id' => $oldStoreId ?: null,
+            'new_store_id' => (string) $storeId,
+        ]);
+
+        return redirect()
+            ->route('steadfast.couriers.index')
+            ->with('success_msg', 'Default CarryBee Store ID saved: ' . (string) $storeId);
     }
 
     public function syncPathaoLocations(Request $request)
@@ -354,7 +386,6 @@ class CouriersController extends BaseController
             'carrybee_webhook_enabled' => ['nullable', 'boolean'],
             'carrybee_webhook_secret' => ['nullable', 'string', 'max:500'],
             'carrybee_default_pickup_address' => ['nullable', 'string', 'max:1000'],
-            'carrybee_store_id' => ['nullable', 'string', 'max:100'],
             'carrybee_test_endpoint_path' => ['nullable', 'string', 'max:255'],
             'carrybee_create_order_endpoint_path' => ['nullable', 'string', 'max:255'],
             'carrybee_status_endpoint_path' => ['nullable', 'string', 'max:255'],

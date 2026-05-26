@@ -1088,11 +1088,15 @@ $('#searchBtn').on('click', function() {
       type: 'get',
       dataType: 'json',
       success: function (response) {
-        if (response.status === 200) {
-          steadfastBalance.text('৳ ' + response.current_balance);
+        const balance = response.current_balance ?? response.balance ?? response.data?.current_balance ?? response.data?.balance;
+
+        if (response.status === 200 && balance !== null && balance !== undefined && balance !== '') {
+          const numericBalance = Number(balance);
+          const formattedBalance = Number.isFinite(numericBalance) ? '\u09F3 ' + numericBalance.toFixed(2) : '\u09F3 ' + balance;
+          steadfastBalance.text(formattedBalance);
         } else {
           steadfastBalance.text('Error');
-          Botble.showError(response.message);
+          Botble.showError(response.message || 'Balance data was not returned.');
         }
       },
       error: function (xhr, status, error) {
@@ -1145,3 +1149,4 @@ function showDropdown(button) {
     });
 
 </script>
+

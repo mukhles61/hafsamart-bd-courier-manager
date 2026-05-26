@@ -68,7 +68,7 @@ class PathaoDriver implements CourierDriverInterface
 
     public function getCurrentBalance(): array
     {
-        return ['status' => 422, 'ok' => false, 'message' => 'Pathao balance API is not connected yet.'];
+        return ['status' => 422, 'ok' => false, 'message' => $this->apiService->isConfigured() ? 'Connected — No balance API' : 'Not configured'];
     }
 
     public function notesEnabled(): bool

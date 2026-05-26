@@ -1,6 +1,8 @@
 @extends('core/base::layouts.master')
 
 @section('content')
+    @include('plugins/steadfast::partial.css')
+
     @php
         $statusMeta = [
             'ok' => ['label' => 'OK', 'class' => 'bdcm-status-ok', 'icon' => 'ti ti-circle-check'],
@@ -17,7 +19,8 @@
     @endphp
 
     <style>
-        .bdcm-health-page { display: grid; gap: 18px; }
+        .bdcm-health-page { display: grid; gap: 18px; width: 100%; max-width: 100%; min-width: 0; overflow-x: hidden; }
+        .bdcm-health-page * { box-sizing: border-box; min-width: 0; }
         .bdcm-health-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
         .bdcm-health-title { font-size: 24px; font-weight: 800; margin: 0 0 6px; color: #111827; }
         .bdcm-health-subtitle { color: #64748b; margin: 0; font-size: 14px; }
@@ -47,16 +50,30 @@
         .bdcm-health-badge.bdcm-status-failed { background: #fee2e2; color: #b91c1c; }
         .bdcm-health-badge.bdcm-status-muted { background: #e2e8f0; color: #475569; }
         .bdcm-health-form { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
-        .bdcm-health-command { background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow: auto; }
+        .bdcm-health-command { background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
         .bdcm-health-copy { border: 0; background: transparent; color: #1d4ed8; font-weight: 800; padding: 0; }
         .bdcm-health-meta { color: #64748b; font-size: 13px; }
 
         @media (max-width: 1200px) { .bdcm-health-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
         @media (max-width: 768px) {
+            .bdcm-health-header,
+            .bdcm-health-section-header {
+                display: grid;
+                grid-template-columns: 1fr;
+                width: 100%;
+            }
             .bdcm-health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .bdcm-health-check { grid-template-columns: 1fr; gap: 8px; }
             .bdcm-health-form { grid-template-columns: 1fr; }
             .bdcm-health-actions .btn, .bdcm-health-form .btn { width: 100%; }
+            .bdcm-health-actions {
+                display: grid;
+                grid-template-columns: 1fr;
+                width: 100%;
+            }
+            .bdcm-health-section-body {
+                padding: 14px;
+            }
         }
         @media (max-width: 430px) {
             .bdcm-health-grid { grid-template-columns: 1fr; }
@@ -64,7 +81,7 @@
         }
     </style>
 
-    <div class="bdcm-health-page">
+    <div class="bd-courier-manager-page bdcm-health-page">
         <div class="bdcm-health-header">
             <div>
                 <h1 class="bdcm-health-title">BD Courier Manager Health Check</h1>

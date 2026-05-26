@@ -1,6 +1,8 @@
 @extends('core/base::layouts.master')
 
 @section('content')
+    @include('plugins/steadfast::partial.css')
+
     <style>
         .bdcm-sms-page {
             display: grid;
@@ -145,6 +147,30 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
 
+        .bdcm-sms-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 32px;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .bdcm-sms-toggle .form-check-input {
+            display: block !important;
+            position: static !important;
+            float: none !important;
+            width: 2.5em;
+            height: 1.25em;
+            margin: 0;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+            cursor: pointer;
+        }
+
         @media (max-width: 992px) {
             .bdcm-sms-header {
                 display: block;
@@ -158,9 +184,55 @@
                 min-width: 980px;
             }
         }
+        @media (max-width: 767px) {
+            .bdcm-sms-page {
+                width: 100%;
+                max-width: 100%;
+                overflow-x: hidden;
+            }
+            .bdcm-sms-page * {
+                min-width: 0;
+                box-sizing: border-box;
+            }
+            .bdcm-sms-header {
+                display: grid;
+                gap: 12px;
+            }
+            .bdcm-sms-header .btn-list {
+                display: grid;
+                grid-template-columns: 1fr;
+                gap: 8px;
+                width: 100%;
+            }
+            .bdcm-sms-header .btn,
+            .bdcm-sms-body .btn {
+                width: 100%;
+                justify-content: center;
+                white-space: normal;
+            }
+            .bdcm-sms-card-header {
+                display: grid;
+                align-items: start;
+            }
+            .bdcm-sms-grid {
+                grid-template-columns: 1fr;
+            }
+            .bdcm-sms-body {
+                padding: 14px;
+                overflow-x: hidden;
+            }
+            .table-responsive {
+                max-width: 100%;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .bdcm-sms-table {
+                min-width: 720px;
+            }
+        }
     </style>
 
-    <div class="bdcm-sms-page">
+    <div class="bd-courier-manager-page bdcm-sms-page">
         <div class="bdcm-sms-header">
             <div>
                 <h1 class="bdcm-sms-title">SMS Automation</h1>
@@ -289,13 +361,13 @@
                                         <textarea class="bdcm-sms-textarea" name="templates[{{ $index }}][message]">{{ old("templates.$index.message", $template->message) }}</textarea>
                                     </td>
                                     <td>
-                                        <label class="form-check form-switch">
+                                        <label class="form-check form-switch bdcm-sms-toggle">
                                             <input type="hidden" name="templates[{{ $index }}][is_enabled]" value="0">
                                             <input class="form-check-input" type="checkbox" name="templates[{{ $index }}][is_enabled]" value="1" @checked(old("templates.$index.is_enabled", $template->is_enabled))>
                                         </label>
                                     </td>
                                     <td>
-                                        <label class="form-check form-switch">
+                                        <label class="form-check form-switch bdcm-sms-toggle">
                                             <input type="hidden" name="templates[{{ $index }}][send_once]" value="0">
                                             <input class="form-check-input" type="checkbox" name="templates[{{ $index }}][send_once]" value="1" @checked(old("templates.$index.send_once", $template->send_once))>
                                         </label>
