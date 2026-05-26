@@ -109,10 +109,14 @@ class CarryBeeCourierService
         $storeValidation = $this->validateSelectedStore();
 
         if (! ($storeValidation['ok'] ?? false)) {
-            return $this->failed('Selected CarryBee Store ID is invalid or not approved.', [
-                'debug' => $this->debugRequest('create', $payload),
-                'store_validation' => $storeValidation,
-            ]);
+            return $this->failed($storeValidation['message'] ?? 'Selected CarryBee Store ID is invalid or not approved.', array_filter([
+                'store_validation' => config('app.debug') ? $storeValidation : [
+                    'saved_store_id' => $storeValidation['saved_store_id'] ?? null,
+                    'matched_store' => $storeValidation['matched_store'] ?? null,
+                    'message' => $storeValidation['message'] ?? null,
+                ],
+                'debug' => config('app.debug') ? $this->debugRequest('create', $payload) : null,
+            ]));
         }
 
         try {
@@ -134,6 +138,7 @@ class CarryBeeCourierService
     public function debugRequest(string $type, ?array $payload = null, array $replacements = []): array
     {
         $debug = [
+            'environment' => $this->environment(),
             'base_url' => $this->baseUrl ?: null,
             'endpoint_path' => $this->endpointPath($type),
             'final_url' => $this->endpointUrl($type, $replacements),
@@ -187,16 +192,29 @@ class CarryBeeCourierService
             }
         }
 
+        if (! $matched) {
             return [
+                'ok' => false,
+                'message' => sprintf('Store ID %s was not found in this CarryBee %s account.', $storeId, ucfirst($this->environment())),
+                'saved_store_id' => $storeId,
+                'matched_store' => null,
+                'summary' => $this->storesSummary($stores),
+                'stores' => $this->debugStores($stores),
+                'debug' => $result['data']['debug'] ?? null,
+            ];
+        }
+
+        return [
             'ok' => (bool) (! $matched || ($matched['valid_for_create'] ?? false)),
             'message' => $matched
                 ? (($matched['valid_for_create'] ?? false)
-                    ? 'Saved CarryBee Store ID is active, approved, and selectable.'
+                    ? 'Saved CarryBee Store ID is valid for this CarryBee account.'
                     : $this->storeNotSelectableMessage($matched))
-                    : 'Saved CarryBee Store ID was not found in CarryBee stores response, so it will be treated as a manually configured Store ID.',
+                    : 'Saved CarryBee Store ID was not found in CarryBee stores response.',
             'saved_store_id' => $storeId,
             'matched_store' => $matched,
             'summary' => $this->storesSummary($stores),
+            'stores' => $this->debugStores($stores),
             'debug' => $result['data']['debug'] ?? null,
         ];
     }
@@ -621,9 +639,10 @@ class CarryBeeCourierService
             $isDefaultPickup = Arr::get($store, 'is_default_pickup_store') ?? Arr::get($store, 'is_default') ?? Arr::get($store, 'default');
             $isSelectable = Arr::get($store, 'is_selectable') ?? Arr::get($store, 'selectable') ?? Arr::get($store, 'valid_for_create');
 
-            $approved = $status === 'approved' || $this->truthyApiFlag($isApproved);
-            $active = $isActive === null ? true : $this->truthyApiFlag($isActive);
-            $selectable = $isSelectable === null ? $approved : $this->truthyApiFlag($isSelectable);
+            $statusIsUsable = in_array($status, ['active', 'approved'], true);
+            $approved = $statusIsUsable || $this->truthyApiFlag($isApproved);
+            $active = $statusIsUsable || ($isActive === null ? true : $this->truthyApiFlag($isActive));
+            $selectable = $isSelectable === null ? ($statusIsUsable || $approved) : $this->truthyApiFlag($isSelectable);
 
             return [
                 'id' => (string) $id,
@@ -637,10 +656,24 @@ class CarryBeeCourierService
                 'approved' => $approved,
                 'active' => $active,
                 'selectable' => $selectable,
-                'valid_for_create' => $approved && $active && $selectable,
+                'valid_for_create' => $statusIsUsable || ($approved && $active && $selectable),
                 'default' => (bool) $isDefaultPickup,
             ];
         }, $items)));
+    }
+
+    public function debugStores(array $stores): array
+    {
+        return array_values(array_map(static fn (array $store): array => [
+            'id' => (string) ($store['id'] ?? ''),
+            'name' => (string) ($store['name'] ?? ''),
+            'address' => (string) ($store['address'] ?? ''),
+            'status' => $store['status'] ?? null,
+            'active' => (bool) ($store['active'] ?? false),
+            'approved' => (bool) ($store['approved'] ?? false),
+            'selectable' => (bool) ($store['selectable'] ?? false),
+            'valid_for_create' => (bool) ($store['valid_for_create'] ?? false),
+        ], $stores));
     }
 
     public function storesSummary(array $stores): array
@@ -659,9 +692,13 @@ class CarryBeeCourierService
     public function storeNotSelectableMessage(array $store): string
     {
         $storeId = $store['id'] ?? $this->config->carrybee_store_id ?? 'unknown';
+        $status = (string) ($store['status'] ?? 'unknown');
 
         return sprintf(
-            'CarryBee store found but not approved/selectable for API parcel creation. Contact CarryBee support to approve Store ID %s.',
+            $status === 'pending'
+                ? 'CarryBee Store ID %2$s found, but it is still pending approval. Please contact CarryBee support to approve this store for API parcel creation.'
+                : 'CarryBee Store ID %2$s found, but status is "%1$s". Please contact CarryBee support to approve this store for API parcel creation.',
+            $status !== '' ? $status : 'unknown',
             (string) ($storeId ?: 'unknown')
         );
     }

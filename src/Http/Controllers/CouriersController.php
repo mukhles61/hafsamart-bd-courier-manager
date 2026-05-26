@@ -166,7 +166,8 @@ class CouriersController extends BaseController
         $stores = $carryBeeService->normalizeStores($result['data']['response'] ?? []);
         $validStores = array_values(array_filter($stores, fn (array $store) => $this->isValidCarryBeeStore($store)));
         $recommended = $this->recommendedCarryBeeStore($validStores);
-        $savedStoreId = (string) (SteadfastsConfig::query()->value('carrybee_store_id') ?: '');
+        $config = SteadfastsConfig::query()->firstOrNew(['id' => 1]);
+        $savedStoreId = (string) ($config->carrybee_store_id ?: '');
         $savedStoreExists = $savedStoreId !== '' && collect($stores)->contains(fn (array $store) => (string) ($store['id'] ?? '') === $savedStoreId);
 
         if (! $validStores) {
@@ -181,11 +182,30 @@ class CouriersController extends BaseController
                 ->with('error_msg', $message);
         }
 
+        $autoSavedStoreId = null;
+        if (count($validStores) === 1 && (string) ($validStores[0]['id'] ?? '') !== $savedStoreId) {
+            $oldStoreId = $savedStoreId;
+            $autoSavedStoreId = (string) ($validStores[0]['id'] ?? '');
+            $config->carrybee_store_id = $autoSavedStoreId;
+            $config->save();
+
+            app(CourierActivityLogger::class)->log('update_carrybee_default_store', 'couriers', $config, [
+                'old_store_id' => $oldStoreId ?: null,
+                'new_store_id' => $autoSavedStoreId,
+                'source' => 'fetch_stores',
+            ]);
+
+            $savedStoreId = $autoSavedStoreId;
+            $savedStoreExists = true;
+        }
+
         $redirect = redirect()
             ->route('steadfast.couriers.index')
             ->with('carrybee_stores', $stores)
             ->with('carrybee_recommended_store_id', $recommended['id'] ?? null)
-            ->with('success_msg', sprintf('CarryBee stores fetched. Select an approved store and save settings. Found %d approved active store(s).', count($validStores)));
+            ->with('success_msg', $autoSavedStoreId
+                ? sprintf('CarryBee stores fetched. Default Store ID %s is approved and ready for parcel creation.', $autoSavedStoreId)
+                : sprintf('CarryBee stores fetched. Found %d approved store(s).', count($validStores)));
 
         app(CourierActivityLogger::class)->log('fetch_courier_stores', 'couriers', [
             'courier' => 'carrybee',
@@ -193,7 +213,7 @@ class CouriersController extends BaseController
             'courier' => 'carrybee',
             'store_count' => count($stores),
             'approved_store_count' => count($validStores),
-            'selected_store' => $savedStoreId ?: null,
+            'selected_store' => $autoSavedStoreId ?: ($savedStoreId ?: null),
         ]);
 
         if ($savedStoreId !== '' && ! $savedStoreExists) {
