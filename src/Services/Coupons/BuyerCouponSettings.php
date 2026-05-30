@@ -37,6 +37,7 @@ class BuyerCouponSettings
             'continue_printing_on_coupon_failure' => true,
             'shop_name' => 'Hafsa Mart Official',
             'website_url' => 'hafsamart.com',
+            'invoice_paper_size' => 'a4',
             'invoice_terms' => "পণ্য গ্রহণের সময় ডেলিভারি ম্যানের সামনে চেক করে নিন।\nকোনো সমস্যা থাকলে দ্রুত আমাদের সাথে যোগাযোগ করুন।\nঅর্ডার সম্পর্কিত সিদ্ধান্ত Hafsa Mart Official-এর শর্ত অনুযায়ী প্রযোজ্য।",
             'label_terms' => "পণ্য গ্রহণের সময় চেক করে নিন।\nসমস্যা থাকলে দ্রুত যোগাযোগ করুন।",
             'block_title' => 'আপনার জন্য বিশেষ কুপন',

@@ -354,6 +354,9 @@ class SteadfastController extends BaseController
         $pdfData['print_terms'] = $couponSettings->bool($showTermsKey, $type != 'label')
             ? trim((string) ($couponSettingsData[$termsKey] ?? ''))
             : '';
+        $pdfData['invoice_paper_size'] = in_array(($couponSettingsData['invoice_paper_size'] ?? 'a4'), ['a4', 'a5'], true)
+            ? $couponSettingsData['invoice_paper_size']
+            : 'a4';
 
        
         if (!is_null($type) && $type == "label") {
@@ -592,6 +595,9 @@ class SteadfastController extends BaseController
             $printTerms = $couponSettings->bool($showTermsKey, $type != 'label')
                 ? trim((string) ($couponSettingsData[$termsKey] ?? ''))
                 : '';
+            $invoicePaperSize = in_array(($couponSettingsData['invoice_paper_size'] ?? 'a4'), ['a4', 'a5'], true)
+                ? $couponSettingsData['invoice_paper_size']
+                : 'a4';
     
             // Collect data for each order and convert to array
             foreach ($orders as $order) {
@@ -614,6 +620,7 @@ class SteadfastController extends BaseController
                 }
                 $itemData['coupon_block'] = $couponBlock;
                 $itemData['print_terms'] = $printTerms;
+                $itemData['invoice_paper_size'] = $invoicePaperSize;
                 $pdfData[] = $itemData;
             }
     

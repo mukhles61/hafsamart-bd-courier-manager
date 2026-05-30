@@ -150,6 +150,13 @@
                 <h3>Terms & Conditions</h3>
                 <div class="bdcm-coupon-grid">
                     <div class="bdcm-coupon-field" style="grid-column:1 / -1;">
+                        <label>Invoice Paper Size</label>
+                        <select name="invoice_paper_size">
+                            <option value="a4" @selected(old('invoice_paper_size', $settings['invoice_paper_size']) === 'a4')>A4</option>
+                            <option value="a5" @selected(old('invoice_paper_size', $settings['invoice_paper_size']) === 'a5')>A5</option>
+                        </select>
+                    </div>
+                    <div class="bdcm-coupon-field" style="grid-column:1 / -1;">
                         <label>Invoice Terms & Conditions</label>
                         <label class="bdcm-coupon-check">
                             <input type="hidden" name="show_invoice_terms_on_print" value="0">

@@ -38,6 +38,7 @@ class CouponSettingsController extends BaseController
             'multiple_active_offers_handling' => ['required', 'in:best_eligible,customer_choose'],
             'shop_name' => ['required', 'string', 'max:160'],
             'website_url' => ['required', 'string', 'max:160'],
+            'invoice_paper_size' => ['required', 'in:a4,a5'],
             'invoice_terms' => ['nullable', 'string', 'max:5000'],
             'label_terms' => ['nullable', 'string', 'max:2000'],
             'template' => ['required', 'string', 'max:5000'],
