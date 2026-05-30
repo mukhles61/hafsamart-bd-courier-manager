@@ -84,21 +84,6 @@
             padding: 2px 0;
         }
 
-        .logo {
-            max-width: 100px;
-            max-height: 44px;
-            height: auto;
-            object-fit: contain;
-        }
-
-        .logo-fallback {
-            display: inline-block;
-            max-width: 110px;
-            font-size: 13px;
-            line-height: 1.2;
-            text-align: right;
-        }
-
         .qr-barcode {
             display: grid;
             grid-template-columns: 96px 2px minmax(0, 1fr);
@@ -142,13 +127,53 @@
             margin: 0;
         }
 
+        .bdcm-print-coupon {
+            border: 1px solid #111;
+            border-radius: 3px;
+            padding: 6px;
+            font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', 'Roboto', Arial, sans-serif;
+            font-size: 10px;
+            line-height: 1.25;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+        }
+
+        .bdcm-print-coupon-title {
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .bdcm-print-coupon-code {
+            font-size: 14px;
+            font-weight: 800;
+            margin-bottom: 2px;
+        }
+
+        .bdcm-print-coupon-meta {
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .bdcm-print-terms {
+            border: 1px solid #111;
+            border-radius: 3px;
+            padding: 5px 6px;
+            font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', 'Roboto', Arial, sans-serif;
+            font-size: 9px;
+            line-height: 1.25;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+        }
+
+        .bdcm-print-terms-title {
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
     </style>
 </head>
 <body>
-    @php
-        $companyLogoUrl = ! empty($company_logo) ? asset('public/storage/' . ltrim((string) $company_logo, '/')) : null;
-        $businessName = $company_name ?: 'Hafsa Mart Official';
-    @endphp
     <div class="label-container">
         <!-- Sender Information -->
         <div class="section" style="border-bottom: 2px solid black;">
@@ -159,14 +184,6 @@
                         <h4>{{ $company_name }}</h4>
                         <p>{{ $company_address }}</p>
                         <p>{{ $company_phone }}</p>
-                    </td>
-                    <td style="width: auto; text-align: right;">
-                        @if ($companyLogoUrl)
-                            <img src="{{ $companyLogoUrl }}" alt="{{ $businessName }} Logo" class="logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
-                            <strong class="logo-fallback" style="display:none;">{{ $businessName }}</strong>
-                        @else
-                            <strong class="logo-fallback">{{ $businessName }}</strong>
-                        @endif
                     </td>
                 </tr>
             </table>
@@ -220,6 +237,13 @@
                 </h1>
             </div>
         </div>
+        {!! $coupon_block ?? '' !!}
+        @if (! empty($print_terms))
+            <div class="bdcm-print-terms">
+                <div class="bdcm-print-terms-title">শর্তাবলী:</div>
+                <div>{!! nl2br(e($print_terms)) !!}</div>
+            </div>
+        @endif
     </div>
 </body>
 </html>

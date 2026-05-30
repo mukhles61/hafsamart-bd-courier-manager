@@ -29,6 +29,10 @@ use Khairulkabir\Steadfast\Models\SteadfastsConfig;
 use Khairulkabir\Steadfast\Support\BdcourierResponseNormalizer;
 use Khairulkabir\Steadfast\Support\CourierDisplay;
 use Khairulkabir\Steadfast\Support\PhoneNumber;
+use Khairulkabir\Steadfast\Services\Coupons\BuyerCouponAssignmentService;
+use Khairulkabir\Steadfast\Services\Coupons\CouponLogService;
+use Khairulkabir\Steadfast\Services\Coupons\BuyerCouponPrintRenderer;
+use Khairulkabir\Steadfast\Services\Coupons\BuyerCouponSettings;
 use Botble\Ecommerce\Events\OrderCancelledEvent;
 use Botble\Ecommerce\Events\OrderCompletedEvent;
 use Botble\Ecommerce\Events\OrderConfirmedEvent;
@@ -323,6 +327,33 @@ class SteadfastController extends BaseController
         $type = request()->query('type');
         $printPDFHelper = new PrintPDFHelper();
         $pdfData = $printPDFHelper->getDataForInvoiceTemplate($order);
+        $couponAssignmentId = request()->query('coupon_assignment_id');
+        $couponContext = $type == 'label' ? 'label' : 'invoice';
+        $couponBlock = null;
+        $couponSettings = app(BuyerCouponSettings::class);
+        $couponSettingsData = $couponSettings->all();
+
+        if (request()->query('coupon') !== '0') {
+            $couponAssignment = app(BuyerCouponAssignmentService::class)->findPrintableAssignment($order, $couponAssignmentId ? (int) $couponAssignmentId : null);
+            $couponBlock = app(BuyerCouponPrintRenderer::class)->render($couponAssignment, $couponContext, $pdfData);
+            if ($couponAssignment && $couponBlock) {
+                app(CouponLogService::class)->log('coupon_printed', [
+                    'order_id' => $order->id,
+                    'coupon_code' => $couponAssignment->coupon_code,
+                    'customer_phone' => $couponAssignment->customer_phone,
+                    'normalized_customer_phone' => $couponAssignment->normalized_customer_phone,
+                    'message' => 'Buyer coupon printed.',
+                    'context' => $couponContext,
+                ]);
+            }
+        }
+
+        $pdfData['coupon_block'] = $couponBlock;
+        $termsKey = $type == 'label' ? 'label_terms' : 'invoice_terms';
+        $showTermsKey = $type == 'label' ? 'show_label_terms_on_print' : 'show_invoice_terms_on_print';
+        $pdfData['print_terms'] = $couponSettings->bool($showTermsKey, $type != 'label')
+            ? trim((string) ($couponSettingsData[$termsKey] ?? ''))
+            : '';
 
        
         if (!is_null($type) && $type == "label") {
@@ -552,10 +583,38 @@ class SteadfastController extends BaseController
     
             $printPDFHelper = new PrintPDFHelper();
             $pdfData = [];
+            $couponAssignmentIds = (array) $request->input('coupon_assignment_ids', []);
+            $couponContext = $type == 'label' ? 'bulk_label' : 'bulk_invoice';
+            $couponSettings = app(BuyerCouponSettings::class);
+            $couponSettingsData = $couponSettings->all();
+            $termsKey = $type == 'label' ? 'label_terms' : 'invoice_terms';
+            $showTermsKey = $type == 'label' ? 'show_label_terms_on_print' : 'show_invoice_terms_on_print';
+            $printTerms = $couponSettings->bool($showTermsKey, $type != 'label')
+                ? trim((string) ($couponSettingsData[$termsKey] ?? ''))
+                : '';
     
             // Collect data for each order and convert to array
             foreach ($orders as $order) {
-                $pdfData[] = (array) $printPDFHelper->getDataForInvoiceTemplate($order);
+                $itemData = (array) $printPDFHelper->getDataForInvoiceTemplate($order);
+                $couponBlock = null;
+                if ($request->input('coupon') !== '0') {
+                    $assignmentId = $couponAssignmentIds[$order->id] ?? $couponAssignmentIds[(string) $order->id] ?? null;
+                    $couponAssignment = app(BuyerCouponAssignmentService::class)->findPrintableAssignment($order, $assignmentId ? (int) $assignmentId : null);
+                    $couponBlock = app(BuyerCouponPrintRenderer::class)->render($couponAssignment, $couponContext, $itemData);
+                    if ($couponAssignment && $couponBlock) {
+                        app(CouponLogService::class)->log('coupon_printed', [
+                            'order_id' => $order->id,
+                            'coupon_code' => $couponAssignment->coupon_code,
+                            'customer_phone' => $couponAssignment->customer_phone,
+                            'normalized_customer_phone' => $couponAssignment->normalized_customer_phone,
+                            'message' => 'Buyer coupon printed.',
+                            'context' => $couponContext,
+                        ]);
+                    }
+                }
+                $itemData['coupon_block'] = $couponBlock;
+                $itemData['print_terms'] = $printTerms;
+                $pdfData[] = $itemData;
             }
     
             $view = ($type == "label") 

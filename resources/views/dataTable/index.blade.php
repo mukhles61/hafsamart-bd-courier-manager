@@ -1537,7 +1537,7 @@
     <div class="dropdown-menu">
         @if($item->steadfast_is_sent)
             <!-- Print Invoice Option -->
-            <a class="dropdown-item" target="_blank" href="{{ route('steadfast.print-invoice', $item->id) }}">
+            <a class="dropdown-item bdcm-coupon-print-link" target="_blank" href="{{ route('steadfast.print-invoice', $item->id) }}" data-order-id="{{ $item->id }}" data-print-context="invoice">
                 <i class="fa fa-file-invoice"></i> Invoice
             </a>
         @else
@@ -1552,7 +1552,7 @@
 
         @if($item->steadfast_is_sent)
             <!-- Print Label Option -->
-            <a class="dropdown-item" target="_blank" href="{{ route('steadfast.print-invoice', ['id' => $item->id, 'type' => 'label']) }}">
+            <a class="dropdown-item bdcm-coupon-print-link" target="_blank" href="{{ route('steadfast.print-invoice', ['id' => $item->id, 'type' => 'label']) }}" data-order-id="{{ $item->id }}" data-print-context="label">
                 <i class="fa fa-tag"></i> Label
             </a>
         @else
@@ -1943,6 +1943,7 @@
 
 
 {{ $dataTable->scripts() }}
+@include('plugins/steadfast::coupons.partials.print-modal')
 <!-- load the script -->
 @include('plugins/steadfast::partial.script')
 

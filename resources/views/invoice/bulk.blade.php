@@ -360,7 +360,7 @@
                 padding: 0;
                 margin:  0;
             }
-            .qr-code-container{
+        .qr-code-container{
                 display: flex;
                 align-content: center;
                 justify-content: center;
@@ -369,6 +369,54 @@
                 flex-direction: column;
                 gap: 10px;
             }
+
+        .steadfast-invoice .bdcm-print-coupon {
+            margin-top: 16px;
+            padding: 12px 14px;
+            border: 1px solid #111;
+            border-radius: 4px;
+            color: #111;
+            font-family: "Noto Sans Bengali", "Hind Siliguri", "SolaimanLipi", "Inter", Arial, sans-serif;
+            font-size: 12px;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+            background: #fff;
+        }
+
+        .steadfast-invoice .bdcm-print-coupon-title {
+            font-weight: 800;
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+
+        .steadfast-invoice .bdcm-print-coupon-code {
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .steadfast-invoice .bdcm-print-coupon-meta {
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .steadfast-invoice .bdcm-print-terms {
+            margin-top: 10px;
+            padding: 12px 14px;
+            border: 1px solid #111;
+            border-radius: 4px;
+            color: #111;
+            font-family: "Noto Sans Bengali", "Hind Siliguri", "SolaimanLipi", "Inter", Arial, sans-serif;
+            font-size: 12px;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+            background: #fff;
+        }
+
+        .steadfast-invoice .bdcm-print-terms-title {
+            font-weight: 800;
+            margin-bottom: 5px;
+        }
            
         
         
@@ -637,7 +685,7 @@
                             <div class="tm_padd_15_20 tm_round_border">
                                 <div class="tm_mb10 tm_invoice_head tm_align_center">
                                     <div class="tm_invoice_left">
-                                        <p class="tm_mb3"><b class="tm_primary_color">For {{ $data['courier_name'] ?? 'Courier' }} Courier</b></p>
+                                        <p class="tm_mb3"><b class="tm_primary_color">Courier Information</b></p>
                                     </div>
                                     <div class="tm_invoice_right tm_text_right invoice_img stdf-courier-logo ">
                                         @if (! empty($data['courier_logo_url']))
@@ -724,10 +772,13 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="tm_padd_15_20 tm_round_border">
-                            <p class="tm_mb5"><b class="tm_primary_color">Terms & Conditions:</b></p>
-                            <p>{{ $data['terms_Conditions'] }}</p>
-                        </div>
+                        {!! $data['coupon_block'] ?? '' !!}
+                        @if (! empty($data['print_terms']))
+                            <div class="bdcm-print-terms">
+                                <div class="bdcm-print-terms-title">শর্তাবলী:</div>
+                                <div>{!! nl2br(e($data['print_terms'])) !!}</div>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>

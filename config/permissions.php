@@ -106,6 +106,41 @@ return [
         'parent_flag' => 'steadfast.index',
     ],
     [
+        'name' => 'Manage coupon settings',
+        'flag' => 'steadfast.coupons.settings',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
+        'name' => 'Manage coupon presets',
+        'flag' => 'steadfast.coupons.presets',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
+        'name' => 'View buyer coupons',
+        'flag' => 'steadfast.coupons.buyer.index',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
+        'name' => 'Cancel buyer coupons',
+        'flag' => 'steadfast.coupons.cancel',
+        'parent_flag' => 'steadfast.coupons.buyer.index',
+    ],
+    [
+        'name' => 'Reassign buyer coupons',
+        'flag' => 'steadfast.coupons.reassign',
+        'parent_flag' => 'steadfast.coupons.buyer.index',
+    ],
+    [
+        'name' => 'View coupon logs',
+        'flag' => 'steadfast.coupons.logs',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
+        'name' => 'View coupon reports',
+        'flag' => 'steadfast.coupons.reports',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
         'name' => 'View Courier Reports',
         'flag' => 'steadfast.reports.view',
         'parent_flag' => 'steadfast.reports.index',

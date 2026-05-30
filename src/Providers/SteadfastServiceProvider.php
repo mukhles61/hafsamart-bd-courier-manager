@@ -25,6 +25,17 @@ use Khairulkabir\Steadfast\Drivers\SteadFastDriver;
 use Khairulkabir\Steadfast\Services\CourierDriverRegistry;
 use Illuminate\Console\Scheduling\Schedule;
 use Picqer\Barcode\BarcodeGeneratorPNG;
+use Botble\Ecommerce\Events\OrderPlacedEvent;
+use Botble\Ecommerce\Services\HandleCheckoutOrderData;
+use Botble\Ecommerce\Services\HandleApplyCouponService;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
+use Khairulkabir\Steadfast\Models\CouponPreset;
+use Khairulkabir\Steadfast\Services\Coupons\BotbleCouponService;
+use Khairulkabir\Steadfast\Services\Coupons\BuyerCouponAssignmentService;
+use Khairulkabir\Steadfast\Services\Coupons\BuyerWiseCheckoutOrderData;
+use Khairulkabir\Steadfast\Services\Coupons\BuyerCouponSettings;
+use Khairulkabir\Steadfast\Services\Coupons\BuyerWiseApplyCouponService;
 
 
 class SteadfastServiceProvider extends ServiceProvider
@@ -47,6 +58,8 @@ class SteadfastServiceProvider extends ServiceProvider
                 'carrybee' => $app->make(CarryBeeDriver::class),
             ]);
         });
+        $this->app->bind(HandleApplyCouponService::class, BuyerWiseApplyCouponService::class);
+        $this->app->bind(HandleCheckoutOrderData::class, BuyerWiseCheckoutOrderData::class);
 
         $this->commands([
             DebugCourierStatusMappingCommand::class,
@@ -205,8 +218,58 @@ class SteadfastServiceProvider extends ServiceProvider
                 ]);
 
                 DashboardMenu::registerItem([
-                    'id' => 'cms-plugins-bd-courier-manager-activity-logs',
+                    'id' => 'cms-plugins-bd-courier-manager-coupon-settings',
                     'priority' => 13,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Coupon Settings',
+                    'icon' => 'ti ti-settings-dollar',
+                    'url' => route('steadfast.coupons.settings'),
+                    'permissions' => ['steadfast.coupons.settings'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-coupon-presets',
+                    'priority' => 14,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Coupon Presets',
+                    'icon' => 'ti ti-ticket',
+                    'url' => route('steadfast.coupons.presets'),
+                    'permissions' => ['steadfast.coupons.presets'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-buyer-coupons',
+                    'priority' => 15,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Buyer Coupons',
+                    'icon' => 'ti ti-receipt-2',
+                    'url' => route('steadfast.coupons.buyer.index'),
+                    'permissions' => ['steadfast.coupons.buyer.index'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-coupon-logs',
+                    'priority' => 16,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Coupon Logs',
+                    'icon' => 'ti ti-list-details',
+                    'url' => route('steadfast.coupons.logs'),
+                    'permissions' => ['steadfast.coupons.logs'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-coupon-reports',
+                    'priority' => 17,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Coupon Reports',
+                    'icon' => 'ti ti-chart-bar',
+                    'url' => route('steadfast.coupons.reports'),
+                    'permissions' => ['steadfast.coupons.reports'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-activity-logs',
+                    'priority' => 18,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Activity Logs',
                     'icon' => 'ti ti-activity',
@@ -216,7 +279,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-general-settings',
-                    'priority' => 14,
+                    'priority' => 19,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Settings',
                     'icon' => 'ti ti-settings',
@@ -237,6 +300,15 @@ class SteadfastServiceProvider extends ServiceProvider
             });
 
             $this->app->booted(function (): void {
+                $this->seedDefaultCouponPresets();
+                $this->registerBuyerCouponCheckoutMessage();
+
+                Event::listen(OrderPlacedEvent::class, function (OrderPlacedEvent $event): void {
+                    if ($event->order->is_finished) {
+                        app(BuyerCouponAssignmentService::class)->recordUsage($event->order);
+                    }
+                });
+
                 $schedule = $this->app->make(Schedule::class);
 
                 $schedule
@@ -244,5 +316,70 @@ class SteadfastServiceProvider extends ServiceProvider
                     ->everyFifteenMinutes()
                     ->withoutOverlapping();
             });
+    }
+
+    protected function seedDefaultCouponPresets(): void
+    {
+        if (! Schema::hasTable('bd_courier_coupon_presets')) {
+            return;
+        }
+
+        if (setting('bdcm_buyer_coupon_defaults_seeded')) {
+            return;
+        }
+
+        $coupons = app(BotbleCouponService::class);
+        $settings = app(BuyerCouponSettings::class);
+        $existingAllowed = $settings->allowedCouponIds();
+        $allowedCouponIds = $existingAllowed;
+
+        foreach ([
+            ['Regular Customer', 'HM5', '1', 1, 30, true, 10],
+            ['Eid Offer', 'HM10', '1', 1, 15, false, 20],
+            ['Winter Offer', 'HM5', '2', 2, 45, false, 30],
+            ['VIP Buyer', 'HM100', 'custom', 3, 60, false, 40],
+        ] as [$name, $code, $usageType, $customUsageLimit, $validityDays, $isDefault, $sortOrder]) {
+            $coupon = $coupons->findByCode($code);
+
+            CouponPreset::query()->firstOrCreate(
+                ['name' => $name],
+                [
+                    'botble_coupon_id' => $coupon?->id,
+                    'coupon_code' => $coupon?->code ?: $code,
+                    'usage_type' => $usageType,
+                    'custom_usage_limit' => $customUsageLimit,
+                    'validity_days' => $validityDays,
+                    'is_active' => true,
+                    'is_default' => $isDefault,
+                    'sort_order' => $sortOrder,
+                ]
+            );
+
+            if ($coupon && ! in_array((int) $coupon->id, $allowedCouponIds, true)) {
+                $allowedCouponIds[] = (int) $coupon->id;
+            }
+        }
+
+        if (! $existingAllowed && $allowedCouponIds) {
+            $settings->save(['allowed_coupon_ids' => $allowedCouponIds, 'default_coupon_id' => $allowedCouponIds[0]]);
+        }
+
+        setting()->set(['bdcm_buyer_coupon_defaults_seeded' => true])->save();
+    }
+
+    protected function registerBuyerCouponCheckoutMessage(): void
+    {
+        add_filter('ecommerce_checkout_form_before', function (?string $html): string {
+            if (! session('bdcm_buyer_coupon_message')) {
+                return (string) $html;
+            }
+
+            $message = e(session('bdcm_buyer_coupon_message'));
+            $hideCouponCode = session('bdcm_buyer_coupon_auto_applied') && ! app(BuyerCouponSettings::class)->bool('show_coupon_code_on_print', false);
+
+            return (string) $html
+                . '<div class="alert alert-success bdcm-buyer-coupon-message">' . $message . '</div>'
+                . ($hideCouponCode ? '<style>.coupon-information{display:none!important}</style>' : '');
+        }, 130);
     }
 }

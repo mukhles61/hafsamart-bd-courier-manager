@@ -83,6 +83,22 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::post('health-check/test-sms', 'HealthCheckController@sendTestSms')->name('health.test-sms');
             Route::get('reports', 'ReportsController@index')->name('reports.index');
             Route::get('reports/export', 'ReportsController@export')->name('reports.export');
+            Route::get('coupon-settings', 'Coupons\CouponSettingsController@index')->name('coupons.settings');
+            Route::post('coupon-settings', 'Coupons\CouponSettingsController@update')->name('coupons.settings.update');
+            Route::get('coupon-presets', 'Coupons\CouponPresetController@index')->name('coupons.presets');
+            Route::post('coupon-presets', 'Coupons\CouponPresetController@store')->name('coupons.presets.store');
+            Route::put('coupon-presets/{preset}', 'Coupons\CouponPresetController@update')->name('coupons.presets.update');
+            Route::delete('coupon-presets/{preset}', 'Coupons\CouponPresetController@destroy')->name('coupons.presets.destroy');
+            Route::get('buyer-coupons', 'Coupons\BuyerCouponController@index')->name('coupons.buyer.index');
+            Route::get('buyer-coupons/{assignment}', 'Coupons\BuyerCouponController@show')->name('coupons.buyer.show');
+            Route::post('buyer-coupons/{assignment}/cancel', 'Coupons\BuyerCouponController@cancel')->name('coupons.buyer.cancel');
+            Route::post('buyer-coupons/{assignment}/expire', 'Coupons\BuyerCouponController@expire')->name('coupons.buyer.expire');
+            Route::post('buyer-coupons/bulk-action', 'Coupons\BuyerCouponController@bulkAction')->name('coupons.buyer.bulk-action');
+            Route::get('coupon-logs', 'Coupons\CouponLogController@index')->name('coupons.logs');
+            Route::get('coupon-reports', 'Coupons\CouponReportController@index')->name('coupons.reports');
+            Route::get('print-coupons/options', 'Coupons\CouponPrintController@options')->name('coupons.print.options');
+            Route::post('print-coupons/assign', 'Coupons\CouponPrintController@assign')->name('coupons.print.assign');
+            Route::post('print-coupons/bulk-assign', 'Coupons\CouponPrintController@bulkAssign')->name('coupons.print.bulk-assign');
             Route::get('orders/{order}/quick-view', 'SteadfastController@quickViewOrder')->name('orders.quick-view');
             Route::get('orders/{order}/timeline', 'SteadfastController@timelineOrder')->name('orders.timeline');
 

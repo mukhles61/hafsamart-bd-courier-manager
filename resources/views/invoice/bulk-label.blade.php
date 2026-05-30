@@ -132,6 +132,50 @@
             margin: 0;
         }
 
+        .bdcm-print-coupon {
+            border: 1px solid #111;
+            border-radius: 3px;
+            padding: 6px;
+            font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', 'Roboto', Arial, sans-serif;
+            font-size: 10px;
+            line-height: 1.25;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+        }
+
+        .bdcm-print-coupon-title {
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .bdcm-print-coupon-code {
+            font-size: 14px;
+            font-weight: 800;
+            margin-bottom: 2px;
+        }
+
+        .bdcm-print-coupon-meta {
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .bdcm-print-terms {
+            border: 1px solid #111;
+            border-radius: 3px;
+            padding: 5px 6px;
+            font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', 'Roboto', Arial, sans-serif;
+            font-size: 9px;
+            line-height: 1.25;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+        }
+
+        .bdcm-print-terms-title {
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
     </style>
 </head>
 <body>
@@ -146,9 +190,6 @@
                         <h4>{{ $data['company_name'] }}</h4>
                         <p>{{ $data['company_address'] }}</p>
                         <p>{{ $data['company_phone'] }}</p>
-                    </td>
-                    <td style="width: auto; text-align: right;">
-                        <img src="{{ asset('public/storage/' . $data['company_logo']) }}" alt="Logo" class="logo">
                     </td>
                 </tr>
             </table>
@@ -202,6 +243,13 @@
                 </h1>
             </div>
         </div>
+        {!! $data['coupon_block'] ?? '' !!}
+        @if (! empty($data['print_terms']))
+            <div class="bdcm-print-terms">
+                <div class="bdcm-print-terms-title">শর্তাবলী:</div>
+                <div>{!! nl2br(e($data['print_terms'])) !!}</div>
+            </div>
+        @endif
     </div>
 @endforeach
 </body>

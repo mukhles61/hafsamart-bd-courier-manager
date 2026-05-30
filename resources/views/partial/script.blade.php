@@ -487,6 +487,16 @@ $(document).ready(function () {
         bulkprint(this);
     });
 
+    $(document).on('click', '.bdcm-coupon-print-link', function (event) {
+        event.preventDefault();
+        openBdcmCouponPrintModal({
+            mode: 'single',
+            orderId: $(this).data('order-id'),
+            context: $(this).data('print-context'),
+            printUrl: $(this).attr('href')
+        });
+    });
+
     updateSelectedActionsBar();
 
     // Handle "Send to Steadfast" bulk action
@@ -610,6 +620,223 @@ $('#openModalBtn').on('click', function () {
 });
 
 
+var bdcmCouponPrintState = {
+    mode: 'single',
+    context: 'invoice',
+    orderId: null,
+    printUrl: null,
+    bulkElement: null,
+    bulkOrderIds: [],
+    bulkResolved: false,
+    bulkAssignmentIds: {},
+    coupons: [],
+    presets: [],
+    settings: {}
+};
+
+function openBdcmCouponPrintModal(options) {
+    bdcmCouponPrintState = Object.assign(bdcmCouponPrintState, options || {});
+    $('.bdcm-coupon-bulk-only').toggleClass('d-none', bdcmCouponPrintState.mode !== 'bulk');
+    $('.bdcm-coupon-existing').addClass('d-none');
+    $('.bdcm-coupon-modal-summary').addClass('d-none').empty();
+
+    $.ajax({
+        url: '{{ route('steadfast.coupons.print.options') }}',
+        method: 'GET',
+        data: {
+            order_id: bdcmCouponPrintState.orderId,
+            context: bdcmCouponPrintState.context
+        },
+        success: function (response) {
+            if (!response.status || !response.settings || !bdcmSettingEnabled(response.settings.enabled)) {
+                continueBdcmPrintWithoutCoupon();
+                return;
+            }
+
+            bdcmCouponPrintState.coupons = response.coupons || [];
+            bdcmCouponPrintState.presets = response.presets || [];
+            bdcmCouponPrintState.settings = response.settings || {};
+
+            var couponSelect = $('#bdcmCouponId').empty();
+            bdcmCouponPrintState.coupons.forEach(function (coupon) {
+                couponSelect.append($('<option/>').val(coupon.id).text(coupon.code + ' - ' + (coupon.discount_text || coupon.title || '')));
+            });
+
+            var presetSelect = $('#bdcmCouponPreset').empty().append($('<option/>').val('').text('Custom'));
+            bdcmCouponPrintState.presets.forEach(function (preset) {
+                presetSelect.append($('<option/>').val(preset.id).text(preset.name));
+            });
+
+            $('#bdcmCouponAdd').val(bdcmSettingEnabled(bdcmCouponPrintState.mode === 'bulk' ? response.settings.default_add_coupon_on_bulk_print : response.settings.default_add_coupon_on_print) ? '1' : '0');
+            $('#bdcmCouponUsage').val(response.settings.default_usage_type || '1');
+            $('#bdcmCouponCustomUsage').val(response.settings.default_custom_usage_limit || 1).attr('max', response.settings.maximum_custom_usage_limit || 10);
+            $('#bdcmCouponValidity').val(response.settings.default_validity_days || 30);
+            $('#bdcmCouponDuplicateRule').val(response.settings.default_bulk_duplicate_rule || 'use_existing');
+            $('#bdcmCouponPrintWithout').toggle(bdcmSettingEnabled(response.settings.allow_print_without_coupon));
+
+            if (response.settings.default_coupon_id) {
+                $('#bdcmCouponId').val(response.settings.default_coupon_id);
+            }
+
+            var defaultPreset = bdcmCouponPrintState.presets.find(function (preset) { return bdcmSettingEnabled(preset.is_default); });
+            if (defaultPreset) {
+                $('#bdcmCouponPreset').val(defaultPreset.id).trigger('change');
+            }
+
+            if (response.existing_assignment) {
+                $('#bdcmCouponExistingText').html(
+                    'Coupon: <strong>' + response.existing_assignment.coupon_code + '</strong><br>' +
+                    'Status: ' + response.existing_assignment.status + '<br>' +
+                    'Usage: ' + response.existing_assignment.usage + '<br>' +
+                    'Valid until: ' + response.existing_assignment.valid_until
+                );
+                $('.bdcm-coupon-existing').removeClass('d-none');
+            }
+
+            updateBdcmCouponPreview(response.preview || '');
+            $('#bdcmCouponPrintModal').modal('show');
+        },
+        error: function () {
+            if (bdcmSettingEnabled(bdcmCouponPrintState.settings.continue_printing_on_coupon_failure) || bdcmSettingEnabled(bdcmCouponPrintState.settings.allow_print_without_coupon)) {
+                continueBdcmPrintWithoutCoupon();
+                return;
+            }
+
+            Botble.showError('Unable to load buyer coupon options.');
+        }
+    });
+}
+
+function bdcmSettingEnabled(value) {
+    return value === true || value === 1 || value === '1' || value === 'true';
+}
+
+function updateBdcmCouponPreview(fallbackHtml) {
+    var selectedCoupon = bdcmCouponPrintState.coupons.find(function (coupon) {
+        return String(coupon.id) === String($('#bdcmCouponId').val());
+    });
+
+    if (!selectedCoupon) {
+        $('#bdcmCouponPreview').html(fallbackHtml || 'No coupon selected.');
+        return;
+    }
+
+    var showCouponCode = bdcmSettingEnabled(bdcmCouponPrintState.settings.show_coupon_code_on_print);
+    $('#bdcmCouponPreview').html(
+        (showCouponCode ? '<strong>Coupon:</strong> ' + selectedCoupon.code + '<br>' : '') +
+        '<strong>Discount:</strong> ' + (selectedCoupon.discount_text || '-') + '<br>' +
+        '<strong>Usage:</strong> ' + ($('#bdcmCouponUsage').val() === 'custom' ? $('#bdcmCouponCustomUsage').val() : $('#bdcmCouponUsage').val()) + ' time(s)<br>' +
+        '<strong>Validity:</strong> ' + $('#bdcmCouponValidity').val() + ' day(s)<br>' +
+        '<strong>Minimum order:</strong> ' + (selectedCoupon.minimum_order_amount || '-') + '<br>' +
+        '<strong>Scope:</strong> ' + (selectedCoupon.coupon_scope || '-')
+    );
+}
+
+$(document).on('change', '#bdcmCouponPreset', function () {
+    var preset = bdcmCouponPrintState.presets.find(function (item) {
+        return String(item.id) === String($('#bdcmCouponPreset').val());
+    });
+
+    if (preset) {
+        $('#bdcmCouponId').val(preset.botble_coupon_id);
+        $('#bdcmCouponUsage').val(preset.usage_type);
+        $('#bdcmCouponCustomUsage').val(preset.custom_usage_limit);
+        $('#bdcmCouponValidity').val(preset.validity_days);
+    }
+
+    var overrideAllowed = bdcmSettingEnabled(bdcmCouponPrintState.settings.allow_override_at_print_time);
+    $('#bdcmCouponId, #bdcmCouponUsage, #bdcmCouponCustomUsage, #bdcmCouponValidity').prop('disabled', preset && !overrideAllowed);
+    updateBdcmCouponPreview();
+});
+
+$(document).on('change input', '#bdcmCouponId, #bdcmCouponUsage, #bdcmCouponCustomUsage, #bdcmCouponValidity', function () {
+    updateBdcmCouponPreview();
+});
+
+$(document).on('click', '#bdcmCouponPrintWithout', function () {
+    $('#bdcmCouponPrintModal').modal('hide');
+    continueBdcmPrintWithoutCoupon();
+});
+
+$(document).on('click', '#bdcmCouponGeneratePrint', function () {
+    if ($('#bdcmCouponAdd').val() === '0') {
+        continueBdcmPrintWithoutCoupon();
+        return;
+    }
+
+    if (bdcmCouponPrintState.mode === 'bulk') {
+        $.ajax({
+            url: '{{ route('steadfast.coupons.print.bulk-assign') }}',
+            method: 'POST',
+            data: {
+                _token: '{{ csrf_token() }}',
+                order_ids: bdcmCouponPrintState.bulkOrderIds,
+                botble_coupon_id: $('#bdcmCouponId').val(),
+                usage_type: $('#bdcmCouponUsage').val(),
+                custom_usage_limit: $('#bdcmCouponCustomUsage').val(),
+                validity_days: $('#bdcmCouponValidity').val(),
+                duplicate_rule: $('#bdcmCouponDuplicateRule').val(),
+                print_context: bdcmCouponPrintState.context === 'label' ? 'bulk_label' : 'bulk_invoice'
+            },
+            success: function (response) {
+                bdcmCouponPrintState.bulkResolved = true;
+                bdcmCouponPrintState.bulkAssignmentIds = response.summary.assignments || {};
+                $('.bdcm-coupon-modal-summary').removeClass('d-none').html(
+                    'Total selected orders: ' + response.summary.total + '<br>' +
+                    'Coupon assigned count: ' + response.summary.assigned + '<br>' +
+                    'Existing coupon reused count: ' + response.summary.reused + '<br>' +
+                    'Skipped already assigned count: ' + response.summary.skipped_duplicate + '<br>' +
+                    'Reassigned count: ' + response.summary.reassigned + '<br>' +
+                    'Skipped invalid/missing phone count: ' + response.summary.invalid_phone + '<br>' +
+                    'Printed count: ' + response.summary.printed + '<br>' +
+                    'Failed count: ' + response.summary.failed
+                );
+                setTimeout(function () {
+                    $('#bdcmCouponPrintModal').modal('hide');
+                    bulkprint(bdcmCouponPrintState.bulkElement);
+                }, 600);
+            },
+            error: function (xhr) {
+                Botble.showError((xhr.responseJSON && xhr.responseJSON.message) || 'Failed to assign buyer coupons.');
+            }
+        });
+        return;
+    }
+
+    $.ajax({
+        url: '{{ route('steadfast.coupons.print.assign') }}',
+        method: 'POST',
+        data: {
+            _token: '{{ csrf_token() }}',
+            order_id: bdcmCouponPrintState.orderId,
+            botble_coupon_id: $('#bdcmCouponId').val(),
+            usage_type: $('#bdcmCouponUsage').val(),
+            custom_usage_limit: $('#bdcmCouponCustomUsage').val(),
+            validity_days: $('#bdcmCouponValidity').val(),
+            duplicate_rule: 'use_existing',
+            print_context: bdcmCouponPrintState.context
+        },
+        success: function (response) {
+            $('#bdcmCouponPrintModal').modal('hide');
+            window.open(response.print_url, '_blank');
+        },
+        error: function (xhr) {
+            Botble.showError((xhr.responseJSON && xhr.responseJSON.message) || 'Failed to assign buyer coupon.');
+        }
+    });
+});
+
+function continueBdcmPrintWithoutCoupon() {
+    if (bdcmCouponPrintState.mode === 'bulk') {
+        bdcmCouponPrintState.bulkResolved = true;
+        bdcmCouponPrintState.bulkAssignmentIds = {};
+        bulkprint(bdcmCouponPrintState.bulkElement, true);
+        return;
+    }
+
+    window.open(bdcmCouponPrintState.printUrl + (bdcmCouponPrintState.printUrl.indexOf('?') === -1 ? '?coupon=0' : '&coupon=0'), '_blank');
+}
+
 
 
 function bulkprint(element) {
@@ -652,6 +879,16 @@ var invalidOrders = [];
      return;
  }
 
+ if (!bdcmCouponPrintState.bulkResolved) {
+     openBdcmCouponPrintModal({
+         mode: 'bulk',
+         context: type === 'label' ? 'label' : 'invoice',
+         bulkElement: element,
+         bulkOrderIds: selectedOrderIds
+     });
+     return;
+ }
+
  // AJAX request to fetch and render bulk invoices
  $.ajax({
      url: '{{ route("steadfast.bulk-print-invoice") }}', // Update this to match your route name
@@ -660,6 +897,8 @@ var invalidOrders = [];
      data: JSON.stringify({
          ids: selectedOrderIds, // Pass the selected order IDs
          type: type,
+         coupon: Object.keys(bdcmCouponPrintState.bulkAssignmentIds || {}).length ? 1 : 0,
+         coupon_assignment_ids: bdcmCouponPrintState.bulkAssignmentIds || {},
          _token: '{{ csrf_token() }}' // CSRF token for security
      }),
      success: function (response) {
@@ -698,6 +937,10 @@ var invalidOrders = [];
      error: function (xhr, status, error) {
          console.error('Error during AJAX request:', error);
          alert('Failed to fetch invoices for printing. Please try again.');
+     },
+     complete: function () {
+         bdcmCouponPrintState.bulkResolved = false;
+         bdcmCouponPrintState.bulkAssignmentIds = {};
      }
  });
 
