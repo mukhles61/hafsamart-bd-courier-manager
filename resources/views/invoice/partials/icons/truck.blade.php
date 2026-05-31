@@ -1,0 +1,1 @@
+<svg class="bdcm-svg-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 18h30v27H8zM38 28h10l8 9v8H38z" fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round"/><circle cx="20" cy="48" r="5" fill="#000"/><circle cx="48" cy="48" r="5" fill="#000"/></svg>

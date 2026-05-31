@@ -16,6 +16,7 @@ use Botble\Media\Facades\RvMedia;
 use Illuminate\Support\Facades\DB;
 
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
+use Khairulkabir\Steadfast\Services\Coupons\BuyerCouponSettings;
 use Khairulkabir\Steadfast\Support\CourierDisplay;
 
 class PrintPDFHelper
@@ -69,6 +70,9 @@ class PrintPDFHelper
 
         // Tax ID is always fetched from eCommerce settings
         $companyTaxId = get_ecommerce_setting('company_tax_id_for_invoicing') ?: get_ecommerce_setting('store_vat_number');
+        $printSettings = app(BuyerCouponSettings::class)->all();
+        $invoiceLogo = (string) ($printSettings['invoice_header_logo'] ?? '');
+        $labelIcon = (string) ($printSettings['label_header_icon'] ?? '');
 
         return [
             'company_logo' => $logo,
@@ -79,6 +83,19 @@ class PrintPDFHelper
             'company_email' => $companyEmail,
             'company_tax_id' => $companyTaxId,
             'terms_Conditions'=> $terms_Conditions,
+            'print_brand_name' => $printSettings['print_brand_name'] ?: ($printSettings['shop_name'] ?? $companyName ?: 'Hafsa Mart Official'),
+            'print_website_url' => $printSettings['print_website_url'] ?: ($printSettings['website_url'] ?? 'hafsamart.com'),
+            'print_phone' => $printSettings['print_phone'] ?: ($companyPhone ?: '01707931900'),
+            'print_address' => $printSettings['print_address'] ?: ($companyAddress ?: 'Sardarpara, Jamalpur Sadar'),
+            'invoice_header_logo' => $invoiceLogo,
+            'invoice_header_logo_url' => $invoiceLogo ? RvMedia::getImageUrl($invoiceLogo) : '',
+            'label_header_icon' => $labelIcon,
+            'label_header_icon_url' => $labelIcon ? RvMedia::getImageUrl($labelIcon) : '',
+            'show_invoice_logo' => filter_var($printSettings['show_invoice_logo'] ?? true, FILTER_VALIDATE_BOOLEAN),
+            'show_label_icons' => filter_var($printSettings['show_label_icons'] ?? true, FILTER_VALIDATE_BOOLEAN),
+            'label_paper_size' => in_array(($printSettings['label_paper_size'] ?? '100x150'), ['100x150', 'a6', '80x120'], true)
+                ? $printSettings['label_paper_size']
+                : '100x150',
         ];
     }
 
@@ -122,8 +139,29 @@ class PrintPDFHelper
         $orderProducts = DB::table('ec_order_product')
             ->where('order_id', $order->id)
             ->join('ec_products', 'ec_order_product.product_id', '=', 'ec_products.id')
-            ->select('ec_order_product.qty', 'ec_order_product.weight', 'ec_products.name as product_name', 'ec_products.description', 'ec_order_product.price')
-            ->get();
+            ->select(
+                'ec_order_product.qty',
+                'ec_order_product.weight',
+                'ec_order_product.product_name as order_product_name',
+                'ec_order_product.options',
+                'ec_order_product.product_options',
+                'ec_products.name as product_name',
+                'ec_products.description',
+                'ec_order_product.price'
+            )
+            ->get()
+            ->map(function ($product) {
+                $product->product_name = $product->order_product_name ?: $product->product_name;
+                $meta = $this->productSizeColorMeta($product->options, $product->product_options);
+                $product->product_size = $meta['size'];
+                $product->product_color = $meta['color'];
+                $product->product_meta_line = collect([
+                    $meta['size'] ? 'Size: ' . $meta['size'] : null,
+                    $meta['color'] ? 'Color: ' . $meta['color'] : null,
+                ])->filter()->implode('   |   ');
+
+                return $product;
+            });
 
         $totalQuantity = $orderProducts->sum('qty');
         $totalAmount = $orderProducts->sum(function ($product) {
@@ -202,6 +240,52 @@ class PrintPDFHelper
         $trackingId = $parcel?->tracking_code ?: $parcel?->steadfast_consignment_id;
 
         return filled($trackingId) ? (string) $trackingId : 'N/A';
+    }
+
+    protected function productSizeColorMeta(mixed $options, mixed $productOptions): array
+    {
+        $meta = ['size' => '', 'color' => ''];
+        $decodedOptions = is_array($options) ? $options : (json_decode((string) $options, true) ?: []);
+        $decodedProductOptions = is_array($productOptions) ? $productOptions : (json_decode((string) $productOptions, true) ?: []);
+
+        $attributes = (string) data_get($decodedOptions, 'attributes', '');
+        if ($attributes !== '') {
+            foreach (preg_split('/[,|]+/u', $attributes) ?: [] as $part) {
+                if (str_contains($part, ':')) {
+                    [$label, $value] = array_map('trim', explode(':', $part, 2));
+                    $this->assignSizeColorMeta($meta, $label, $value);
+                }
+            }
+        }
+
+        foreach ((array) data_get($decodedOptions, 'options.optionInfo', []) as $key => $label) {
+            $value = data_get($decodedOptions, "options.optionCartValue.$key.0.option_value");
+            $this->assignSizeColorMeta($meta, (string) $label, (string) $value);
+        }
+
+        foreach ((array) $decodedProductOptions as $option) {
+            $this->assignSizeColorMeta($meta, (string) ($option['label'] ?? ''), (string) ($option['value'] ?? ''));
+        }
+
+        return $meta;
+    }
+
+    protected function assignSizeColorMeta(array &$meta, string $label, string $value): void
+    {
+        $label = mb_strtolower(trim($label));
+        $value = trim($value);
+
+        if ($value === '') {
+            return;
+        }
+
+        if (! $meta['size'] && preg_match('/size|dimension|মাত্রা|সাইজ/u', $label)) {
+            $meta['size'] = $value;
+        }
+
+        if (! $meta['color'] && preg_match('/color|colour|রং|কালার/u', $label)) {
+            $meta['color'] = $value;
+        }
     }
 
     /**

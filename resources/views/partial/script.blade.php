@@ -657,6 +657,15 @@ function openBdcmCouponPrintModal(options) {
             bdcmCouponPrintState.presets = response.presets || [];
             bdcmCouponPrintState.settings = response.settings || {};
 
+            var popupSetting = bdcmCouponPrintState.context === 'label'
+                ? response.settings.show_coupon_label_print_popup
+                : response.settings.show_coupon_invoice_print_popup;
+
+            if (!bdcmSettingEnabled(popupSetting)) {
+                continueBdcmPrintWithoutCoupon();
+                return;
+            }
+
             var couponSelect = $('#bdcmCouponId').empty();
             bdcmCouponPrintState.coupons.forEach(function (coupon) {
                 couponSelect.append($('<option/>').val(coupon.id).text(coupon.code + ' - ' + (coupon.discount_text || coupon.title || '')));

@@ -24,6 +24,8 @@
                         'show_coupon_on_bulk_invoice_print' => 'Show Coupon on Bulk Invoice Print',
                         'show_coupon_on_bulk_label_print' => 'Show Coupon on Bulk Label Print',
                         'show_coupon_code_on_print' => 'Show Coupon Code on Print',
+                        'show_coupon_invoice_print_popup' => 'Show Coupon Popup on Invoice Print',
+                        'show_coupon_label_print_popup' => 'Show Coupon Popup on Label Print',
                         'show_minimum_order_in_print_text' => 'Show Minimum Order in Print Text',
                         'auto_apply_buyer_discount_by_phone' => 'Auto Apply Buyer Discount by Phone',
                         'default_add_coupon_on_bulk_print' => 'Default Add Coupon on Bulk Print',
@@ -120,6 +122,56 @@
             </div>
 
             <div class="bdcm-coupon-card">
+                <h3>Print Branding</h3>
+                <div class="bdcm-coupon-grid">
+                    <div class="bdcm-coupon-field">
+                        <label>Print Brand Name</label>
+                        <input name="print_brand_name" value="{{ old('print_brand_name', $settings['print_brand_name']) }}">
+                    </div>
+                    <div class="bdcm-coupon-field">
+                        <label>Print Website URL</label>
+                        <input name="print_website_url" value="{{ old('print_website_url', $settings['print_website_url']) }}">
+                    </div>
+                    <div class="bdcm-coupon-field">
+                        <label>Print Phone</label>
+                        <input name="print_phone" value="{{ old('print_phone', $settings['print_phone']) }}">
+                    </div>
+                    <div class="bdcm-coupon-field" style="grid-column:1 / -1;">
+                        <label>Print Address</label>
+                        <input name="print_address" value="{{ old('print_address', $settings['print_address']) }}">
+                    </div>
+                    <label class="bdcm-coupon-check">
+                        <input type="hidden" name="show_invoice_logo" value="0">
+                        <input type="checkbox" name="show_invoice_logo" value="1" @checked(old('show_invoice_logo', $settings['show_invoice_logo']))>
+                        <span>Show Invoice Logo/Icon</span>
+                    </label>
+                    <label class="bdcm-coupon-check">
+                        <input type="hidden" name="show_label_icons" value="0">
+                        <input type="checkbox" name="show_label_icons" value="1" @checked(old('show_label_icons', $settings['show_label_icons']))>
+                        <span>Show Label Icons</span>
+                    </label>
+                    <div class="bdcm-coupon-field">
+                        <label>Invoice Header Logo/Icon</label>
+                        <x-core::form.image
+                            :allow-thumb="true"
+                            name="invoice_header_logo"
+                            :value="old('invoice_header_logo', $settings['invoice_header_logo'])"
+                            action="select-image"
+                        />
+                    </div>
+                    <div class="bdcm-coupon-field">
+                        <label>Label Header Icon</label>
+                        <x-core::form.image
+                            :allow-thumb="true"
+                            name="label_header_icon"
+                            :value="old('label_header_icon', $settings['label_header_icon'])"
+                            action="select-image"
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <div class="bdcm-coupon-card">
                 <h3>Bangla Print Text</h3>
                 <div class="bdcm-coupon-grid">
                     <div class="bdcm-coupon-field" style="grid-column:1 / -1;">
@@ -154,6 +206,14 @@
                         <select name="invoice_paper_size">
                             <option value="a4" @selected(old('invoice_paper_size', $settings['invoice_paper_size']) === 'a4')>A4</option>
                             <option value="a5" @selected(old('invoice_paper_size', $settings['invoice_paper_size']) === 'a5')>A5</option>
+                        </select>
+                    </div>
+                    <div class="bdcm-coupon-field" style="grid-column:1 / -1;">
+                        <label>Label Paper Size</label>
+                        <select name="label_paper_size">
+                            <option value="100x150" @selected(old('label_paper_size', $settings['label_paper_size']) === '100x150')>100x150 mm (4x6 inch)</option>
+                            <option value="a6" @selected(old('label_paper_size', $settings['label_paper_size']) === 'a6')>A6 (105x148 mm)</option>
+                            <option value="80x120" @selected(old('label_paper_size', $settings['label_paper_size']) === '80x120')>80x120 mm</option>
                         </select>
                     </div>
                     <div class="bdcm-coupon-field" style="grid-column:1 / -1;">
