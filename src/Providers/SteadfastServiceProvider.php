@@ -302,6 +302,7 @@ class SteadfastServiceProvider extends ServiceProvider
             $this->app->booted(function (): void {
                 $this->seedDefaultCouponPresets();
                 $this->registerBuyerCouponCheckoutMessage();
+                $this->registerBuyerCouponAutoApplyTrigger();
 
                 Event::listen(OrderPlacedEvent::class, function (OrderPlacedEvent $event): void {
                     if ($event->order->is_finished) {
@@ -380,6 +381,181 @@ class SteadfastServiceProvider extends ServiceProvider
             return (string) $html
                 . '<div class="alert alert-success bdcm-buyer-coupon-message">' . $message . '</div>'
                 . ($hideCouponCode ? '<style>.coupon-information{display:none!important}</style>' : '');
+        }, 130);
+    }
+
+    protected function registerBuyerCouponAutoApplyTrigger(): void
+    {
+        add_filter('ecommerce_checkout_form_after', function (?string $html): string {
+            if (! app(BuyerCouponSettings::class)->bool('auto_apply_buyer_discount_by_phone', true)) {
+                return (string) $html;
+            }
+
+            return (string) $html . <<<'HTML'
+<script>
+(function () {
+    if (window.bdcmBuyerCouponAutoApplyBound) {
+        return;
+    }
+
+    window.bdcmBuyerCouponAutoApplyBound = true;
+
+    var timer = null;
+    var pending = false;
+    var lastPhone = null;
+
+    function getCheckoutForm() {
+        return document.querySelector('form.checkout-form');
+    }
+
+    function getPhoneValue(form) {
+        var hiddenPhone = form.querySelector('[name="address[phone]"]');
+        var displayPhone = form.querySelector('[name="address[phone_display]"], #address_phone');
+        var directPhone = form.querySelector('[name="phone"]');
+
+        return (hiddenPhone && hiddenPhone.value) || (displayPhone && displayPhone.value) || (directPhone && directPhone.value) || '';
+    }
+
+    function digits(value) {
+        return String(value || '').replace(/\D/g, '');
+    }
+
+    function updateCheckout(reason) {
+        var form = getCheckoutForm();
+
+        if (! form || pending) {
+            return;
+        }
+
+        var updateUrl = form.getAttribute('data-update-url');
+        var phone = getPhoneValue(form);
+        var phoneDigits = digits(phone);
+
+        if (! updateUrl || phoneDigits.length < 8) {
+            return;
+        }
+
+        if (lastPhone === phoneDigits && reason !== 'initial') {
+            return;
+        }
+
+        lastPhone = phoneDigits;
+        pending = true;
+
+        var data = new FormData(form);
+
+        if (! data.get('address[phone]')) {
+            data.set('address[phone]', phone);
+        }
+
+        fetch(updateUrl, {
+            method: 'POST',
+            body: data,
+            credentials: 'same-origin',
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+            .then(function (response) {
+                return response.ok ? response.json() : null;
+            })
+            .then(function (response) {
+                if (! response || ! response.data) {
+                    return;
+                }
+
+                var responseData = response.data;
+                var cartWrapper = document.querySelector('.cart-item-wrapper');
+                var paymentMethods = document.querySelector('[data-bb-toggle="checkout-payment-methods-area"]');
+                var shippingMethods = document.querySelector('[data-bb-toggle="checkout-shipping-methods-area"]');
+
+                if (cartWrapper && responseData.amount !== undefined) {
+                    cartWrapper.innerHTML = responseData.amount;
+                }
+
+                if (paymentMethods && responseData.payment_methods !== undefined) {
+                    paymentMethods.innerHTML = responseData.payment_methods;
+                }
+
+                if (shippingMethods && responseData.shipping_methods !== undefined) {
+                    shippingMethods.innerHTML = responseData.shipping_methods;
+                }
+
+                if (responseData.checkout_button) {
+                    document.querySelectorAll('.payment-checkout-btn, .payment-checkout-btn-step').forEach(function (button) {
+                        var wrapper = document.createElement('div');
+                        wrapper.innerHTML = responseData.checkout_button;
+                        var nextButton = wrapper.firstElementChild;
+
+                        if (nextButton) {
+                            button.replaceWith(nextButton);
+                        }
+                    });
+                }
+
+                if (responseData.checkout_warnings !== undefined) {
+                    var warnings = document.querySelector('.checkout-warnings');
+                    var checkoutForm = getCheckoutForm();
+
+                    if (String(responseData.checkout_warnings).trim() === '') {
+                        if (warnings) {
+                            warnings.remove();
+                        }
+                    } else if (warnings) {
+                        warnings.outerHTML = responseData.checkout_warnings;
+                    } else if (checkoutForm) {
+                        checkoutForm.insertAdjacentHTML('afterbegin', responseData.checkout_warnings);
+                    }
+                }
+
+                document.dispatchEvent(new CustomEvent('bdcm:buyer-coupon-auto-apply-updated', {
+                    detail: { reason: reason }
+                }));
+            })
+            .catch(function () {})
+            .finally(function () {
+                pending = false;
+            });
+    }
+
+    function scheduleUpdate(reason) {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(function () {
+            updateCheckout(reason);
+        }, 500);
+    }
+
+    document.addEventListener('input', function (event) {
+        if (event.target.matches('#address_phone, #address_phone-full, [name="address[phone]"], [name="address[phone_display]"], [name="phone"]')) {
+            scheduleUpdate('phone_input');
+        }
+    });
+
+    document.addEventListener('change', function (event) {
+        if (event.target.matches('#address_phone, #address_phone-full, [name="address[phone]"], [name="address[phone_display]"], [name="phone"], input[name="payment_method"], input.shipping_method_input')) {
+            scheduleUpdate('checkout_change');
+        }
+    });
+
+    document.addEventListener('checkout:address-saved', function () {
+        scheduleUpdate('address_saved');
+    });
+
+    document.addEventListener('checkout:shipping-calculated', function () {
+        scheduleUpdate('shipping_calculated');
+    }, { once: true });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+            scheduleUpdate('initial');
+        });
+    } else {
+        scheduleUpdate('initial');
+    }
+})();
+</script>
+HTML;
         }, 130);
     }
 }

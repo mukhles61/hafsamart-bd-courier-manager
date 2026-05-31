@@ -6,6 +6,7 @@ use Botble\Ecommerce\Models\Discount;
 use Botble\Ecommerce\Services\HandleApplyCouponService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 use Khairulkabir\Steadfast\Models\BuyerCouponAssignment;
 
 class BuyerCouponAutoApplyService
@@ -19,24 +20,49 @@ class BuyerCouponAutoApplyService
 
     public function apply(Request $request, array $sessionData, array $cartData = []): ?array
     {
-        if (! $this->settings->bool('auto_apply_buyer_discount_by_phone', true) || session()->has('applied_coupon_code')) {
+        $this->log('service called');
+
+        if (! $this->settings->bool('auto_apply_buyer_discount_by_phone', true)) {
+            $this->log('skip', ['reason' => 'setting_disabled']);
+
             return null;
         }
 
-        $phone = $this->phoneNormalizer->normalize(
-            $request->input('phone')
-                ?: $request->input('address.phone')
-                ?: Arr::get($sessionData, 'phone')
-                ?: Arr::get($sessionData, 'address.phone')
-        );
+        if (session()->has('applied_coupon_code')) {
+            $this->log('skip', ['reason' => 'coupon_already_applied']);
+
+            return null;
+        }
+
+        $rawPhone = $request->input('phone')
+            ?: $request->input('address.phone')
+            ?: $request->input('address.phone_display')
+            ?: $request->input('billing_address.phone')
+            ?: $request->input('billing_address.phone_display')
+            ?: Arr::get($sessionData, 'phone')
+            ?: Arr::get($sessionData, 'address.phone')
+            ?: Arr::get($sessionData, 'address.phone_display')
+            ?: Arr::get($sessionData, 'billing_address.phone')
+            ?: Arr::get($sessionData, 'billing_address.phone_display');
+
+        $phone = $this->phoneNormalizer->normalize($rawPhone);
+
+        $this->log('phone resolved', [
+            'raw_phone' => $rawPhone,
+            'normalized_phone' => $phone,
+        ]);
 
         if (! $phone) {
+            $this->log('skip', ['reason' => 'missing_phone']);
+
             return null;
         }
 
         $allowedCouponIds = $this->settings->allowedCouponIds();
 
         if (! $allowedCouponIds) {
+            $this->log('skip', ['reason' => 'no_allowed_coupons']);
+
             return null;
         }
 
@@ -61,8 +87,18 @@ class BuyerCouponAutoApplyService
             });
 
         if ($assignments->isEmpty()) {
+            $this->log('skip', [
+                'reason' => 'assignment_not_found',
+                'normalized_phone' => $phone,
+            ]);
+
             return null;
         }
+
+        $this->log('assignment found', [
+            'normalized_phone' => $phone,
+            'assignment_count' => $assignments->count(),
+        ]);
 
         $sessionData['phone'] = $phone;
         Arr::set($sessionData, 'address.phone', $phone);
@@ -75,16 +111,32 @@ class BuyerCouponAutoApplyService
             );
 
             if (! Arr::get($result, 'error')) {
+                $this->log('apply result', [
+                    'assignment_id' => $assignment->id,
+                    'applied' => true,
+                ]);
+
                 session()->put('auto_apply_coupon_code', $assignment->coupon_code);
                 session()->put('bdcm_buyer_coupon_auto_applied', true);
                 session()->put('bdcm_buyer_coupon_message', 'আপনার মোবাইল নাম্বারে একটি বিশেষ ছাড় পাওয়া গেছে এবং অর্ডারে যোগ হয়েছে।');
 
                 return $result;
             }
+
+            $this->log('apply result', [
+                'assignment_id' => $assignment->id,
+                'applied' => false,
+                'message' => Arr::get($result, 'message'),
+            ]);
         }
 
         session()->put('bdcm_buyer_coupon_message', 'এই অফারটি ব্যবহার করতে শর্ত পূরণ হয়নি।');
 
         return null;
+    }
+
+    protected function log(string $message, array $context = []): void
+    {
+        Log::info('[buyer_coupon_auto] ' . $message, $context);
     }
 }
