@@ -632,7 +632,9 @@ var bdcmCouponPrintState = {
     coupons: [],
     presets: [],
     settings: {},
-    existingAssignment: null
+    existingAssignment: null,
+    couponManuallyChanged: false,
+    initializingCouponModal: false
 };
 
 function openBdcmCouponPrintModal(options) {
@@ -668,7 +670,7 @@ function openBdcmCouponPrintModal(options) {
                 return;
             }
 
-            var couponSelect = $('#bdcmCouponId').empty();
+            var couponSelect = $('#bdcmCouponId').empty().append($('<option/>').val('').text('Select coupon'));
             bdcmCouponPrintState.coupons.forEach(function (coupon) {
                 couponSelect.append($('<option/>').val(coupon.id).text(coupon.code + ' - ' + (coupon.discount_text || coupon.title || '')));
             });
@@ -678,24 +680,23 @@ function openBdcmCouponPrintModal(options) {
                 presetSelect.append($('<option/>').val(preset.id).text(preset.name));
             });
 
-            $('#bdcmCouponAdd').val(bdcmSettingEnabled(bdcmCouponPrintState.mode === 'bulk' ? response.settings.default_add_coupon_on_bulk_print : response.settings.default_add_coupon_on_print) ? '1' : '0');
-            $('#bdcmCouponUsage').val(response.settings.default_usage_type || '1');
-            $('#bdcmCouponCustomUsage').val(response.settings.default_custom_usage_limit || 1).attr('max', response.settings.maximum_custom_usage_limit || 10);
+            $('#bdcmCouponUsageLimit')
+                .val(bdcmDefaultUsageLimit(response.settings))
+                .attr('max', response.settings.maximum_custom_usage_limit || 1000);
             $('#bdcmCouponValidity').val(response.settings.default_validity_days || 30);
             $('#bdcmCouponDuplicateRule').val(response.settings.default_bulk_duplicate_rule || 'use_existing');
             $('#bdcmCouponPrintWithout').toggle(bdcmSettingEnabled(response.settings.allow_print_without_coupon));
-
-            if (response.settings.default_coupon_id) {
-                $('#bdcmCouponId').val(response.settings.default_coupon_id);
-            }
 
             var defaultPreset = bdcmCouponPrintState.presets.find(function (preset) { return bdcmSettingEnabled(preset.is_default); });
             if (defaultPreset) {
                 $('#bdcmCouponPreset').val(defaultPreset.id).trigger('change');
             }
 
+            bdcmCouponPrintState.couponManuallyChanged = false;
+            applyBdcmCouponSelectionForDuplicateRule(true);
             updateBdcmExistingCouponPanel();
             updateBdcmCouponPreview(response.preview || '');
+            updateBdcmCouponPrimaryButton();
             $('#bdcmCouponPrintModal').modal('show');
         },
         error: function () {
@@ -719,8 +720,152 @@ function selectedBdcmCouponValidityDays() {
     return days > 0 ? days : 30;
 }
 
-function selectedBdcmCouponUsageText() {
-    return $('#bdcmCouponUsage').val() === 'custom' ? $('#bdcmCouponCustomUsage').val() : $('#bdcmCouponUsage').val();
+function bdcmPositiveInteger(value, fallbackValue) {
+    var number = parseInt(value, 10);
+
+    return number > 0 ? number : fallbackValue;
+}
+
+function bdcmUsageLimitFromType(usageType, customUsageLimit) {
+    if (String(usageType || '1') === 'custom') {
+        return bdcmPositiveInteger(customUsageLimit, 1);
+    }
+
+    return bdcmPositiveInteger(usageType, 1);
+}
+
+function bdcmDefaultUsageLimit(settings) {
+    settings = settings || {};
+
+    return bdcmUsageLimitFromType(settings.default_usage_type || '1', settings.default_custom_usage_limit || 1);
+}
+
+function selectedBdcmCouponUsageLimit() {
+    return bdcmPositiveInteger($('#bdcmCouponUsageLimit').val(), 1);
+}
+
+function bdcmFindCouponById(id) {
+    if (!id) {
+        return null;
+    }
+
+    return bdcmCouponPrintState.coupons.find(function (coupon) {
+        return String(coupon.id) === String(id);
+    }) || null;
+}
+
+function bdcmDefaultPreset() {
+    return bdcmCouponPrintState.presets.find(function (preset) {
+        return bdcmSettingEnabled(preset.is_default);
+    }) || null;
+}
+
+function bdcmSelectCouponIfAvailable(id) {
+    if (!id || !bdcmFindCouponById(id)) {
+        return false;
+    }
+
+    bdcmCouponPrintState.initializingCouponModal = true;
+    $('#bdcmCouponId').val(id);
+    bdcmCouponPrintState.initializingCouponModal = false;
+
+    return true;
+}
+
+function bdcmFallbackCouponId(preferExisting) {
+    var existing = bdcmCouponPrintState.existingAssignment;
+    var defaultPreset = bdcmDefaultPreset();
+
+    if (bdcmFindCouponById(bdcmCouponPrintState.settings.default_coupon_id)) {
+        return bdcmCouponPrintState.settings.default_coupon_id;
+    }
+
+    if (defaultPreset && bdcmFindCouponById(defaultPreset.botble_coupon_id)) {
+        return defaultPreset.botble_coupon_id;
+    }
+
+    if (preferExisting && existing && bdcmFindCouponById(existing.botble_coupon_id)) {
+        return existing.botble_coupon_id;
+    }
+
+    return null;
+}
+
+function applyBdcmCouponSelectionForDuplicateRule(forceSelection) {
+    var existing = bdcmCouponPrintState.existingAssignment;
+    var duplicateRule = $('#bdcmCouponDuplicateRule').val() || 'use_existing';
+    var targetCouponId = null;
+
+    if (existing && (duplicateRule === 'use_existing' || duplicateRule === 'skip')) {
+        targetCouponId = bdcmFindCouponById(existing.botble_coupon_id)
+            ? existing.botble_coupon_id
+            : bdcmFallbackCouponId(false);
+
+        if (targetCouponId) {
+            bdcmSelectCouponIfAvailable(targetCouponId);
+        } else {
+            $('#bdcmCouponId').val('');
+        }
+
+        return;
+    }
+
+    if (existing && duplicateRule === 'cancel_existing') {
+        if (!bdcmCouponPrintState.couponManuallyChanged || forceSelection) {
+            targetCouponId = bdcmFallbackCouponId(true);
+
+            if (targetCouponId) {
+                bdcmSelectCouponIfAvailable(targetCouponId);
+            } else {
+                $('#bdcmCouponId').val('');
+            }
+        }
+
+        return;
+    }
+
+    if (!existing && (!bdcmCouponPrintState.couponManuallyChanged || forceSelection)) {
+        targetCouponId = bdcmFallbackCouponId(false);
+
+        if (targetCouponId) {
+            bdcmSelectCouponIfAvailable(targetCouponId);
+        } else {
+            $('#bdcmCouponId').val('');
+        }
+    }
+}
+
+function bdcmExistingCouponUnavailableWarning() {
+    var existing = bdcmCouponPrintState.existingAssignment;
+
+    if (!existing || bdcmFindCouponById(existing.botble_coupon_id)) {
+        return '';
+    }
+
+    return '<br><span class="text-danger">Existing assignment coupon not found or unavailable.</span>';
+}
+
+function bdcmCouponPrimaryButtonText() {
+    var existing = bdcmCouponPrintState.existingAssignment;
+    var duplicateRule = $('#bdcmCouponDuplicateRule').val() || 'use_existing';
+
+    if (!existing) {
+        return 'Generate Coupon & Print';
+    }
+
+    if (duplicateRule === 'skip') {
+        return 'Print Without New Coupon';
+    }
+
+    if (duplicateRule === 'cancel_existing') {
+        return 'Replace Coupon & Print';
+    }
+
+    return 'Print With Existing Coupon';
+}
+
+function updateBdcmCouponPrimaryButton() {
+    $('#bdcmCouponGeneratePrint').text(bdcmCouponPrimaryButtonText());
 }
 
 function updateBdcmExistingCouponPanel() {
@@ -745,7 +890,8 @@ function updateBdcmExistingCouponPanel() {
         'Usage: ' + escapeHtml(existing.usage) + '<br>' +
         'Valid until: ' + escapeHtml(existing.valid_until || '-') + '<br>' +
         'Remaining: ' + escapeHtml(existing.remaining_days) + ' day(s)<br>' +
-        actionText
+        actionText +
+        bdcmExistingCouponUnavailableWarning()
     );
     $('.bdcm-coupon-existing').removeClass('d-none');
 }
@@ -765,7 +911,8 @@ function updateBdcmCouponPreview(fallbackHtml) {
             '<strong>Usage:</strong> ' + escapeHtml(existing.usage || '-') + '<br>' +
             '<strong>Valid until:</strong> ' + escapeHtml(existing.valid_until || '-') + '<br>' +
             '<strong>Remaining:</strong> ' + escapeHtml(existing.remaining_days) + ' day(s)<br>' +
-            '<strong>Action:</strong> No new coupon will be generated for this order.'
+            '<strong>Action:</strong> No new coupon will be generated for this order.' +
+            bdcmExistingCouponUnavailableWarning()
         );
         return;
     }
@@ -784,12 +931,12 @@ function updateBdcmCouponPreview(fallbackHtml) {
     }
 
     var validityDays = previewUsesExisting ? existing.remaining_days : selectedBdcmCouponValidityDays();
-    var usageText = previewUsesExisting ? existing.usage : selectedBdcmCouponUsageText() + ' time(s)';
+    var usageText = previewUsesExisting ? existing.usage : selectedBdcmCouponUsageLimit() + ' time(s)';
     var showCouponCode = bdcmSettingEnabled(bdcmCouponPrintState.settings.show_coupon_code_on_print);
     $('#bdcmCouponPreview').html(
         (previewUsesExisting ? '<strong>Existing coupon assignment found</strong><br>' : '') +
         (previewReplacesExisting ? '<strong>Existing coupon assignment found</strong><br>' : '') +
-        (showCouponCode ? '<strong>Coupon:</strong> ' + escapeHtml(previewUsesExisting ? existing.coupon_code : selectedCoupon.code) + '<br>' : '') +
+        ((showCouponCode || previewUsesExisting || previewReplacesExisting) ? '<strong>Coupon:</strong> ' + escapeHtml(previewUsesExisting ? existing.coupon_code : selectedCoupon.code) + '<br>' : '') +
         '<strong>Discount:</strong> ' + escapeHtml((selectedCoupon && selectedCoupon.discount_text) || '-') + '<br>' +
         '<strong>Usage:</strong> ' + escapeHtml(usageText) + '<br>' +
         '<strong>Validity:</strong> ' + escapeHtml(validityDays) + ' day(s)' + (previewUsesExisting ? ' remaining' : '') + '<br>' +
@@ -807,20 +954,47 @@ $(document).on('change', '#bdcmCouponPreset', function () {
 
     if (preset) {
         $('#bdcmCouponId').val(preset.botble_coupon_id);
-        $('#bdcmCouponUsage').val(preset.usage_type);
-        $('#bdcmCouponCustomUsage').val(preset.custom_usage_limit);
+        $('#bdcmCouponUsageLimit').val(bdcmUsageLimitFromType(preset.usage_type, preset.custom_usage_limit));
         $('#bdcmCouponValidity').val(preset.validity_days);
     }
 
     var overrideAllowed = bdcmSettingEnabled(bdcmCouponPrintState.settings.allow_override_at_print_time);
-    $('#bdcmCouponId, #bdcmCouponUsage, #bdcmCouponCustomUsage, #bdcmCouponValidity').prop('disabled', preset && !overrideAllowed);
+    $('#bdcmCouponId, #bdcmCouponUsageLimit, #bdcmCouponValidity').prop('disabled', preset && !overrideAllowed);
+    if (preset && !bdcmCouponPrintState.initializingCouponModal) {
+        bdcmCouponPrintState.couponManuallyChanged = false;
+    }
+    applyBdcmCouponSelectionForDuplicateRule(false);
     updateBdcmExistingCouponPanel();
+    updateBdcmCouponPreview();
+    updateBdcmCouponPrimaryButton();
+});
+
+$(document).on('change', '#bdcmCouponId', function () {
+    if (!bdcmCouponPrintState.initializingCouponModal) {
+        bdcmCouponPrintState.couponManuallyChanged = true;
+    }
+
+    if (
+        bdcmCouponPrintState.existingAssignment
+        && ['use_existing', 'skip'].indexOf($('#bdcmCouponDuplicateRule').val() || 'use_existing') !== -1
+    ) {
+        applyBdcmCouponSelectionForDuplicateRule(true);
+    }
+
     updateBdcmCouponPreview();
 });
 
-$(document).on('change input', '#bdcmCouponId, #bdcmCouponUsage, #bdcmCouponCustomUsage, #bdcmCouponValidity, #bdcmCouponDuplicateRule', function () {
+$(document).on('change input', '#bdcmCouponUsageLimit, #bdcmCouponValidity', function () {
     updateBdcmExistingCouponPanel();
     updateBdcmCouponPreview();
+    updateBdcmCouponPrimaryButton();
+});
+
+$(document).on('change', '#bdcmCouponDuplicateRule', function () {
+    applyBdcmCouponSelectionForDuplicateRule(false);
+    updateBdcmExistingCouponPanel();
+    updateBdcmCouponPreview();
+    updateBdcmCouponPrimaryButton();
 });
 
 $(document).on('click', '#bdcmCouponPrintWithout', function () {
@@ -829,11 +1003,6 @@ $(document).on('click', '#bdcmCouponPrintWithout', function () {
 });
 
 $(document).on('click', '#bdcmCouponGeneratePrint', function () {
-    if ($('#bdcmCouponAdd').val() === '0') {
-        continueBdcmPrintWithoutCoupon();
-        return;
-    }
-
     if (bdcmCouponPrintState.mode === 'bulk') {
         $.ajax({
             url: '{{ route('steadfast.coupons.print.bulk-assign') }}',
@@ -842,8 +1011,8 @@ $(document).on('click', '#bdcmCouponGeneratePrint', function () {
                 _token: '{{ csrf_token() }}',
                 order_ids: bdcmCouponPrintState.bulkOrderIds,
                 botble_coupon_id: $('#bdcmCouponId').val(),
-                usage_type: $('#bdcmCouponUsage').val(),
-                custom_usage_limit: $('#bdcmCouponCustomUsage').val(),
+                usage_type: 'custom',
+                custom_usage_limit: selectedBdcmCouponUsageLimit(),
                 validity_days: $('#bdcmCouponValidity').val(),
                 duplicate_rule: $('#bdcmCouponDuplicateRule').val(),
                 print_context: bdcmCouponPrintState.context === 'label' ? 'bulk_label' : 'bulk_invoice'
@@ -880,8 +1049,8 @@ $(document).on('click', '#bdcmCouponGeneratePrint', function () {
             _token: '{{ csrf_token() }}',
             order_id: bdcmCouponPrintState.orderId,
             botble_coupon_id: $('#bdcmCouponId').val(),
-            usage_type: $('#bdcmCouponUsage').val(),
-            custom_usage_limit: $('#bdcmCouponCustomUsage').val(),
+            usage_type: 'custom',
+            custom_usage_limit: selectedBdcmCouponUsageLimit(),
             validity_days: $('#bdcmCouponValidity').val(),
             duplicate_rule: $('#bdcmCouponDuplicateRule').val(),
             print_context: bdcmCouponPrintState.context

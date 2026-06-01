@@ -9,13 +9,6 @@
                 <div class="bdcm-coupon-modal-summary alert alert-info d-none"></div>
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label class="form-label">Add Coupon?</label>
-                        <select class="form-select" id="bdcmCouponAdd">
-                            <option value="1">Yes</option>
-                            <option value="0">No</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
                         <label class="form-label">Preset</label>
                         <select class="form-select" id="bdcmCouponPreset"><option value="">Custom</option></select>
                     </div>
@@ -24,16 +17,8 @@
                         <select class="form-select" id="bdcmCouponId"></select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Usage For This Buyer</label>
-                        <select class="form-select" id="bdcmCouponUsage">
-                            <option value="1">1 Time</option>
-                            <option value="2">2 Times</option>
-                            <option value="custom">Custom Times</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Custom Usage Limit</label>
-                        <input class="form-control" type="number" min="1" id="bdcmCouponCustomUsage">
+                        <label class="form-label">Usage Limit</label>
+                        <input class="form-control" type="number" min="1" step="1" id="bdcmCouponUsageLimit">
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">Offer Validity Days</label>

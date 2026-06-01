@@ -56,7 +56,7 @@
                         </select>
                     </div>
                     <div class="bdcm-coupon-field">
-                        <label>Default Coupon</label>
+                        <label>Default Existing Botble Coupon</label>
                         <select name="default_coupon_id">
                             <option value="">Select coupon</option>
                             @foreach($coupons as $coupon)
