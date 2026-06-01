@@ -1,45 +1,30 @@
 @php
-    $shopName = $config->tracking_shop_name ?: $config->business_name ?: 'Hafsa Mart';
-    $favicon = class_exists('Theme') ? rescue(fn () => Theme::getFavicon(), null, false) : null;
-    $faviconUrl = $favicon && class_exists('RvMedia') ? RvMedia::getImageUrl($favicon) : url('/favicon.ico');
-    $faviconType = $favicon && class_exists('RvMedia') ? rescue(fn () => RvMedia::getMimeType($favicon), 'image/x-icon') : 'image/x-icon';
+    Theme::layout('full-width');
+    Theme::set('pageTitle', 'Track Your Order');
+    \Botble\SeoHelper\Facades\SeoHelper::setTitle('Track Your Order - Hafsa Mart Official');
 @endphp
-
-<!doctype html>
-<html lang="{{ app()->getLocale() }}">
-<head>
-    <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=1" name="viewport">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Track Order') - {{ $shopName }}</title>
-    <link rel="icon" href="{{ $faviconUrl }}" type="{{ $faviconType }}">
-    <link rel="shortcut icon" href="{{ $faviconUrl }}" type="{{ $faviconType }}">
-</head>
-<body>
 <style>
     .bdcm-public-tracking {
-        --bdcm-blue: #206bc4;
-        --bdcm-blue-dark: #1553a3;
-        --bdcm-bg: #f6f8fb;
-        --bdcm-border: #dbe4f0;
-        --bdcm-text: #10203f;
-        --bdcm-muted: #64748b;
+        --bdcm-blue: var(--tp-theme-primary, #206bc4);
+        --bdcm-blue-dark: var(--tp-common-black, #010f1c);
+        --bdcm-bg: transparent;
+        --bdcm-border: var(--tp-border-primary, #e0e2e3);
+        --bdcm-text: var(--tp-heading-primary, #010f1c);
+        --bdcm-muted: var(--tp-text-body, #55585b);
         --bdcm-green: #16a34a;
         --bdcm-red: #dc2626;
         --bdcm-orange: #f97316;
-        --bdcm-card: #ffffff;
+        --bdcm-card: var(--tp-common-white, #ffffff);
         width: 100%;
         overflow-x: hidden;
-        padding: 28px 0;
         color: var(--bdcm-text);
-        background: radial-gradient(circle at top left, #edf5ff 0, transparent 28rem), var(--bdcm-bg);
-        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: var(--bdcm-bg);
+        font-family: inherit;
     }
 
-    .bdcm-public-tracking * { box-sizing: border-box; }
+    .bdcm-public-tracking * { box-sizing: border-box; min-width: 0; }
     .bdcm-public-tracking a { color: inherit; text-decoration: none; }
-    .bdcm-shell { width: min(100% - 24px, 980px); margin: 0 auto; }
+    .bdcm-shell { width: min(100%, 980px); margin: 0 auto; }
     .bdcm-card {
         background: var(--bdcm-card);
         border: 1px solid var(--bdcm-border);
@@ -58,7 +43,7 @@
     .bdcm-illustration {
         min-height: 170px;
         border-radius: 12px;
-        background: linear-gradient(180deg, #f5f9ff, #e9f2ff);
+        background: linear-gradient(180deg, rgba(9, 137, 255, .08), rgba(9, 137, 255, .03));
         display: grid;
         place-items: center;
         position: relative;
@@ -70,7 +55,7 @@
         content: "";
         position: absolute;
         border-radius: 999px;
-        background: rgba(32, 107, 196, .09);
+        background: color-mix(in srgb, var(--bdcm-blue) 10%, transparent);
     }
 
     .bdcm-illustration::before { width: 150px; height: 150px; top: 16px; left: 16px; }
@@ -79,7 +64,7 @@
         position: relative;
         width: 92px;
         height: 150px;
-        border: 5px solid #236fd6;
+        border: 5px solid var(--bdcm-blue);
         border-radius: 24px;
         background: #fff;
         box-shadow: 0 18px 38px rgba(32, 107, 196, .16);
@@ -106,7 +91,7 @@
         width: 86px;
         height: 46px;
         border-radius: 12px;
-        background: #2d7ce7;
+        background: var(--bdcm-blue);
         box-shadow: 0 12px 22px rgba(32, 107, 196, .2);
         z-index: 1;
     }
@@ -116,7 +101,7 @@
         position: absolute;
         right: -24px;
         bottom: 0;
-        border-bottom: 35px solid #1456c8;
+        border-bottom: 35px solid var(--bdcm-blue-dark);
         border-left: 24px solid transparent;
     }
 
@@ -127,7 +112,7 @@
         width: 100%;
         min-height: 52px;
         border: 1px solid var(--bdcm-border);
-        border-radius: 10px;
+        border-radius: 0;
         padding: 0 14px;
         font-size: 16px;
         color: var(--bdcm-text);
@@ -135,11 +120,11 @@
         outline: none;
     }
 
-    .bdcm-input:focus { border-color: var(--bdcm-blue); box-shadow: 0 0 0 4px rgba(32, 107, 196, .12); }
+    .bdcm-input:focus { border-color: var(--bdcm-blue); box-shadow: 0 0 0 4px color-mix(in srgb, var(--bdcm-blue) 12%, transparent); }
     .bdcm-button {
         border: 0;
         min-height: 52px;
-        border-radius: 10px;
+        border-radius: 0;
         padding: 0 20px;
         display: inline-flex;
         align-items: center;
@@ -149,14 +134,14 @@
         font-weight: 750;
         color: #fff;
         background: var(--bdcm-blue);
-        box-shadow: 0 12px 24px rgba(32, 107, 196, .2);
+        box-shadow: 0 12px 24px color-mix(in srgb, var(--bdcm-blue) 20%, transparent);
     }
 
     .bdcm-button:hover { background: var(--bdcm-blue-dark); }
     .bdcm-button.secondary {
         color: var(--bdcm-blue);
         background: #fff;
-        border: 1px solid #b8cff0;
+        border: 1px solid var(--bdcm-border);
         box-shadow: none;
     }
 
@@ -179,7 +164,7 @@
         width: fit-content;
         padding: 8px 14px;
         border-radius: 999px;
-        background: #eef4ff;
+        background: color-mix(in srgb, var(--bdcm-blue) 9%, white);
         font-weight: 800;
         margin-bottom: 18px;
     }
@@ -241,7 +226,7 @@
     .bdcm-current-status { font-size: 28px; font-weight: 900; margin-top: 4px; }
     .bdcm-copy {
         border: 0;
-        background: #eef4ff;
+        background: color-mix(in srgb, var(--bdcm-blue) 9%, white);
         color: var(--bdcm-blue);
         border-radius: 8px;
         padding: 6px 8px;
@@ -338,7 +323,6 @@
     }
 
     @media (min-width: 768px) {
-        .bdcm-public-tracking { padding: 42px 0; }
         .bdcm-auth-card { grid-template-columns: .85fr 1fr; padding: 34px; min-height: 380px; }
         .bdcm-auth-card.bdcm-otp-card { grid-template-columns: 1fr; max-width: 560px; }
         .bdcm-page-head { grid-template-columns: 1fr auto; align-items: end; }
@@ -349,8 +333,6 @@
     }
 
     @media (max-width: 430px) {
-        .bdcm-shell { width: min(100% - 18px, 980px); }
-        .bdcm-public-tracking { padding: 18px 0; }
         .bdcm-auth-card, .bdcm-panel { padding: 16px; }
         .bdcm-title { font-size: 24px; }
         .bdcm-illustration { min-height: 145px; }
@@ -363,7 +345,6 @@
 
     @media (max-width: 767px) {
         .bdcm-public-tracking { overflow-x: hidden; }
-        .bdcm-shell { width: min(100% - 18px, 980px); }
         .bdcm-detail-row { display: grid; grid-template-columns: 1fr; gap: 4px; }
         .bdcm-detail-row strong { text-align: left; overflow-wrap: anywhere; }
         .bdcm-product {
@@ -376,12 +357,12 @@
     }
 </style>
 
-<section class="bdcm-public-tracking">
-    <main class="bdcm-shell">
-        @yield('content')
-    </main>
+<section class="tp-order-area bdcm-public-tracking pb-80 @if (! theme_option('theme_breadcrumb_enabled', true)) pt-100 @else pt-60 @endif">
+    <div class="container">
+        <main class="bdcm-shell">
+            @yield('content')
+        </main>
+    </div>
 </section>
 
 @yield('scripts')
-</body>
-</html>

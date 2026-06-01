@@ -3,6 +3,8 @@
 namespace Khairulkabir\Steadfast\Http\Controllers;
 
 use Botble\Base\Http\Controllers\BaseController;
+use Botble\SeoHelper\Facades\SeoHelper;
+use Botble\Theme\Facades\Theme;
 use Illuminate\Http\Request;
 use Khairulkabir\Steadfast\Services\Tracking\PublicTrackingService;
 
@@ -144,6 +146,21 @@ class PublicTrackingController extends BaseController
 
     protected function renderTrackingView(string $view, array $data)
     {
-        return view("plugins/steadfast::public-tracking.{$view}", $data);
+        $title = match ($view) {
+            'verify' => 'Verify Order Tracking OTP',
+            'orders' => 'Your Tracked Orders',
+            'show' => 'Order Tracking',
+            default => 'Track Your Order',
+        };
+
+        SeoHelper::setTitle(sprintf('%s - Hafsa Mart Official', $title));
+        Theme::layout('full-width');
+        Theme::breadcrumb()->add($title, route('steadfast.public-tracking.index'));
+
+        return Theme::scope(
+            "bd-courier-manager.public-tracking.{$view}",
+            $data,
+            "plugins/steadfast::public-tracking.{$view}"
+        )->render();
     }
 }
