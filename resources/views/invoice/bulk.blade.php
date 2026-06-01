@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Courier Invoice</title>
+    <title>Bulk Invoices - Hafsa Mart Official</title>
+    @include('plugins/steadfast::invoice.partials.favicon')
     @include('plugins/steadfast::invoice.partials.invoice-style')
     @php $paperSize = ($pdfData[0]['invoice_paper_size'] ?? 'a4') === 'a5' ? 'a5' : 'a4'; @endphp
     @if ($paperSize === 'a5')
@@ -11,6 +12,7 @@
     @endif
 </head>
 <body class="bdcm-paper-{{ $paperSize }}">
+@include('plugins/steadfast::invoice.partials.print-action-bar')
 @foreach($pdfData as $data)
     @include('plugins/steadfast::invoice.partials.invoice-page', ['data' => $data])
 @endforeach

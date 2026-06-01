@@ -1314,6 +1314,67 @@
                     justify-content: center;
                     white-space: normal;
                 }
+                .bdcm-orders-page .table-has-actions.table-has-filter {
+                    overflow-x: auto !important;
+                    overflow-y: visible !important;
+                    padding: 0 0 12px !important;
+                    -webkit-overflow-scrolling: touch;
+                }
+                .bdcm-orders-page .table-has-actions .table {
+                    width: 100% !important;
+                    min-width: 1270px !important;
+                    table-layout: fixed !important;
+                    border-collapse: collapse !important;
+                    border-spacing: 0 !important;
+                }
+                .bdcm-orders-page .table-has-actions colgroup {
+                    display: table-column-group !important;
+                }
+                .bdcm-orders-page .table-has-actions thead {
+                    display: table-header-group !important;
+                }
+                .bdcm-orders-page .table-has-actions tbody {
+                    display: table-row-group !important;
+                }
+                .bdcm-orders-page .table-has-actions tr {
+                    display: table-row !important;
+                    width: auto !important;
+                    max-width: none !important;
+                    padding: 0 !important;
+                    border: 0 !important;
+                    border-radius: 0 !important;
+                    box-shadow: none !important;
+                }
+                .bdcm-orders-page .table-has-actions th,
+                .bdcm-orders-page .table-has-actions td {
+                    display: table-cell !important;
+                    width: auto !important;
+                    max-width: none !important;
+                    padding: 7px 5px !important;
+                    border-bottom: 1px solid #edf2f7 !important;
+                    vertical-align: middle !important;
+                    white-space: nowrap !important;
+                }
+                .bdcm-orders-page .table-has-actions td::before {
+                    content: none !important;
+                    display: none !important;
+                }
+                .bdcm-orders-page .table-has-actions td > div,
+                .bdcm-orders-page .table-has-actions td span,
+                .bdcm-orders-page .table-has-actions td button,
+                .bdcm-orders-page .table-has-actions td a {
+                    white-space: nowrap !important;
+                }
+                .bdcm-orders-page .table-has-actions .bdcm-icon-btn,
+                .bdcm-orders-page .table-has-actions .bdcm-fraud-check-btn {
+                    width: 38px;
+                    min-width: 38px;
+                    height: 36px;
+                }
+                .bdcm-orders-page .bdcm-print-dropdown .dropdown-menu {
+                    max-width: 220px;
+                    white-space: normal;
+                }
             }
 
 
