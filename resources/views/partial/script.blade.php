@@ -631,7 +631,8 @@ var bdcmCouponPrintState = {
     bulkAssignmentIds: {},
     coupons: [],
     presets: [],
-    settings: {}
+    settings: {},
+    existingAssignment: null
 };
 
 function openBdcmCouponPrintModal(options) {
@@ -656,6 +657,7 @@ function openBdcmCouponPrintModal(options) {
             bdcmCouponPrintState.coupons = response.coupons || [];
             bdcmCouponPrintState.presets = response.presets || [];
             bdcmCouponPrintState.settings = response.settings || {};
+            bdcmCouponPrintState.existingAssignment = response.existing_assignment || null;
 
             var popupSetting = bdcmCouponPrintState.context === 'label'
                 ? response.settings.show_coupon_label_print_popup
@@ -692,16 +694,7 @@ function openBdcmCouponPrintModal(options) {
                 $('#bdcmCouponPreset').val(defaultPreset.id).trigger('change');
             }
 
-            if (response.existing_assignment) {
-                $('#bdcmCouponExistingText').html(
-                    'Coupon: <strong>' + response.existing_assignment.coupon_code + '</strong><br>' +
-                    'Status: ' + response.existing_assignment.status + '<br>' +
-                    'Usage: ' + response.existing_assignment.usage + '<br>' +
-                    'Valid until: ' + response.existing_assignment.valid_until
-                );
-                $('.bdcm-coupon-existing').removeClass('d-none');
-            }
-
+            updateBdcmExistingCouponPanel();
             updateBdcmCouponPreview(response.preview || '');
             $('#bdcmCouponPrintModal').modal('show');
         },
@@ -720,24 +713,90 @@ function bdcmSettingEnabled(value) {
     return value === true || value === 1 || value === '1' || value === 'true';
 }
 
+function selectedBdcmCouponValidityDays() {
+    var days = parseInt($('#bdcmCouponValidity').val(), 10);
+
+    return days > 0 ? days : 30;
+}
+
+function selectedBdcmCouponUsageText() {
+    return $('#bdcmCouponUsage').val() === 'custom' ? $('#bdcmCouponCustomUsage').val() : $('#bdcmCouponUsage').val();
+}
+
+function updateBdcmExistingCouponPanel() {
+    var existing = bdcmCouponPrintState.existingAssignment;
+
+    if (!existing) {
+        $('.bdcm-coupon-existing').addClass('d-none');
+        $('#bdcmCouponExistingText').empty();
+        return;
+    }
+
+    var duplicateRule = $('#bdcmCouponDuplicateRule').val() || 'use_existing';
+    var actionText = duplicateRule === 'cancel_existing'
+        ? 'Action: Existing coupon will be cancelled and replaced.<br>New validity: ' + selectedBdcmCouponValidityDays() + ' day(s)'
+        : duplicateRule === 'skip'
+            ? 'Action: No new coupon will be generated for this order.'
+            : 'Action: Existing coupon will be reused.<br>Remaining: ' + existing.remaining_days + ' day(s)';
+
+    $('#bdcmCouponExistingText').html(
+        'Coupon: <strong>' + escapeHtml(existing.coupon_code) + '</strong><br>' +
+        'Status: ' + escapeHtml(existing.status) + '<br>' +
+        'Usage: ' + escapeHtml(existing.usage) + '<br>' +
+        'Valid until: ' + escapeHtml(existing.valid_until || '-') + '<br>' +
+        'Remaining: ' + escapeHtml(existing.remaining_days) + ' day(s)<br>' +
+        actionText
+    );
+    $('.bdcm-coupon-existing').removeClass('d-none');
+}
+
 function updateBdcmCouponPreview(fallbackHtml) {
+    var existing = bdcmCouponPrintState.existingAssignment;
+    var duplicateRule = $('#bdcmCouponDuplicateRule').val() || 'use_existing';
+    var previewSkipsExisting = existing && duplicateRule === 'skip';
+    var previewUsesExisting = existing && duplicateRule === 'use_existing';
+    var previewReplacesExisting = existing && duplicateRule === 'cancel_existing';
+
+    if (previewSkipsExisting) {
+        $('#bdcmCouponPreview').html(
+            '<strong>Existing coupon assignment found</strong><br>' +
+            '<strong>Coupon:</strong> ' + escapeHtml(existing.coupon_code || '-') + '<br>' +
+            '<strong>Status:</strong> ' + escapeHtml(existing.status || '-') + '<br>' +
+            '<strong>Usage:</strong> ' + escapeHtml(existing.usage || '-') + '<br>' +
+            '<strong>Valid until:</strong> ' + escapeHtml(existing.valid_until || '-') + '<br>' +
+            '<strong>Remaining:</strong> ' + escapeHtml(existing.remaining_days) + ' day(s)<br>' +
+            '<strong>Action:</strong> No new coupon will be generated for this order.'
+        );
+        return;
+    }
+
     var selectedCoupon = bdcmCouponPrintState.coupons.find(function (coupon) {
+        if (previewUsesExisting) {
+            return String(coupon.id) === String(existing.botble_coupon_id);
+        }
+
         return String(coupon.id) === String($('#bdcmCouponId').val());
     });
 
-    if (!selectedCoupon) {
+    if (!selectedCoupon && !previewUsesExisting) {
         $('#bdcmCouponPreview').html(fallbackHtml || 'No coupon selected.');
         return;
     }
 
+    var validityDays = previewUsesExisting ? existing.remaining_days : selectedBdcmCouponValidityDays();
+    var usageText = previewUsesExisting ? existing.usage : selectedBdcmCouponUsageText() + ' time(s)';
     var showCouponCode = bdcmSettingEnabled(bdcmCouponPrintState.settings.show_coupon_code_on_print);
     $('#bdcmCouponPreview').html(
-        (showCouponCode ? '<strong>Coupon:</strong> ' + selectedCoupon.code + '<br>' : '') +
-        '<strong>Discount:</strong> ' + (selectedCoupon.discount_text || '-') + '<br>' +
-        '<strong>Usage:</strong> ' + ($('#bdcmCouponUsage').val() === 'custom' ? $('#bdcmCouponCustomUsage').val() : $('#bdcmCouponUsage').val()) + ' time(s)<br>' +
-        '<strong>Validity:</strong> ' + $('#bdcmCouponValidity').val() + ' day(s)<br>' +
-        '<strong>Minimum order:</strong> ' + (selectedCoupon.minimum_order_amount || '-') + '<br>' +
-        '<strong>Scope:</strong> ' + (selectedCoupon.coupon_scope || '-')
+        (previewUsesExisting ? '<strong>Existing coupon assignment found</strong><br>' : '') +
+        (previewReplacesExisting ? '<strong>Existing coupon assignment found</strong><br>' : '') +
+        (showCouponCode ? '<strong>Coupon:</strong> ' + escapeHtml(previewUsesExisting ? existing.coupon_code : selectedCoupon.code) + '<br>' : '') +
+        '<strong>Discount:</strong> ' + escapeHtml((selectedCoupon && selectedCoupon.discount_text) || '-') + '<br>' +
+        '<strong>Usage:</strong> ' + escapeHtml(usageText) + '<br>' +
+        '<strong>Validity:</strong> ' + escapeHtml(validityDays) + ' day(s)' + (previewUsesExisting ? ' remaining' : '') + '<br>' +
+        (previewUsesExisting ? '<strong>Valid until:</strong> ' + escapeHtml(existing.valid_until || '-') + '<br>' : '') +
+        (previewReplacesExisting ? '<strong>Action:</strong> Existing coupon will be cancelled and replaced.<br>' : '') +
+        '<strong>Minimum order:</strong> ' + escapeHtml((selectedCoupon && selectedCoupon.minimum_order_amount) || '-') + '<br>' +
+        '<strong>Scope:</strong> ' + escapeHtml((selectedCoupon && selectedCoupon.coupon_scope) || '-')
     );
 }
 
@@ -755,10 +814,12 @@ $(document).on('change', '#bdcmCouponPreset', function () {
 
     var overrideAllowed = bdcmSettingEnabled(bdcmCouponPrintState.settings.allow_override_at_print_time);
     $('#bdcmCouponId, #bdcmCouponUsage, #bdcmCouponCustomUsage, #bdcmCouponValidity').prop('disabled', preset && !overrideAllowed);
+    updateBdcmExistingCouponPanel();
     updateBdcmCouponPreview();
 });
 
-$(document).on('change input', '#bdcmCouponId, #bdcmCouponUsage, #bdcmCouponCustomUsage, #bdcmCouponValidity', function () {
+$(document).on('change input', '#bdcmCouponId, #bdcmCouponUsage, #bdcmCouponCustomUsage, #bdcmCouponValidity, #bdcmCouponDuplicateRule', function () {
+    updateBdcmExistingCouponPanel();
     updateBdcmCouponPreview();
 });
 
@@ -822,7 +883,7 @@ $(document).on('click', '#bdcmCouponGeneratePrint', function () {
             usage_type: $('#bdcmCouponUsage').val(),
             custom_usage_limit: $('#bdcmCouponCustomUsage').val(),
             validity_days: $('#bdcmCouponValidity').val(),
-            duplicate_rule: 'use_existing',
+            duplicate_rule: $('#bdcmCouponDuplicateRule').val(),
             print_context: bdcmCouponPrintState.context
         },
         success: function (response) {

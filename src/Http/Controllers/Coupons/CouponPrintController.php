@@ -48,10 +48,12 @@ class CouponPrintController extends BaseController
             ])->values(),
             'existing_assignment' => $existing ? [
                 'id' => $existing->id,
+                'botble_coupon_id' => $existing->botble_coupon_id,
                 'coupon_code' => $existing->coupon_code,
                 'status' => $existing->status,
                 'usage' => $existing->assignment_used_count . '/' . $existing->assignment_usage_limit,
                 'valid_until' => $existing->valid_until?->format('Y-m-d H:i'),
+                'remaining_days' => $existing->remainingDays(),
             ] : null,
             'preview' => nl2br(e($renderer->preview())),
         ]);
@@ -62,7 +64,7 @@ class CouponPrintController extends BaseController
         $data = $this->validated($request);
         $order = Order::query()->findOrFail($data['order_id']);
         $context = $data['print_context'];
-        $duplicateRule = $data['duplicate_rule'] ?? 'use_existing';
+        $duplicateRule = $this->normalizeDuplicateRule($data['duplicate_rule'] ?? 'use_existing');
         $result = $assignments->assignForOrder($order, $data, $context, $duplicateRule);
         $canContinue = $result['assignment']
             || $settings->bool('allow_print_without_coupon', true)
@@ -74,6 +76,8 @@ class CouponPrintController extends BaseController
             'result' => $result['status'],
             'message' => $result['message'],
             'assignment_id' => $result['assignment']?->id,
+            'printed_validity_days' => $result['assignment']?->remainingDays(),
+            'valid_until' => $result['assignment']?->valid_until?->format('Y-m-d H:i'),
             'print_url' => route('steadfast.print-invoice', array_filter([
                 'id' => $order->id,
                 'type' => $context === 'label' ? 'label' : null,
@@ -93,9 +97,10 @@ class CouponPrintController extends BaseController
             'custom_usage_limit' => ['nullable', 'integer', 'min:1'],
             'validity_days' => ['required', 'integer', 'min:1', 'max:3650'],
             'print_context' => ['required', 'in:bulk_invoice,bulk_label'],
-            'duplicate_rule' => ['required', 'in:use_existing,skip,cancel_existing'],
+            'duplicate_rule' => ['required', 'in:use_existing,skip,cancel_existing,cancel_existing_assign_new'],
         ]);
 
+        $data['duplicate_rule'] = $this->normalizeDuplicateRule($data['duplicate_rule']);
         $orders = Order::query()->whereIn('id', $data['order_ids'])->get();
         $summary = $assignments->assignBulk($orders, $data, $data['print_context'], $data['duplicate_rule']);
 
@@ -114,7 +119,12 @@ class CouponPrintController extends BaseController
             'custom_usage_limit' => ['nullable', 'integer', 'min:1'],
             'validity_days' => ['required', 'integer', 'min:1', 'max:3650'],
             'print_context' => ['required', 'in:invoice,label'],
-            'duplicate_rule' => ['nullable', 'in:use_existing,skip,cancel_existing'],
+            'duplicate_rule' => ['nullable', 'in:use_existing,skip,cancel_existing,cancel_existing_assign_new'],
         ]);
+    }
+
+    protected function normalizeDuplicateRule(string $duplicateRule): string
+    {
+        return $duplicateRule === 'cancel_existing_assign_new' ? 'cancel_existing' : $duplicateRule;
     }
 }

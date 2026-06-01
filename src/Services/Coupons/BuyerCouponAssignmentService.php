@@ -6,6 +6,7 @@ use Botble\Ecommerce\Models\Discount;
 use Botble\Ecommerce\Models\Order;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 use Khairulkabir\Steadfast\Models\BuyerCouponAssignment;
 use Khairulkabir\Steadfast\Support\OrderContact;
 
@@ -20,9 +21,16 @@ class BuyerCouponAssignmentService
 
     public function activeForOrder(Order $order): ?BuyerCouponAssignment
     {
+        $phone = $this->phoneNormalizer->normalize(OrderContact::phone($order));
+
+        if (! $phone) {
+            return null;
+        }
+
         return BuyerCouponAssignment::query()
-            ->where('order_id', $order->id)
+            ->where('normalized_customer_phone', $phone)
             ->where('status', 'active')
+            ->whereColumn('assignment_used_count', '<', 'assignment_usage_limit')
             ->where(function ($query): void {
                 $query->whereNull('valid_until')->orWhere('valid_until', '>=', now());
             })
@@ -32,23 +40,31 @@ class BuyerCouponAssignmentService
 
     public function findPrintableAssignment(Order $order, ?int $assignmentId = null): ?BuyerCouponAssignment
     {
-        $query = BuyerCouponAssignment::query()
-            ->where('order_id', $order->id)
-            ->whereIn('status', ['active', 'used']);
-
         if ($assignmentId) {
-            $query->where('id', $assignmentId);
+            $phone = $this->phoneNormalizer->normalize(OrderContact::phone($order));
+
+            return BuyerCouponAssignment::query()
+                ->whereKey($assignmentId)
+                ->whereIn('status', ['active', 'used'])
+                ->when($phone, fn ($query) => $query->where('normalized_customer_phone', $phone))
+                ->first();
         }
 
-        return $query->latest('id')->first();
+        return BuyerCouponAssignment::query()
+            ->where('order_id', $order->id)
+            ->whereIn('status', ['active', 'used'])
+            ->latest('id')
+            ->first();
     }
 
     public function assignForOrder(Order $order, array $data, string $context, string $duplicateRule = 'use_existing'): array
     {
         $existing = $this->activeForOrder($order);
+        $selectedValidityDays = $this->validityDays($data);
 
         if ($existing) {
             if ($duplicateRule === 'skip') {
+                $this->logAssignmentDecision($duplicateRule, $existing, 'skip_existing', $selectedValidityDays);
                 $this->logs->log('skipped_duplicate', $this->logData($existing, 'Skipped duplicate buyer coupon assignment.', $context));
 
                 return ['status' => 'skipped_duplicate', 'assignment' => null, 'message' => 'Existing active coupon assignment found.'];
@@ -60,6 +76,7 @@ class BuyerCouponAssignmentService
                     'printed_by' => auth()->id(),
                 ])->save();
 
+                $this->logAssignmentDecision($duplicateRule, $existing, 'reuse_existing', $selectedValidityDays, $existing);
                 $this->logs->log('coupon_reprinted', $this->logData($existing, 'Existing buyer coupon reused for print.', $context));
 
                 return ['status' => 'reused', 'assignment' => $existing, 'message' => 'Existing coupon assignment reused.'];
@@ -72,6 +89,7 @@ class BuyerCouponAssignmentService
                 'cancel_reason' => 'reassigned from print modal',
             ])->save();
 
+            $this->logAssignmentDecision($duplicateRule, $existing, 'cancel_existing', $selectedValidityDays);
             $this->logs->log('coupon_reassigned', $this->logData($existing, 'Existing buyer coupon cancelled for reassignment.', $context));
         }
 
@@ -95,8 +113,8 @@ class BuyerCouponAssignmentService
         }
 
         $usageLimit = $this->usageLimit($data);
-        $validityDays = max(1, (int) Arr::get($data, 'validity_days', 30));
         $now = Carbon::now();
+        $validUntil = $now->copy()->addDays($selectedValidityDays);
 
         $assignment = BuyerCouponAssignment::query()->create([
             'order_id' => $order->id,
@@ -109,13 +127,20 @@ class BuyerCouponAssignmentService
             'assignment_usage_limit' => $usageLimit,
             'assignment_used_count' => 0,
             'valid_from' => $now,
-            'valid_until' => $now->copy()->addDays($validityDays),
+            'valid_until' => $validUntil,
             'status' => 'active',
             'print_context' => $context,
             'printed_at' => $now,
             'printed_by' => auth()->id(),
         ]);
 
+        $this->logAssignmentDecision(
+            $duplicateRule,
+            $existing,
+            $existing ? 'cancel_existing_create_new' : 'create_new',
+            $selectedValidityDays,
+            $assignment
+        );
         $this->logs->log('coupon_assigned', $this->logData($assignment, 'Buyer coupon assigned.', $context));
 
         return ['status' => $existing ? 'reassigned' : 'assigned', 'assignment' => $assignment, 'message' => 'Buyer coupon assigned.'];
@@ -231,6 +256,11 @@ class BuyerCouponAssignmentService
         return max(1, $usageType === 'custom' ? (int) Arr::get($data, 'custom_usage_limit', 1) : (int) $usageType);
     }
 
+    public function validityDays(array $data): int
+    {
+        return max(1, (int) Arr::get($data, 'validity_days', 30));
+    }
+
     protected function logData(BuyerCouponAssignment $assignment, string $message, ?string $context): array
     {
         return [
@@ -241,5 +271,26 @@ class BuyerCouponAssignmentService
             'message' => $message,
             'context' => $context,
         ];
+    }
+
+    protected function logAssignmentDecision(
+        string $duplicateRule,
+        ?BuyerCouponAssignment $existing,
+        string $action,
+        int $selectedValidityDays,
+        ?BuyerCouponAssignment $printedAssignment = null
+    ): void {
+        Log::info('[buyer_coupon_assignment]', [
+            'duplicate_rule' => $duplicateRule,
+            'existing_assignment_id' => $existing?->id,
+            'existing_valid_until' => $existing?->valid_until?->toDateTimeString(),
+            'existing_remaining_days' => $existing?->remainingDays(),
+            'action' => $action,
+            'selected_validity_days' => $selectedValidityDays,
+            'new_valid_until' => $printedAssignment && $printedAssignment->id !== $existing?->id
+                ? $printedAssignment->valid_until?->toDateTimeString()
+                : null,
+            'printed_validity_days' => $printedAssignment?->remainingDays(),
+        ]);
     }
 }

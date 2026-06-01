@@ -39,7 +39,7 @@
                         <label class="form-label">Offer Validity Days</label>
                         <input class="form-control" type="number" min="1" id="bdcmCouponValidity">
                     </div>
-                    <div class="col-md-6 bdcm-coupon-bulk-only d-none">
+                    <div class="col-md-6">
                         <label class="form-label">Duplicate Rule</label>
                         <select class="form-select" id="bdcmCouponDuplicateRule">
                             <option value="use_existing">Use existing coupon if already assigned</option>

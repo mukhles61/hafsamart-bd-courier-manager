@@ -5,6 +5,7 @@ namespace Khairulkabir\Steadfast\Models;
 use Botble\ACL\Models\User;
 use Botble\Base\Models\BaseModel;
 use Botble\Ecommerce\Models\Order;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BuyerCouponAssignment extends BaseModel
@@ -55,5 +56,23 @@ class BuyerCouponAssignment extends BaseModel
     public function printedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'printed_by')->withDefault(['first_name' => 'System']);
+    }
+
+    public function remainingDays(?CarbonInterface $now = null): int
+    {
+        if (! $this->valid_until) {
+            return 0;
+        }
+
+        $seconds = ($now ?: now())->diffInSeconds($this->valid_until, false);
+
+        return max(0, (int) ceil($seconds / 86400));
+    }
+
+    public function isActiveUsable(?CarbonInterface $now = null): bool
+    {
+        return $this->status === 'active'
+            && $this->assignment_used_count < $this->assignment_usage_limit
+            && (! $this->valid_until || $this->remainingDays($now) > 0);
     }
 }

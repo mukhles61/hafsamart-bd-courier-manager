@@ -67,7 +67,7 @@ class BuyerCouponPrintRenderer
             '{coupon_code}' => $assignment->coupon_code,
             '{discount_text}' => $this->coupons->discountText($coupon),
             '{usage_limit_text}' => $this->bnNumber($assignment->assignment_usage_limit) . ' বার',
-            '{validity_days}' => $this->bnNumber((int) ceil(max(1, now()->diffInDays($assignment->valid_until, false)))),
+            '{validity_days}' => $this->bnNumber($assignment->remainingDays()),
             '{valid_until}' => $assignment->valid_until?->format('d M Y') ?: '',
             '{minimum_order_amount}' => $this->coupons->minimumOrderAmount($coupon),
             '__has_minimum_order' => $coupon && (float) $coupon->min_order_price > 0,
