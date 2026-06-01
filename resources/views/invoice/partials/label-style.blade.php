@@ -12,7 +12,7 @@
     @page { margin: 0; size: {{ $labelDimensions['page'] }}; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { background: #fff; color: #000; font-family: "Inter", "Noto Sans Bengali", Arial, sans-serif; display: flex; flex-direction: column; align-items: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .label-container { width: {{ $labelDimensions['width'] }}; max-height: {{ $labelDimensions['height'] }}; margin: 2.4mm auto; padding: 3.2mm 3mm 2.6mm; border: 3px solid #000; border-radius: 15px; display: flex; flex-direction: column; overflow: hidden; page-break-after: always; page-break-inside: avoid; break-inside: avoid; background: #fff; }
+    .label-container { width: {{ $labelDimensions['width'] }}; max-height: {{ $labelDimensions['height'] }}; margin: 2.4mm auto; padding: 3.2mm 3mm 2.6mm; border: 3px solid #000; border-radius: 15px; display: flex; flex-direction: column; overflow: visible; page-break-after: always; page-break-inside: avoid; break-inside: avoid; background: #fff; }
     .label-container:last-child { page-break-after: auto; }
     .bdcm-label-section { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: center; padding-bottom: 5px; border-bottom: 2px solid #000; flex: 0 0 auto; }
     .bdcm-label-section + .bdcm-label-section { padding-top: 7px; }
@@ -42,14 +42,23 @@
     .bdcm-label-tracking-medium { font-size: 18px; }
     .bdcm-label-tracking-long { font-size: 15px; }
     .bdcm-label-tracking-extreme { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
-    .bdcm-print-coupon.bdcm-print-coupon-label { margin-top: 7px; border: 1.5px solid #111; border-radius: 5px; padding: 7px 9px; font-family: "Noto Sans Bengali", "Inter", Arial, sans-serif; font-size: 11px; line-height: 1.25; overflow: hidden; page-break-inside: avoid; break-inside: avoid; flex: 0 0 auto; }
-    .bdcm-print-coupon-label .bdcm-print-coupon-text { font-size: 11px; line-height: 1.25; font-weight: 600; }
-    .bdcm-print-coupon-label .bdcm-print-coupon-text::first-line { font-size: 14px; font-weight: 900; }
-    .bdcm-print-terms { margin-top: 5px; border: 1px solid #111; border-radius: 4px; padding: 5px 7px; font-family: "Noto Sans Bengali", "Inter", Arial, sans-serif; font-size: 8px; line-height: 1.15; overflow: hidden; page-break-inside: avoid; break-inside: avoid; flex: 0 0 auto; }
-    .bdcm-print-terms-title { font-weight: 900; margin-bottom: 1px; }
+    .bdcm-label-bottom { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; flex: 0 0 auto; min-height: 0; overflow: visible; }
+    .bdcm-print-coupon.bdcm-print-coupon-label,
+    .bdcm-print-terms { margin-top: 0; border: 1.4px solid #111; border-radius: 5px; padding: 6px 8px; font-family: "Noto Sans Bengali", "Inter", Arial, sans-serif; font-size: 11px; line-height: 1.32; overflow: visible; page-break-inside: avoid; break-inside: avoid; flex: 0 0 auto; text-align: left; overflow-wrap: anywhere; word-break: normal; }
+    .bdcm-print-coupon-label .bdcm-print-coupon-text,
+    .bdcm-print-terms-text { font-size: 11px; line-height: 1.32; font-weight: 600; }
+    .bdcm-print-coupon-label .bdcm-print-coupon-text::first-line,
+    .bdcm-print-terms-title { font-size: 13px; line-height: 1.2; font-weight: 900; margin-bottom: 2px; }
+    .bdcm-label-has-bottom .bdcm-label-qr-barcode { margin-top: 6px; padding-bottom: 2px; }
 
     .bdcm-label-size-a6 { padding-left: 3.4mm; padding-right: 3.4mm; }
     .bdcm-label-size-a6 .bdcm-label-info-left, .bdcm-label-size-a6 .bdcm-label-info-right { grid-template-rows: repeat(2, 53px); }
+    .bdcm-label-size-a6 .bdcm-print-coupon.bdcm-print-coupon-label,
+    .bdcm-label-size-a6 .bdcm-print-terms { font-size: 11px; line-height: 1.32; padding: 6px 8px; }
+    .bdcm-label-size-a6 .bdcm-print-coupon-label .bdcm-print-coupon-text,
+    .bdcm-label-size-a6 .bdcm-print-terms-text { font-size: 11px; line-height: 1.32; }
+    .bdcm-label-size-a6 .bdcm-print-coupon-label .bdcm-print-coupon-text::first-line,
+    .bdcm-label-size-a6 .bdcm-print-terms-title { font-size: 13px; }
     .bdcm-label-size-80x120 { padding: 2.5mm 2.4mm 2.2mm; border-width: 2.5px; border-radius: 12px; }
     .bdcm-label-size-80x120 .bdcm-label-section { grid-template-columns: 48px minmax(0, 1fr); gap: 9px; padding-bottom: 4px; }
     .bdcm-label-size-80x120 .bdcm-label-section + .bdcm-label-section { padding-top: 5px; }
@@ -72,8 +81,16 @@
     .bdcm-label-size-80x120 .bdcm-label-tracking-medium { font-size: 11px; }
     .bdcm-label-size-80x120 .bdcm-label-tracking-long { font-size: 10px; }
     .bdcm-label-size-80x120 .bdcm-label-tracking-extreme { font-size: 8px; }
-    .bdcm-label-size-80x120 .bdcm-print-coupon.bdcm-print-coupon-label { padding: 5px 6px; font-size: 7px; line-height: 1.12; }
-    .bdcm-label-size-80x120 .bdcm-print-coupon-label .bdcm-print-coupon-text { font-size: 7px; line-height: 1.12; }
-    .bdcm-label-size-80x120 .bdcm-print-coupon-label .bdcm-print-coupon-text::first-line { font-size: 10px; }
-    .bdcm-label-size-80x120 .bdcm-print-terms { font-size: 7px; padding: 3px 5px; }
+    .bdcm-label-size-80x120.bdcm-label-has-bottom .bdcm-label-section { padding-bottom: 3px; }
+    .bdcm-label-size-80x120.bdcm-label-has-bottom .bdcm-label-section + .bdcm-label-section { padding-top: 4px; }
+    .bdcm-label-size-80x120.bdcm-label-has-bottom .bdcm-label-info-left,
+    .bdcm-label-size-80x120.bdcm-label-has-bottom .bdcm-label-info-right { grid-template-rows: repeat(2, 38px); }
+    .bdcm-label-size-80x120.bdcm-label-has-bottom .bdcm-label-qr-barcode { margin-top: 5px; padding-bottom: 1px; }
+    .bdcm-label-size-80x120 .bdcm-label-bottom { gap: 4px; margin-top: 5px; }
+    .bdcm-label-size-80x120 .bdcm-print-coupon.bdcm-print-coupon-label,
+    .bdcm-label-size-80x120 .bdcm-print-terms { padding: 5px 6px; font-size: 10px; line-height: 1.28; border-width: 1.2px; }
+    .bdcm-label-size-80x120 .bdcm-print-coupon-label .bdcm-print-coupon-text,
+    .bdcm-label-size-80x120 .bdcm-print-terms-text { font-size: 10px; line-height: 1.28; font-weight: 600; }
+    .bdcm-label-size-80x120 .bdcm-print-coupon-label .bdcm-print-coupon-text::first-line,
+    .bdcm-label-size-80x120 .bdcm-print-terms-title { font-size: 11px; line-height: 1.18; }
 </style>

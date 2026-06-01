@@ -28,8 +28,11 @@
         $data['customer_country'] ?? null,
         $data['customer_zip_code'] ?? null,
     ])));
+    $couponBlock = trim((string) ($data['coupon_block'] ?? ''));
+    $printTerms = trim((string) ($data['print_terms'] ?? ''));
+    $hasBottomBlock = $couponBlock !== '' || $printTerms !== '';
 @endphp
-<div class="label-container bdcm-label-size-{{ $labelPaperSize }}">
+<div class="label-container bdcm-label-size-{{ $labelPaperSize }}{{ $hasBottomBlock ? ' bdcm-label-has-bottom' : '' }}">
     <section class="bdcm-label-section">
         <div class="bdcm-label-iconbox">
             @include('plugins/steadfast::invoice.partials.icons.store')
@@ -73,12 +76,16 @@
         </div>
     </section>
 
-    {!! $data['coupon_block'] ?? '' !!}
+    @if ($hasBottomBlock)
+        <section class="bdcm-label-bottom">
+            {!! $couponBlock !!}
 
-    @if (! empty($data['print_terms']))
-        <div class="bdcm-print-terms">
-            <div class="bdcm-print-terms-title">শর্তাবলী:</div>
-            <div>{!! nl2br(e($data['print_terms'])) !!}</div>
-        </div>
+            @if ($printTerms !== '')
+                <div class="bdcm-print-terms">
+                    <div class="bdcm-print-terms-title">শর্তাবলী:</div>
+                    <div class="bdcm-print-terms-text">{!! nl2br(e($printTerms)) !!}</div>
+                </div>
+            @endif
+        </section>
     @endif
 </div>
