@@ -316,21 +316,21 @@ class HealthCheckController extends BaseController
         $schedulerCron = '* * * * * cd /home/hafsa_mart/htdocs/hafsamart.com && php artisan schedule:run >> /dev/null 2>&1';
         $supervisorCommand = 'php artisan queue:work --sleep=3 --tries=3 --timeout=90';
         $queueMessage = match (true) {
-            $connection === 'sync' => 'Sync queue works for small tasks but is not recommended for bulk SMS campaigns.',
+            $connection === 'sync' => 'Sync queue is active and runs jobs inline. Use database or Redis only if you need background processing for heavy campaigns.',
             ! $usableConnection => "QUEUE_CONNECTION={$connection} is not a supported queue connection here.",
             $connection === 'database' && ! $jobsTable => 'QUEUE_CONNECTION=database requires a jobs table.',
             $connection === 'database' && ! $failedJobsTable => 'QUEUE_CONNECTION=database should have a failed_jobs table for production visibility.',
             default => "QUEUE_CONNECTION={$connection} is configured.",
         };
-        $workerDetected = $connection !== 'sync' && filled($lastHeartbeat);
+        $workerDetected = $connection === 'sync' || filled($lastHeartbeat);
         $workerMessage = $connection === 'sync'
-            ? 'Sync queue runs inline. It works for small tasks but is not recommended for bulk SMS campaigns.'
+            ? 'Sync queue runs jobs inline, so a separate queue worker is not required.'
             : ($workerDetected
                 ? 'Queue worker heartbeat detected.'
                 : 'Queue worker not detected. Add CloudPanel cron or Supervisor.');
 
         $checks = [
-            $this->checkResult('Queue connection', $connection === 'sync' ? 'warning' : ($usableConnection ? 'ok' : 'failed'), "QUEUE_CONNECTION={$connection}", $queueMessage, []),
+            $this->checkResult('Queue connection', $usableConnection ? 'ok' : 'failed', "QUEUE_CONNECTION={$connection}", $queueMessage, []),
             $this->checkResult('Jobs table', $jobsTable ? 'ok' : ($connection === 'database' ? 'failed' : 'not_configured'), $jobsTable ? 'Exists' : 'Missing', $jobsTable ? "{$pendingJobs} pending job(s)." : 'jobs table is required when QUEUE_CONNECTION=database.', []),
             $this->checkResult('Failed jobs table', $failedJobsTable ? ($failedJobs > 0 ? 'warning' : 'ok') : ($connection === 'database' ? 'failed' : 'not_configured'), $failedJobsTable ? "{$failedJobs} failed" : 'Missing', $failedJobsTable ? 'Failed jobs table is available.' : 'failed_jobs table is recommended for production.', []),
             $this->checkResult('Queue worker command', $workerCommandExists ? 'ok' : 'failed', $workerCommandExists ? 'Available' : 'Missing', $workerCommandExists ? 'queue:work command is available.' : 'Laravel queue:work command is missing.', [
@@ -338,7 +338,7 @@ class HealthCheckController extends BaseController
                 'Scheduler cron' => $schedulerCron,
                 'VPS/Supervisor command' => $supervisorCommand,
             ]),
-            $this->checkResult('Queue worker heartbeat', $workerDetected ? 'ok' : 'warning', $lastHeartbeat ?: ($connection === 'sync' ? 'Sync queue' : 'Not detected'), $workerMessage, [
+            $this->checkResult('Queue worker heartbeat', $workerDetected ? 'ok' : 'warning', $lastHeartbeat ?: ($connection === 'sync' ? 'Inline execution' : 'Not detected'), $workerMessage, [
                 'Last processed queued SMS/campaign job' => $lastProcessedJob ?: 'Not available',
             ]),
         ];
