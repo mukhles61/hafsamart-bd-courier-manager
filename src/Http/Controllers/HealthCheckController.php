@@ -342,10 +342,11 @@ class HealthCheckController extends BaseController
                 'Last processed queued SMS/campaign job' => $lastProcessedJob ?: 'Not available',
             ]),
         ];
+        $summaryChecks = array_filter($checks, fn (array $check): bool => $check['name'] !== 'Queue worker heartbeat');
 
         return [
             'title' => 'Queue Worker',
-            'status' => $this->worstStatus($checks),
+            'status' => $this->worstStatus($summaryChecks),
             'meta' => [
                 'command' => "CloudPanel/cPanel queue cron:\n{$cloudPanelCron}\n\nScheduler cron:\n{$schedulerCron}\n\nVPS/Supervisor:\n{$supervisorCommand}",
             ],
