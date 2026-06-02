@@ -19,7 +19,8 @@ class SyncCourierStatusJob implements ShouldQueue
 
     public function __construct(
         protected int $parcelId,
-        protected bool $sendSms = true
+        protected bool $sendSms = true,
+        protected string $triggerSource = 'bulk_sync'
     ) {
     }
 
@@ -31,6 +32,6 @@ class SyncCourierStatusJob implements ShouldQueue
             return;
         }
 
-        $syncService->syncParcel($parcel, $this->sendSms);
+        $syncService->syncParcel($parcel, $this->sendSms, $this->triggerSource);
     }
 }

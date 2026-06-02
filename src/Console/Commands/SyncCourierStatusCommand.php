@@ -23,6 +23,7 @@ class SyncCourierStatusCommand extends Command
         $sendSms = ! (bool) $this->option('no-sms');
         $orderId = $this->option('order');
         $useQueue = (bool) $this->option('queue');
+        $triggerSource = $orderId ? 'manual_sync' : 'bulk_sync';
 
         $query = Steadfast::query()
             ->where('steadfast_is_sent', true)
@@ -50,7 +51,7 @@ class SyncCourierStatusCommand extends Command
 
         foreach ($parcels as $parcel) {
             if ($useQueue) {
-                SyncCourierStatusJob::dispatch($parcel->getKey(), $sendSms);
+                SyncCourierStatusJob::dispatch($parcel->getKey(), $sendSms, $triggerSource);
 
                 $rows[] = [
                     $parcel->order_id,
@@ -65,7 +66,7 @@ class SyncCourierStatusCommand extends Command
                 continue;
             }
 
-            $result = $syncService->syncParcel($parcel, $sendSms);
+            $result = $syncService->syncParcel($parcel, $sendSms, $triggerSource);
 
             if (! ($result['ok'] ?? false)) {
                 $failed++;

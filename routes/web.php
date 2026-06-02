@@ -74,6 +74,9 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::get('logs/courier', 'LogsController@courier')->name('logs.courier');
             Route::get('logs/webhooks', 'LogsController@webhooks')->name('logs.webhooks');
             Route::post('logs/webhooks/{log}/retry', 'LogsController@retryWebhook')->name('logs.webhooks.retry');
+            Route::get('payment-automation', 'PaymentAutomationController@index')->name('payment-automation.index');
+            Route::post('payment-automation', 'PaymentAutomationController@update')->name('payment-automation.update');
+            Route::get('payment-logs', 'PaymentLogsController@index')->name('payment-logs.index');
             Route::get('activity-logs', [
                 'uses' => 'ActivityLogController@index',
                 'as' => 'activity-logs.index',

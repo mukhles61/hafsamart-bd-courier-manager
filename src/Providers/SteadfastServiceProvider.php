@@ -188,8 +188,28 @@ class SteadfastServiceProvider extends ServiceProvider
                 ]);
 
                 DashboardMenu::registerItem([
-                    'id' => 'cms-plugins-bd-courier-manager-fraud',
+                    'id' => 'cms-plugins-bd-courier-manager-payment-automation',
+                    'priority' => 9,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Payment Automation',
+                    'icon' => 'ti ti-cash-banknote',
+                    'url' => route('steadfast.payment-automation.index'),
+                    'permissions' => ['steadfast.payment-automation.index'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-payment-logs',
                     'priority' => 10,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'Payment Logs',
+                    'icon' => 'ti ti-receipt',
+                    'url' => route('steadfast.payment-logs.index'),
+                    'permissions' => ['steadfast.payment-logs.index'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-fraud',
+                    'priority' => 11,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Fraud Check',
                     'icon' => 'ti ti-shield-check',
@@ -199,7 +219,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-health',
-                    'priority' => 11,
+                    'priority' => 12,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Health Check',
                     'icon' => 'fa fa-heartbeat',
@@ -209,7 +229,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-reports',
-                    'priority' => 12,
+                    'priority' => 13,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Reports',
                     'icon' => 'ti ti-report-analytics',
@@ -219,7 +239,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-coupon-settings',
-                    'priority' => 13,
+                    'priority' => 14,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Coupon Settings',
                     'icon' => 'ti ti-settings-dollar',
@@ -229,7 +249,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-coupon-presets',
-                    'priority' => 14,
+                    'priority' => 15,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Coupon Presets',
                     'icon' => 'ti ti-ticket',
@@ -239,7 +259,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-buyer-coupons',
-                    'priority' => 15,
+                    'priority' => 16,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Buyer Coupons',
                     'icon' => 'ti ti-receipt-2',
@@ -249,7 +269,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-coupon-logs',
-                    'priority' => 16,
+                    'priority' => 17,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Coupon Logs',
                     'icon' => 'ti ti-list-details',
@@ -259,7 +279,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-coupon-reports',
-                    'priority' => 17,
+                    'priority' => 18,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Coupon Reports',
                     'icon' => 'ti ti-chart-bar',
@@ -269,7 +289,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-activity-logs',
-                    'priority' => 18,
+                    'priority' => 19,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Activity Logs',
                     'icon' => 'ti ti-activity',
@@ -279,7 +299,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
                 DashboardMenu::registerItem([
                     'id' => 'cms-plugins-bd-courier-manager-general-settings',
-                    'priority' => 19,
+                    'priority' => 20,
                     'parent_id' => 'cms-plugins-bd-courier-manager',
                     'name' => 'Settings',
                     'icon' => 'ti ti-settings',

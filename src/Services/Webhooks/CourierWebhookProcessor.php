@@ -20,7 +20,8 @@ class CourierWebhookProcessor
         protected CourierStatusSmsService $statusSmsService,
         protected CourierTimelineService $timelineService,
         protected RedxStatusMapper $redxStatusMapper,
-        protected CarryBeeStatusMapper $carryBeeStatusMapper
+        protected CarryBeeStatusMapper $carryBeeStatusMapper,
+        protected \Khairulkabir\Steadfast\Services\PaymentAutomationService $paymentAutomationService
     )
     {
     }
@@ -189,6 +190,20 @@ class CourierWebhookProcessor
             });
         } catch (\Throwable $exception) {
             $errorMessage = $exception->getMessage();
+        }
+
+        if (! $errorMessage && $parcel && $order && $newStatus !== null && $changed) {
+            $this->paymentAutomationService->autoConfirmIfEligible($order->loadMissing('payment'), $newStatus, [
+                'parcel' => $parcel,
+                'trigger_source' => \Khairulkabir\Steadfast\Services\PaymentAutomationService::SOURCE_WEBHOOK,
+                'courier' => $courier,
+                'status_changed' => true,
+                'old_normalized_status' => $oldStatus,
+                'raw_status' => $data['raw_status'] ?: $newStatus,
+                'normalized_status' => $newStatus,
+                'consignment_id' => $data['consignment_id'] ?? null,
+                'dry_run' => (bool) (($payload['bdcm_dry_run'] ?? false) || ($payload['dry_run'] ?? false)),
+            ]);
         }
 
         return CourierWebhookLog::query()->create([

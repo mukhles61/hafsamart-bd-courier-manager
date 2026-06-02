@@ -91,6 +91,21 @@ return [
         'parent_flag' => 'steadfast.index',
     ],
     [
+        'name' => 'Payment Automation',
+        'flag' => 'steadfast.payment-automation.index',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
+        'name' => 'Update Payment Automation',
+        'flag' => 'steadfast.payment-automation.update',
+        'parent_flag' => 'steadfast.payment-automation.index',
+    ],
+    [
+        'name' => 'Payment Logs',
+        'flag' => 'steadfast.payment-logs.index',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
         'name' => 'Activity Logs',
         'flag' => 'steadfast.activity-logs.index',
         'parent_flag' => 'steadfast.index',

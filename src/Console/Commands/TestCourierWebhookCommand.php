@@ -51,6 +51,7 @@ class TestCourierWebhookCommand extends Command
             'carrybee' => $this->carrybeePayload($parcel),
             default => $this->steadfastPayload($parcel),
         };
+        $payload['bdcm_dry_run'] = true;
 
         $log = match ($courier) {
             'pathao' => $processor->processPathao($payload),

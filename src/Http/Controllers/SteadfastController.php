@@ -45,6 +45,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Composer;
 use Symfony\Component\Process\Process;
 use Khairulkabir\Steadfast\Support\SteadFastStatusMapper;
+use Khairulkabir\Steadfast\Services\PaymentAutomationService;
 
 
 use Throwable;
@@ -742,6 +743,15 @@ class SteadfastController extends BaseController
 
                     if ($order) {
                         $this->statusSmsService->sendForStatus($order, $steadfast, $newNormalizedStatus, $response['delivery_status']);
+                        app(PaymentAutomationService::class)->autoConfirmIfEligible($order->loadMissing('payment'), $newNormalizedStatus, [
+                            'parcel' => $steadfast,
+                            'trigger_source' => PaymentAutomationService::SOURCE_MANUAL_SYNC,
+                            'courier' => $steadfast->courier_driver ?: 'steadfast',
+                            'status_changed' => true,
+                            'old_normalized_status' => $oldNormalizedStatus,
+                            'raw_status' => $response['delivery_status'],
+                            'normalized_status' => $newNormalizedStatus,
+                        ]);
                     }
                 }
 
@@ -856,7 +866,10 @@ class SteadfastController extends BaseController
             }
 
             
-                $this->orderHistory($order,  $data);
+                $this->orderHistory($order,  $data, $steadfast, [
+                    'status_changed' => $oldNormalizedStatus !== $newNormalizedStatus,
+                    'old_normalized_status' => $oldNormalizedStatus,
+                ]);
             
 
             return response()->json(['status' => true, 'message' => 'Order status updated successfully']);
@@ -866,7 +879,7 @@ class SteadfastController extends BaseController
     }
 
 
-    public function orderHistory(Order $order, $data)
+    public function orderHistory(Order $order, $data, ?Steadfast $steadfast = null, array $automationContext = [])
     {
 
         $payment = $order->payment;
@@ -879,26 +892,23 @@ class SteadfastController extends BaseController
             $order->completed_at = $data['updated_at'];
             $order->save();
 
-            if($payment->status !="completed" ){
-                OrderHistory::query()->create([
-                    'action' => OrderHistoryActionEnum::CONFIRM_PAYMENT,
-                    'description' => trans('payment_was_confirmed_by_Steadfast', [
-                        'money' => format_price($order->amount),
-                    ]),
-                    'order_id' => $order->getKey(),
-                    'user_id' => 0,
-                ]);
-
-                $payment->status = "completed";
-                $payment->save();
-            }
-
             $shipment = $order->shipment;
 
             $shipment->cod_status = "completed";
             $shipment->cross_checking_status = "completed";
             $shipment->status = "delivered";
             $shipment->save();
+            $this->syncInventoryDelivered($order);
+            app(PaymentAutomationService::class)->autoConfirmIfEligible($order->loadMissing('payment'), 'delivered', [
+                'parcel' => $steadfast,
+                'trigger_source' => PaymentAutomationService::SOURCE_WEBHOOK,
+                'courier' => $steadfast?->courier_driver ?: 'steadfast',
+                'status_changed' => (bool) ($automationContext['status_changed'] ?? false),
+                'old_normalized_status' => $automationContext['old_normalized_status'] ?? null,
+                'raw_status' => $data['status'] ?? 'delivered',
+                'normalized_status' => 'delivered',
+                'dry_run' => (bool) ($data['bdcm_dry_run'] ?? $data['dry_run'] ?? false),
+            ]);
 
           
 
@@ -924,26 +934,22 @@ class SteadfastController extends BaseController
             $order->is_confirmed = true;
             $order->save();
 
-            if($payment->status !="completed" ){
-                OrderHistory::query()->create([
-                    'action' => OrderHistoryActionEnum::CONFIRM_PAYMENT,
-                    'description' => trans('payment_was_confirmed_by_Steadfast', [
-                        'money' => format_price($order->amount),
-                    ]),
-                    'order_id' => $order->getKey(),
-                    'user_id' => 0,
-                ]);
-
-                $payment->status = "completed";
-                $payment->save();
-            }
-
             $shipment = $order->shipment;
 
             $shipment->cod_status = "completed";
             $shipment->cross_checking_status = "completed";
             $shipment->status = "completed";
             $shipment->save();
+            app(PaymentAutomationService::class)->autoConfirmIfEligible($order->loadMissing('payment'), 'partial_delivered', [
+                'parcel' => $steadfast,
+                'trigger_source' => PaymentAutomationService::SOURCE_WEBHOOK,
+                'courier' => $steadfast?->courier_driver ?: 'steadfast',
+                'status_changed' => (bool) ($automationContext['status_changed'] ?? false),
+                'old_normalized_status' => $automationContext['old_normalized_status'] ?? null,
+                'raw_status' => $data['status'] ?? 'partial_delivered',
+                'normalized_status' => 'partial_delivered',
+                'dry_run' => (bool) ($data['bdcm_dry_run'] ?? $data['dry_run'] ?? false),
+            ]);
 
             
             OrderHistory::query()->create([
@@ -1192,6 +1198,24 @@ class SteadfastController extends BaseController
                 'message' => $e->getMessage(),
             ];
         }
+    }
+
+    private function syncInventoryPaymentConfirmed(Order $order): void
+    {
+        if (! is_plugin_active('inventory') || ! class_exists(\HafsaMart\Inventory\Services\OrderInventoryService::class)) {
+            return;
+        }
+
+        app(\HafsaMart\Inventory\Services\OrderInventoryService::class)->logPaymentConfirmed($order);
+    }
+
+    private function syncInventoryDelivered(Order $order): void
+    {
+        if (! is_plugin_active('inventory') || ! class_exists(\HafsaMart\Inventory\Services\OrderInventoryService::class)) {
+            return;
+        }
+
+        app(\HafsaMart\Inventory\Services\OrderInventoryService::class)->logDelivered($order);
     }
 
     public function check_balance()

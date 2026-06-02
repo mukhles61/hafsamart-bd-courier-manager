@@ -13,11 +13,12 @@ class CourierStatusSyncService
         protected CourierManager $courierManager,
         protected CourierStatusSmsService $statusSmsService,
         protected CourierTimelineService $timelineService,
-        protected SteadFastStatusMapper $statusMapper
+        protected SteadFastStatusMapper $statusMapper,
+        protected PaymentAutomationService $paymentAutomationService
     ) {
     }
 
-    public function syncParcel(Steadfast $parcel, bool $sendSms = true): array
+    public function syncParcel(Steadfast $parcel, bool $sendSms = true, string $triggerSource = PaymentAutomationService::SOURCE_MANUAL_SYNC): array
     {
         if (! $parcel->steadfast_consignment_id) {
             return [
@@ -92,6 +93,22 @@ class CourierStatusSyncService
                 'raw_status' => $newRawStatus,
                 'description' => 'Courier status changed during scheduled/API sync.',
             ]);
+        }
+
+        if ($changed) {
+            $order = isset($order) && $order ? $order : Order::query()->with('payment')->find($parcel->order_id);
+
+            if ($order) {
+                $this->paymentAutomationService->autoConfirmIfEligible($order, $newNormalizedStatus, [
+                    'parcel' => $parcel,
+                    'trigger_source' => $triggerSource,
+                    'courier' => $driver,
+                    'status_changed' => true,
+                    'old_normalized_status' => $oldNormalizedStatus,
+                    'raw_status' => $newRawStatus,
+                    'normalized_status' => $newNormalizedStatus,
+                ]);
+            }
         }
 
         return [
