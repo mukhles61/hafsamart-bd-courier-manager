@@ -612,7 +612,12 @@ class HealthCheckController extends BaseController
 
     protected function summary(array $sections): array
     {
-        $statuses = collect($sections)->pluck('status')->all();
+        $mainSectionKeys = ['couriers', 'sms', 'queue', 'scheduler', 'webhooks', 'tracking'];
+        $mainStatuses = collect($mainSectionKeys)
+            ->map(fn (string $sectionKey) => $sections[$sectionKey]['status'] ?? 'warning')
+            ->all();
+        $advisoryChecks = $this->advisoryChecks($sections, $mainSectionKeys);
+        $statuses = $mainStatuses;
         $errors = count(array_filter($statuses, fn ($status) => $status === 'failed'));
         $warnings = count(array_filter($statuses, fn ($status) => $status === 'warning'));
         $notConfigured = count(array_filter($statuses, fn ($status) => $status === 'not_configured'));
@@ -623,6 +628,8 @@ class HealthCheckController extends BaseController
             'errors' => $errors,
             'warnings' => $warnings,
             'not_configured' => $notConfigured,
+            'advisory_checks' => $advisoryChecks,
+            'advisory_count' => count($advisoryChecks),
             'cards' => [
                 ['label' => 'Overall Status', 'value' => ucfirst($overall), 'status' => $overall],
                 ['label' => 'Couriers Ready', 'value' => $this->readyCouriers($sections['couriers']['checks'] ?? []), 'status' => $sections['couriers']['status'] ?? 'warning'],
@@ -633,6 +640,35 @@ class HealthCheckController extends BaseController
                 ['label' => 'Tracking Pages', 'value' => ucfirst($sections['tracking']['status'] ?? 'warning'), 'status' => $sections['tracking']['status'] ?? 'warning'],
             ],
         ];
+    }
+
+    protected function advisoryChecks(array $sections, array $mainSectionKeys): array
+    {
+        $advisories = [];
+
+        foreach ($sections as $sectionKey => $section) {
+            if (in_array($sectionKey, $mainSectionKeys, true)) {
+                continue;
+            }
+
+            foreach ($section['checks'] ?? [] as $check) {
+                $status = $check['status'] ?? 'warning';
+
+                if ($status === 'ok') {
+                    continue;
+                }
+
+                $advisories[] = [
+                    'section' => $section['title'] ?? ucfirst((string) $sectionKey),
+                    'name' => $check['name'] ?? 'Check',
+                    'status' => $status,
+                    'label' => $check['label'] ?? ucfirst(str_replace('_', ' ', $status)),
+                    'message' => $check['message'] ?? '',
+                ];
+            }
+        }
+
+        return $advisories;
     }
 
     protected function readyCouriers(array $checks): string

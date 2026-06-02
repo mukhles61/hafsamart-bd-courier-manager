@@ -53,6 +53,12 @@
         .bdcm-health-command { background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
         .bdcm-health-copy { border: 0; background: transparent; color: #1d4ed8; font-weight: 800; padding: 0; }
         .bdcm-health-meta { color: #64748b; font-size: 13px; }
+        .bdcm-health-advisory { border-color: #e2e8f0; background: #f8fafc; }
+        .bdcm-health-advisory-list { display: grid; gap: 10px; }
+        .bdcm-health-advisory-item { display: grid; grid-template-columns: 180px 1fr auto; gap: 12px; align-items: start; padding: 12px; border: 1px solid #e5edf7; border-radius: 8px; background: #fff; }
+        .bdcm-health-advisory-section { color: #64748b; font-size: 12px; font-weight: 800; text-transform: uppercase; }
+        .bdcm-health-advisory-message strong { display: block; color: #111827; }
+        .bdcm-health-advisory-message div { color: #475569; font-size: 13px; margin-top: 3px; }
 
         @media (max-width: 1200px) { .bdcm-health-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
         @media (max-width: 768px) {
@@ -64,6 +70,7 @@
             }
             .bdcm-health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .bdcm-health-check { grid-template-columns: 1fr; gap: 8px; }
+            .bdcm-health-advisory-item { grid-template-columns: 1fr; gap: 8px; }
             .bdcm-health-form { grid-template-columns: 1fr; }
             .bdcm-health-actions .btn, .bdcm-health-form .btn { width: 100%; }
             .bdcm-health-actions {
@@ -121,6 +128,29 @@
                 </div>
             @endforeach
         </div>
+
+        @if (! empty($report['summary']['advisory_checks']))
+            <div class="bdcm-health-section bdcm-health-advisory">
+                <div class="bdcm-health-section-header">
+                    <h2 class="bdcm-health-section-title">Additional Advisory Checks</h2>
+                    <span class="bdcm-health-meta">{{ $report['summary']['advisory_count'] ?? count($report['summary']['advisory_checks']) }} item(s)</span>
+                </div>
+                <div class="bdcm-health-section-body">
+                    <div class="bdcm-health-advisory-list">
+                        @foreach ($report['summary']['advisory_checks'] as $advisory)
+                            <div class="bdcm-health-advisory-item">
+                                <div class="bdcm-health-advisory-section">{{ $advisory['section'] }}</div>
+                                <div class="bdcm-health-advisory-message">
+                                    <strong>{{ $advisory['name'] }}: {{ $advisory['label'] }}</strong>
+                                    <div>{{ $advisory['message'] }}</div>
+                                </div>
+                                <div>{!! $badge($advisory['status']) !!}</div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        @endif
 
         <div class="bdcm-health-section">
             <div class="bdcm-health-section-header">
