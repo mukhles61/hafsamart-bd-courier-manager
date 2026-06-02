@@ -322,11 +322,11 @@ class HealthCheckController extends BaseController
             $connection === 'database' && ! $failedJobsTable => 'QUEUE_CONNECTION=database should have a failed_jobs table for production visibility.',
             default => "QUEUE_CONNECTION={$connection} is configured.",
         };
-        $workerDetected = $connection === 'sync' || filled($lastHeartbeat);
+        $workerDetected = $connection === 'sync' || filled($lastHeartbeat) || filled($lastProcessedJob);
         $workerMessage = $connection === 'sync'
             ? 'Sync queue runs jobs inline, so a separate queue worker is not required.'
             : ($workerDetected
-                ? 'Queue worker heartbeat detected.'
+                ? ($lastHeartbeat ? 'Queue worker heartbeat detected.' : 'Recent processed queue activity detected.')
                 : 'Queue worker not detected. Add CloudPanel cron or Supervisor.');
 
         $checks = [
@@ -338,7 +338,7 @@ class HealthCheckController extends BaseController
                 'Scheduler cron' => $schedulerCron,
                 'VPS/Supervisor command' => $supervisorCommand,
             ]),
-            $this->checkResult('Queue worker heartbeat', $workerDetected ? 'ok' : 'warning', $lastHeartbeat ?: ($connection === 'sync' ? 'Inline execution' : 'Not detected'), $workerMessage, [
+            $this->checkResult('Queue worker heartbeat', $workerDetected ? 'ok' : 'warning', $lastHeartbeat ?: ($connection === 'sync' ? 'Inline execution' : ($lastProcessedJob ?: 'Not detected')), $workerMessage, [
                 'Last processed queued SMS/campaign job' => $lastProcessedJob ?: 'Not available',
             ]),
         ];
