@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Schema;
 use Khairulkabir\Steadfast\Models\CourierSmsLog;
 use Khairulkabir\Steadfast\Models\CourierSmsCampaignLog;
 use Khairulkabir\Steadfast\Models\CourierWebhookLog;
+use Khairulkabir\Steadfast\Jobs\QueueHealthHeartbeatJob;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
 use Khairulkabir\Steadfast\Services\Couriers\CarryBeeCourierService;
 use Khairulkabir\Steadfast\Services\CourierActivityLogger;
@@ -304,12 +305,28 @@ class HealthCheckController extends BaseController
         $connection = config('queue.default', 'sync');
         $jobsTable = Schema::hasTable('jobs');
         $failedJobsTable = Schema::hasTable('failed_jobs');
-        $pendingJobs = $jobsTable ? DB::table('jobs')->count() : null;
-        $failedJobs = $failedJobsTable ? DB::table('failed_jobs')->count() : null;
         $commands = Artisan::all();
         $workerCommandExists = array_key_exists('queue:work', $commands);
         $usableConnection = in_array($connection, ['database', 'redis', 'sync'], true);
-        $lastHeartbeat = Cache::get('bdcm_queue_worker_heartbeat_at') ?: Cache::get('bdcm_queue_last_worker_heartbeat_at');
+        $databaseQueueReady = $connection !== 'database' || ($jobsTable && $failedJobsTable);
+        $heartbeatDispatchError = null;
+
+        if ($runLiveChecks && $usableConnection && $databaseQueueReady) {
+            try {
+                Cache::put('bdcm_queue_health_heartbeat_requested_at', now()->toDateTimeString(), now()->addDays(7));
+                Cache::put('bdcm_queue_health_heartbeat_status', 'queued', now()->addDays(7));
+                QueueHealthHeartbeatJob::dispatch();
+            } catch (\Throwable $exception) {
+                $heartbeatDispatchError = $exception->getMessage();
+                Cache::put('bdcm_queue_health_heartbeat_status', 'dispatch_failed', now()->addDays(7));
+            }
+        }
+
+        $pendingJobs = $jobsTable ? DB::table('jobs')->count() : null;
+        $failedJobs = $failedJobsTable ? DB::table('failed_jobs')->count() : null;
+        $lastHeartbeat = $this->lastQueueHeartbeatTime();
+        $lastHeartbeatStatus = Cache::get('bdcm_queue_health_heartbeat_status');
+        $lastHeartbeatRequested = Cache::get('bdcm_queue_health_heartbeat_requested_at');
         $lastProcessedJob = $this->lastProcessedQueueJobTime();
 
         $cloudPanelCron = '* * * * * cd /home/hafsa_mart/htdocs/hafsamart.com && php artisan queue:work --stop-when-empty --sleep=3 --tries=3 >> /dev/null 2>&1';
@@ -327,19 +344,36 @@ class HealthCheckController extends BaseController
             ? 'Sync queue runs jobs inline, so a separate queue worker is not required.'
             : ($workerDetected
                 ? ($lastHeartbeat ? 'Queue worker heartbeat detected.' : 'Recent processed queue activity detected.')
-                : 'Queue worker not detected. Add CloudPanel cron or Supervisor.');
+                : 'No recent BD Courier Manager queue heartbeat was processed yet. Run the queue worker cron or Supervisor, then run this health check again.');
 
         $checks = [
-            $this->checkResult('Queue connection', $usableConnection ? 'ok' : 'failed', "QUEUE_CONNECTION={$connection}", $queueMessage, []),
-            $this->checkResult('Jobs table', $jobsTable ? 'ok' : ($connection === 'database' ? 'failed' : 'not_configured'), $jobsTable ? 'Exists' : 'Missing', $jobsTable ? "{$pendingJobs} pending job(s)." : 'jobs table is required when QUEUE_CONNECTION=database.', []),
-            $this->checkResult('Failed jobs table', $failedJobsTable ? ($failedJobs > 0 ? 'warning' : 'ok') : ($connection === 'database' ? 'failed' : 'not_configured'), $failedJobsTable ? "{$failedJobs} failed" : 'Missing', $failedJobsTable ? 'Failed jobs table is available.' : 'failed_jobs table is recommended for production.', []),
+            $this->checkResult('Queue connection', $usableConnection ? 'ok' : 'failed', "QUEUE_CONNECTION={$connection}", $queueMessage, [
+                'QUEUE_CONNECTION' => $connection,
+            ]),
+            $this->checkResult('Jobs table', $jobsTable ? 'ok' : ($connection === 'database' ? 'failed' : 'not_configured'), $jobsTable ? 'Exists' : 'Missing', $jobsTable ? 'Database queue jobs table exists.' : 'jobs table is required when QUEUE_CONNECTION=database.', [
+                'Jobs table exists' => $jobsTable ? 'Yes' : 'No',
+                'Pending jobs count' => $pendingJobs ?? 'Not available',
+            ]),
+            $this->checkResult('Failed jobs table', $failedJobsTable ? 'ok' : ($connection === 'database' ? 'failed' : 'not_configured'), $failedJobsTable ? 'Exists' : 'Missing', $failedJobsTable ? 'Failed jobs table exists.' : 'failed_jobs table is recommended for production.', [
+                'Failed jobs table exists' => $failedJobsTable ? 'Yes' : 'No',
+                'Failed jobs count' => $failedJobs ?? 'Not available',
+            ]),
             $this->checkResult('Queue worker command', $workerCommandExists ? 'ok' : 'failed', $workerCommandExists ? 'Available' : 'Missing', $workerCommandExists ? 'queue:work command is available.' : 'Laravel queue:work command is missing.', [
                 'CloudPanel/cPanel cron' => $cloudPanelCron,
                 'Scheduler cron' => $schedulerCron,
                 'VPS/Supervisor command' => $supervisorCommand,
             ]),
+            $this->checkResult('BD Courier Manager heartbeat dispatch', $heartbeatDispatchError ? 'failed' : 'ok', $heartbeatDispatchError ? 'Failed' : ($runLiveChecks ? 'Queued' : 'Ready'), $heartbeatDispatchError ?: 'Health check can queue a harmless BD Courier Manager heartbeat job.', [
+                'Last BD Courier Manager heartbeat requested' => $lastHeartbeatRequested ?: 'Not available',
+                'Last BD Courier Manager heartbeat status' => $lastHeartbeatStatus ?: 'Not available',
+            ]),
             $this->checkResult('Queue worker heartbeat', $workerDetected ? 'ok' : 'warning', $lastHeartbeat ?: ($connection === 'sync' ? 'Inline execution' : ($lastProcessedJob ?: 'Not detected')), $workerMessage, [
+                'Last BD Courier Manager heartbeat requested' => $lastHeartbeatRequested ?: 'Not available',
+                'Last BD Courier Manager heartbeat status' => $lastHeartbeatStatus ?: 'Not available',
+                'Last BD Courier Manager heartbeat processed' => $lastHeartbeat ?: 'Not available',
                 'Last processed queued SMS/campaign job' => $lastProcessedJob ?: 'Not available',
+                'Pending jobs count' => $pendingJobs ?? 'Not available',
+                'Failed jobs count' => $failedJobs ?? 'Not available',
             ]),
         ];
         $summaryChecks = array_filter($checks, fn (array $check): bool => $check['name'] !== 'Queue worker heartbeat');
@@ -384,6 +418,25 @@ class HealthCheckController extends BaseController
             ->sortDesc()
             ->first()
             ?->format('Y-m-d H:i:s');
+    }
+
+    protected function lastQueueHeartbeatTime(): ?string
+    {
+        $processedAt = Cache::get('bdcm_queue_health_heartbeat_processed_at')
+            ?: Cache::get('bdcm_queue_worker_heartbeat_at')
+            ?: Cache::get('bdcm_queue_last_worker_heartbeat_at');
+
+        if (! $processedAt) {
+            return null;
+        }
+
+        $timestamp = strtotime((string) $processedAt);
+
+        if (! $timestamp || $timestamp < now()->subMinutes(15)->timestamp) {
+            return null;
+        }
+
+        return date('Y-m-d H:i:s', $timestamp);
     }
 
     protected function schedulerChecks(bool $runLiveChecks = false): array

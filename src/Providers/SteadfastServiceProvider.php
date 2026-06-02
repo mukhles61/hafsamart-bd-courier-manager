@@ -22,6 +22,7 @@ use Khairulkabir\Steadfast\Drivers\CarryBeeDriver;
 use Khairulkabir\Steadfast\Drivers\PathaoDriver;
 use Khairulkabir\Steadfast\Drivers\RedXDriver;
 use Khairulkabir\Steadfast\Drivers\SteadFastDriver;
+use Khairulkabir\Steadfast\Jobs\QueueHealthHeartbeatJob;
 use Khairulkabir\Steadfast\Services\CourierDriverRegistry;
 use Illuminate\Console\Scheduling\Schedule;
 use Picqer\Barcode\BarcodeGeneratorPNG;
@@ -335,6 +336,11 @@ class SteadfastServiceProvider extends ServiceProvider
                 $schedule
                     ->command('courier:sync-status --limit=25 --queue')
                     ->everyFifteenMinutes()
+                    ->withoutOverlapping();
+
+                $schedule
+                    ->job(new QueueHealthHeartbeatJob())
+                    ->everyFiveMinutes()
                     ->withoutOverlapping();
             });
     }
