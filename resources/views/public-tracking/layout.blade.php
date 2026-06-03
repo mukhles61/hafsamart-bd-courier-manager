@@ -199,7 +199,35 @@
 
     .bdcm-order-title { font-weight: 800; font-size: 16px; }
     .bdcm-courier-text { font-weight: 800; }
-    .bdcm-open { color: var(--bdcm-blue); font-weight: 900; font-size: 20px; }
+    .bdcm-order-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .bdcm-order-details-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        padding: 0 14px;
+        border: 1px solid var(--bdcm-blue);
+        border-radius: 8px;
+        color: #fff;
+        background: var(--bdcm-blue);
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1;
+        white-space: nowrap;
+    }
+
+    .bdcm-order-details-btn:hover {
+        color: #fff;
+        background: var(--bdcm-blue-dark);
+        border-color: var(--bdcm-blue-dark);
+    }
+
     .bdcm-status {
         display: inline-flex;
         align-items: center;
@@ -326,7 +354,7 @@
         .bdcm-auth-card { grid-template-columns: .85fr 1fr; padding: 34px; min-height: 380px; }
         .bdcm-auth-card.bdcm-otp-card { grid-template-columns: 1fr; max-width: 560px; }
         .bdcm-page-head { grid-template-columns: 1fr auto; align-items: end; }
-        .bdcm-order-card { grid-template-columns: minmax(0, 1fr) 180px 150px 36px; align-items: center; }
+        .bdcm-order-card { grid-template-columns: minmax(0, 1fr) 180px 150px auto; align-items: center; }
         .bdcm-order-top { display: block; }
         .bdcm-order-meta { display: block; }
         .bdcm-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
@@ -339,6 +367,8 @@
         .bdcm-truck { right: 28px; }
         .bdcm-order-top, .bdcm-order-meta, .bdcm-detail-row { align-items: flex-start; }
         .bdcm-button { width: 100%; }
+        .bdcm-order-actions { justify-content: stretch; }
+        .bdcm-order-details-btn { width: 100%; min-height: 44px; }
         .bdcm-product { grid-template-columns: 44px minmax(0, 1fr); }
         .bdcm-product > strong { grid-column: 2; }
     }

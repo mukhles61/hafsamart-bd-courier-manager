@@ -193,7 +193,36 @@
     .bdcm-small-muted,
     .bdcm-courier-text { overflow-wrap: anywhere; }
     .bdcm-courier-text { font-weight: 800; color: var(--bdcm-text); }
-    .bdcm-open { color: var(--bdcm-blue); font-weight: 900; font-size: 22px; text-align: right; }
+    .bdcm-order-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .bdcm-order-details-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        padding: 0 14px;
+        border: 1px solid var(--bdcm-blue);
+        border-radius: 8px;
+        color: #fff;
+        background: var(--bdcm-blue);
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1;
+        white-space: nowrap;
+        box-shadow: 0 8px 18px rgba(32, 107, 196, .14);
+    }
+
+    .bdcm-order-details-btn:hover {
+        color: #fff;
+        background: var(--bdcm-blue-dark);
+        border-color: var(--bdcm-blue-dark);
+    }
+
     .bdcm-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
     .bdcm-stack { display: grid; gap: 14px; }
     .bdcm-panel { padding: 18px; }
@@ -228,7 +257,7 @@
     @media (max-width: 991px) {
         .bdcm-track-auth, .bdcm-detail-grid { grid-template-columns: 1fr; }
         .bdcm-order-card { grid-template-columns: 1fr; }
-        .bdcm-open { text-align: left; }
+        .bdcm-order-actions { justify-content: flex-end; }
     }
 
     @media (max-width: 575px) {
@@ -259,6 +288,8 @@
         .bdcm-track-art { min-height: 145px; }
         .bdcm-track-head { grid-template-columns: 1fr; }
         .bdcm-track-button, .bdcm-actions .btn { width: 100%; }
+        .bdcm-order-actions { justify-content: stretch; }
+        .bdcm-order-details-btn { width: 100%; min-height: 44px; }
         .bdcm-actions { grid-template-columns: 1fr; }
         .bdcm-product { grid-template-columns: 44px minmax(0, 1fr); }
         .bdcm-product > strong { grid-column: 2; }

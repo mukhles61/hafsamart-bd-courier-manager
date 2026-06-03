@@ -16,7 +16,7 @@
         ];
     @endphp
 
-    <section class="bdcm-track">
+    <section class="bdcm-track bdcm-internal-tracking">
         <main class="bdcm-track-shell">
             <div class="bdcm-track-head">
                 <div>
@@ -43,8 +43,9 @@
                         $status = $tracking->currentStatus($order);
                         $courier = $parcel?->steadfast_is_sent ? $tracking->courierName($parcel?->courier_driver) : '-';
                         $trackingId = $parcel?->tracking_code ?: $parcel?->steadfast_consignment_id ?: '-';
+                        $detailsUrl = route('steadfast.tracking.show', ['order' => $order->getKey(), 'phone' => $phone]);
                     @endphp
-                    <a class="bdcm-track-card bdcm-order-card" href="{{ route('steadfast.tracking.show', ['order' => $order->getKey(), 'phone' => $phone]) }}">
+                    <div class="bdcm-track-card bdcm-order-card bdcm-tracking-card">
                         <span>
                             <span class="bdcm-order-title">Order {{ $order->code ?: '#' . $order->getKey() }}</span>
                             <span class="bdcm-small-muted">{{ optional($order->created_at)->format('d M Y, h:i A') }}</span>
@@ -58,8 +59,10 @@
                             <span class="bdcm-small-muted">Total/COD</span>
                             <strong style="display: block;">{{ format_price($parcel?->steadfast_amount ?: $order->amount) }}</strong>
                         </span>
-                        <span class="bdcm-open">></span>
-                    </a>
+                        <span class="bdcm-order-actions">
+                            <a class="bdcm-order-details-btn" href="{{ $detailsUrl }}">Order Details</a>
+                        </span>
+                    </div>
                 @empty
                     <div class="bdcm-track-card" style="padding: 24px; text-align: center;">
                         <h2 class="bdcm-section-title">No orders found for this mobile number.</h2>

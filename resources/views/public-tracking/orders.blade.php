@@ -27,8 +27,9 @@
                     $courier = $tracking->courierName($parcel?->courier_driver);
                     $trackingId = $parcel?->tracking_code ?: $parcel?->steadfast_consignment_id ?: '-';
                     $amount = function_exists('format_price') ? format_price($order->amount) : number_format((float) $order->amount, 2);
+                    $detailsUrl = route('steadfast.public-tracking.show', $order->getKey());
                 @endphp
-                <a class="bdcm-card bdcm-order-card" href="{{ route('steadfast.public-tracking.show', $order->getKey()) }}">
+                <div class="bdcm-card bdcm-order-card bdcm-tracking-card">
                     <span class="bdcm-order-top">
                         <span>
                             <span class="bdcm-order-title">Order {{ $order->code ?: '#' . $order->getKey() }}</span>
@@ -46,8 +47,10 @@
                             <strong style="display: block;">{{ $amount }}</strong>
                         </span>
                     @endif
-                    <span class="bdcm-open">></span>
-                </a>
+                    <span class="bdcm-order-actions">
+                        <a class="bdcm-order-details-btn" href="{{ $detailsUrl }}">Order Details</a>
+                    </span>
+                </div>
             @empty
                 <div class="bdcm-card bdcm-empty">
                     <h2 class="bdcm-section-title">No orders found for this mobile number.</h2>
