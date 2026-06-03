@@ -28,6 +28,8 @@
     $invoiceNumber = ltrim(trim((string) ($data['order_code'] ?? '')), '#');
     $invoiceNumber = '#' . $invoiceNumber;
     $trackingId = $data['courier_consignment_id'] ?? $data['steadfast_consignment_id'] ?? 'N/A';
+    $showCourierSummary = filter_var($data['show_invoice_courier_summary'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    $paymentMethod = trim((string) ($data['order_payment_method'] ?? '')) ?: 'Cash on delivery (COD)';
 @endphp
 <div class="bdcm-invoice-page">
     <header class="bdcm-invoice-header">
@@ -84,22 +86,24 @@
         </div>
     </section>
 
-    <section class="bdcm-courier-box">
-        <div class="bdcm-courier-cell">
-            @include('plugins/steadfast::invoice.partials.icons.truck')
-            <div><div class="bdcm-courier-label">Shipping Method</div><div class="bdcm-courier-value">{{ $data['courier_name'] ?? 'Courier' }}</div></div>
-        </div>
-        <div class="bdcm-divider"></div>
-        <div class="bdcm-courier-cell">
-            @include('plugins/steadfast::invoice.partials.icons.box')
-            <div><div class="bdcm-courier-label">Parcel ID</div><div class="bdcm-courier-value">#{{ $trackingId }}</div></div>
-        </div>
-        <div class="bdcm-divider"></div>
-        <div class="bdcm-courier-cell">
-            @include('plugins/steadfast::invoice.partials.icons.money')
-            <div><div class="bdcm-courier-label">COD Amount</div><div class="bdcm-courier-value">{!! $money($codAmount) !!}</div></div>
-        </div>
-    </section>
+    @if($showCourierSummary)
+        <section class="bdcm-courier-box">
+            <div class="bdcm-courier-cell">
+                @include('plugins/steadfast::invoice.partials.icons.truck')
+                <div><div class="bdcm-courier-label">Shipping Method</div><div class="bdcm-courier-value">{{ $data['courier_name'] ?? 'Courier' }}</div></div>
+            </div>
+            <div class="bdcm-divider"></div>
+            <div class="bdcm-courier-cell">
+                @include('plugins/steadfast::invoice.partials.icons.box')
+                <div><div class="bdcm-courier-label">Parcel ID</div><div class="bdcm-courier-value">#{{ $trackingId }}</div></div>
+            </div>
+            <div class="bdcm-divider"></div>
+            <div class="bdcm-courier-cell">
+                @include('plugins/steadfast::invoice.partials.icons.money')
+                <div><div class="bdcm-courier-label">COD Amount</div><div class="bdcm-courier-value">{!! $money($codAmount) !!}</div></div>
+            </div>
+        </section>
+    @endif
 
     <table class="bdcm-items">
         <thead><tr><th class="bdcm-item-name">Item</th><th>Price</th><th>Qty</th><th>Total</th></tr></thead>
@@ -126,7 +130,7 @@
 
     <section class="bdcm-summary">
         <div>
-            <div class="bdcm-payment-text"><strong>Payment:</strong> {{ $data['order_payment_method'] ?? 'Cash on Delivery (COD)' }}</div>
+            <div class="bdcm-payment-text"><strong>Payment:</strong> {{ $paymentMethod }}</div>
         </div>
         <div>
             <div class="bdcm-total-row"><div>Subtotal</div><div>{!! $money($data['sub_total'] ?? 0) !!}</div></div>
@@ -140,11 +144,11 @@
     @if (! empty($data['print_terms']))
         <div class="bdcm-print-terms">
             <div>
-                <div class="bdcm-print-terms-title">শর্তাবলী:</div>
+                <div class="bdcm-print-terms-title">Terms &amp; Conditions:</div>
                 <div>{!! nl2br(e($data['print_terms'])) !!}</div>
             </div>
         </div>
     @endif
 
-    <div class="bdcm-footer-note">♥ ধন্যবাদ! আবার শপিং করুন <strong>{{ $websiteUrl }}</strong>-এ ♥</div>
+    <div class="bdcm-footer-note">Thank you for shopping with <strong>{{ $brandName }}</strong>. Visit <strong>{{ $websiteUrl }}</strong></div>
 </div>

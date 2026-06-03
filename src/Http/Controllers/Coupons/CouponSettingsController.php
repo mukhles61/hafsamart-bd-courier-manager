@@ -68,6 +68,8 @@ class CouponSettingsController extends BaseController
             'show_minimum_order_in_print_text',
             'show_invoice_terms_on_print',
             'show_label_terms_on_print',
+            'show_invoice_courier_summary',
+            'show_label_courier_summary',
             'show_invoice_logo',
             'show_label_icons',
             'auto_apply_buyer_discount_by_phone',

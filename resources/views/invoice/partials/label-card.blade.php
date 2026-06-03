@@ -9,8 +9,9 @@
         : ($trackingLength > 16
             ? ' bdcm-label-tracking-long'
             : ($trackingLength > 12 ? ' bdcm-label-tracking-medium' : ''));
-    $labelPaperSize = in_array(($data['label_paper_size'] ?? '100x150'), ['100x150', 'a6', '80x120'], true)
-        ? $data['label_paper_size']
+    $labelPaperSizeValue = $data['label_paper_size'] ?? '100x150';
+    $labelPaperSize = in_array($labelPaperSizeValue, ['100x150', 'a6', '80x120'], true)
+        ? $labelPaperSizeValue
         : '100x150';
     $codAmount = ! empty($data['courier_amount'] ?? $data['steadfast_amount']) && ($data['courier_amount'] ?? $data['steadfast_amount']) !== 'N/A'
         ? ($data['courier_amount'] ?? $data['steadfast_amount'])
@@ -31,6 +32,7 @@
     $couponBlock = trim((string) ($data['coupon_block'] ?? ''));
     $printTerms = trim((string) ($data['print_terms'] ?? ''));
     $hasBottomBlock = $couponBlock !== '' || $printTerms !== '';
+    $showCourierSummary = filter_var($data['show_label_courier_summary'] ?? true, FILTER_VALIDATE_BOOLEAN);
 @endphp
 <div class="label-container bdcm-label-size-{{ $labelPaperSize }}{{ $hasBottomBlock ? ' bdcm-label-has-bottom' : '' }}">
     <section class="bdcm-label-section">
@@ -55,16 +57,18 @@
         </div>
     </section>
 
-    <section class="bdcm-label-info">
+    <section class="bdcm-label-info{{ $showCourierSummary ? '' : ' bdcm-label-info-basic' }}">
         <div class="bdcm-label-info-left">
             <div class="bdcm-label-info-row">@include('plugins/steadfast::invoice.partials.icons.clipboard')<div><div class="bdcm-label-info-label">Order ID</div><div class="bdcm-label-info-value">{{ $orderCode }}</div></div></div>
             <div class="bdcm-label-info-row">@include('plugins/steadfast::invoice.partials.icons.calendar')<div><div class="bdcm-label-info-label">Order Date</div><div class="bdcm-label-info-value">{{ $data['order_date'] ?? '' }}</div></div></div>
         </div>
-        <div class="bdcm-label-vline"></div>
-        <div class="bdcm-label-info-right">
-            <div class="bdcm-label-info-row">@include('plugins/steadfast::invoice.partials.icons.truck')<div><div class="bdcm-label-info-label">Shipping Method</div><div class="bdcm-label-info-value">{{ $data['courier_name'] ?? 'Courier' }}</div></div></div>
-            <div class="bdcm-label-info-row">@include('plugins/steadfast::invoice.partials.icons.money')<div><div class="bdcm-label-info-label">COD Amount</div><div class="bdcm-label-info-value">{{ $codAmountText }}</div></div></div>
-        </div>
+        @if($showCourierSummary)
+            <div class="bdcm-label-vline"></div>
+            <div class="bdcm-label-info-right">
+                <div class="bdcm-label-info-row">@include('plugins/steadfast::invoice.partials.icons.truck')<div><div class="bdcm-label-info-label">Shipping Method</div><div class="bdcm-label-info-value">{{ $data['courier_name'] ?? 'Courier' }}</div></div></div>
+                <div class="bdcm-label-info-row">@include('plugins/steadfast::invoice.partials.icons.money')<div><div class="bdcm-label-info-label">COD Amount</div><div class="bdcm-label-info-value">{{ $codAmountText }}</div></div></div>
+            </div>
+        @endif
     </section>
 
     <section class="bdcm-label-qr-barcode">

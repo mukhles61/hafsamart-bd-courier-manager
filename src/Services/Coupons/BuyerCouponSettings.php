@@ -26,6 +26,8 @@ class BuyerCouponSettings
             'show_minimum_order_in_print_text' => true,
             'show_invoice_terms_on_print' => true,
             'show_label_terms_on_print' => false,
+            'show_invoice_courier_summary' => false,
+            'show_label_courier_summary' => true,
             'auto_apply_buyer_discount_by_phone' => true,
             'multiple_active_offers_handling' => 'best_eligible',
             'allowed_coupon_ids' => [],

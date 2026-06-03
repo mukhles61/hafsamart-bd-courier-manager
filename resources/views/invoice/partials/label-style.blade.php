@@ -25,6 +25,7 @@
     .bdcm-label-title { font-size: 21px; line-height: 1; font-weight: 900; margin-bottom: 3px; letter-spacing: 0; }
     .bdcm-label-line { font-size: 15px; line-height: 1.1; font-weight: 500; margin-top: 1px; word-break: break-word; }
     .bdcm-label-info { display: grid; grid-template-columns: 1fr 2px 1fr; border-bottom: 2px solid #000; flex: 0 0 auto; }
+    .bdcm-label-info-basic { grid-template-columns: 1fr; }
     .bdcm-label-info-left, .bdcm-label-info-right { min-width: 0; display: grid; grid-template-rows: repeat(2, 49px); }
     .bdcm-label-info-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 9px; align-items: center; min-width: 0; padding: 5px 6px 5px 0; border-bottom: 2px solid #000; }
     .bdcm-label-info-right .bdcm-label-info-row { padding-left: 14px; padding-right: 0; }

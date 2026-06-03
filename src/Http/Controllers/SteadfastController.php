@@ -358,6 +358,11 @@ class SteadfastController extends BaseController
         $pdfData['invoice_paper_size'] = in_array(($couponSettingsData['invoice_paper_size'] ?? 'a4'), ['a4', 'a5'], true)
             ? $couponSettingsData['invoice_paper_size']
             : 'a4';
+        $pdfData['label_paper_size'] = in_array(($couponSettingsData['label_paper_size'] ?? '100x150'), ['100x150', 'a6', '80x120'], true)
+            ? $couponSettingsData['label_paper_size']
+            : '100x150';
+        $pdfData['show_invoice_courier_summary'] = $couponSettings->bool('show_invoice_courier_summary', false);
+        $pdfData['show_label_courier_summary'] = $couponSettings->bool('show_label_courier_summary', true);
 
        
         if (!is_null($type) && $type == "label") {
@@ -599,6 +604,11 @@ class SteadfastController extends BaseController
             $invoicePaperSize = in_array(($couponSettingsData['invoice_paper_size'] ?? 'a4'), ['a4', 'a5'], true)
                 ? $couponSettingsData['invoice_paper_size']
                 : 'a4';
+            $labelPaperSize = in_array(($couponSettingsData['label_paper_size'] ?? '100x150'), ['100x150', 'a6', '80x120'], true)
+                ? $couponSettingsData['label_paper_size']
+                : '100x150';
+            $showInvoiceCourierSummary = $couponSettings->bool('show_invoice_courier_summary', false);
+            $showLabelCourierSummary = $couponSettings->bool('show_label_courier_summary', true);
     
             // Collect data for each order and convert to array
             foreach ($orders as $order) {
@@ -622,6 +632,9 @@ class SteadfastController extends BaseController
                 $itemData['coupon_block'] = $couponBlock;
                 $itemData['print_terms'] = $printTerms;
                 $itemData['invoice_paper_size'] = $invoicePaperSize;
+                $itemData['label_paper_size'] = $labelPaperSize;
+                $itemData['show_invoice_courier_summary'] = $showInvoiceCourierSummary;
+                $itemData['show_label_courier_summary'] = $showLabelCourierSummary;
                 $pdfData[] = $itemData;
             }
     

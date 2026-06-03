@@ -150,6 +150,16 @@
                         <input type="checkbox" name="show_label_icons" value="1" @checked(old('show_label_icons', $settings['show_label_icons']))>
                         <span>Show Label Icons</span>
                     </label>
+                    <label class="bdcm-coupon-check">
+                        <input type="hidden" name="show_invoice_courier_summary" value="0">
+                        <input type="checkbox" name="show_invoice_courier_summary" value="1" @checked(old('show_invoice_courier_summary', $settings['show_invoice_courier_summary']))>
+                        <span>Show Courier Summary on Invoice</span>
+                    </label>
+                    <label class="bdcm-coupon-check">
+                        <input type="hidden" name="show_label_courier_summary" value="0">
+                        <input type="checkbox" name="show_label_courier_summary" value="1" @checked(old('show_label_courier_summary', $settings['show_label_courier_summary']))>
+                        <span>Show Courier Summary on Label</span>
+                    </label>
                     <div class="bdcm-coupon-field">
                         <label>Invoice Header Logo/Icon</label>
                         <x-core::form.image
