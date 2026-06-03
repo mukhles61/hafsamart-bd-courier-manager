@@ -7,7 +7,7 @@
     @include('plugins/steadfast::invoice.partials.favicon')
     @include('plugins/steadfast::invoice.partials.label-style')
 </head>
-<body>
+<body class="bdcm-label-print-page">
 @include('plugins/steadfast::invoice.partials.print-action-bar')
 @foreach($pdfData as $data)
     @include('plugins/steadfast::invoice.partials.label-card', ['data' => $data])

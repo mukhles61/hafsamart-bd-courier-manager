@@ -206,7 +206,7 @@
         min-width: 0;
     }
 
-    .bdcm-order-details-btn {
+    .bdcm-public-tracking .bdcm-order-details-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -214,16 +214,19 @@
         padding: 0 14px;
         border: 1px solid var(--bdcm-blue);
         border-radius: 8px;
-        color: #fff;
+        color: #ffffff !important;
         background: var(--bdcm-blue);
         font-size: 13px;
         font-weight: 800;
         line-height: 1;
         white-space: nowrap;
+        box-shadow: 0 8px 18px color-mix(in srgb, var(--bdcm-blue) 14%, transparent);
     }
 
-    .bdcm-order-details-btn:hover {
-        color: #fff;
+    .bdcm-public-tracking .bdcm-order-details-btn:hover,
+    .bdcm-public-tracking .bdcm-order-details-btn:focus,
+    .bdcm-public-tracking .bdcm-order-details-btn:active {
+        color: #ffffff !important;
         background: var(--bdcm-blue-dark);
         border-color: var(--bdcm-blue-dark);
     }

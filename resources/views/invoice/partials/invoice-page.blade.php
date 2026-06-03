@@ -144,7 +144,7 @@
     @if (! empty($data['print_terms']))
         <div class="bdcm-print-terms">
             <div>
-                <div class="bdcm-print-terms-title">Terms &amp; Conditions:</div>
+                <div class="bdcm-print-terms-title">শর্তাবলী</div>
                 <div>{!! nl2br(e($data['print_terms'])) !!}</div>
             </div>
         </div>

@@ -8,7 +8,7 @@ use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
-use Picqer\Barcode\BarcodeGeneratorPNG;
+use Picqer\Barcode\BarcodeGeneratorSVG;
 
 use Botble\Ecommerce\Facades\EcommerceHelper as EcommerceHelperFacade;
 use Botble\Ecommerce\Models\Order;
@@ -194,9 +194,14 @@ class PrintPDFHelper
 
             $writer = new Writer($renderer);
             $qrCode = $writer->writeString($consignmentId);
-            $barcodeGenerator = new BarcodeGeneratorPNG();
-            $barcode = base64_encode($barcodeGenerator->getBarcode($consignmentId, $barcodeGenerator::TYPE_CODE_128));
-            $barcodeImage = '<img src="data:image/png;base64,' . $barcode . '" alt="Barcode" />';
+            $barcodeValue = trim($consignmentId);
+            $barcodeGenerator = new BarcodeGeneratorSVG();
+            $barcodeSvg = $barcodeGenerator->getBarcode($barcodeValue, $barcodeGenerator::TYPE_CODE_128, 1.4, 58);
+            $barcodeImage = str_replace(
+                '<svg ',
+                '<svg class="bdcm-label-barcode-svg" role="img" aria-label="Barcode ' . e($barcodeValue) . '" data-bdcm-barcode-value="' . e($barcodeValue) . '" ',
+                $barcodeSvg
+            );
         }
 
        

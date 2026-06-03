@@ -2,96 +2,500 @@
     $labelPaperSize = $label_paper_size ?? ($pdfData[0]['label_paper_size'] ?? '100x150');
     $labelPaperSize = in_array($labelPaperSize, ['100x150', 'a6', '80x120'], true) ? $labelPaperSize : '100x150';
     $labelDimensions = [
-        '100x150' => ['page' => '100mm 150mm', 'width' => '95.2mm', 'height' => '145.2mm'],
-        'a6' => ['page' => '105mm 148mm', 'width' => '100.2mm', 'height' => '143.2mm'],
-        '80x120' => ['page' => '80mm 120mm', 'width' => '76.2mm', 'height' => '116.2mm'],
+        '100x150' => ['page' => '100mm 150mm', 'width' => '95.2mm', 'height' => '148.4mm'],
+        'a6' => ['page' => '105mm 148mm', 'width' => '100.2mm', 'height' => '146.4mm'],
+        '80x120' => ['page' => '80mm 120mm', 'width' => '76.2mm', 'height' => '118.4mm'],
     ][$labelPaperSize];
 @endphp
 <style>
     @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+Bengali:wght@400;600;700;800;900&display=swap");
-    @page { margin: 0; size: {{ $labelDimensions['page'] }}; }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #fff; color: #000; font-family: "Inter", "Noto Sans Bengali", Arial, sans-serif; display: flex; flex-direction: column; align-items: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .label-container { width: {{ $labelDimensions['width'] }}; max-height: {{ $labelDimensions['height'] }}; margin: 2.4mm auto; padding: 3.2mm 3mm 2.6mm; border: 3px solid #000; border-radius: 15px; display: flex; flex-direction: column; overflow: visible; page-break-after: always; page-break-inside: avoid; break-inside: avoid; background: #fff; }
-    .label-container:last-child { page-break-after: auto; }
-    .bdcm-label-section { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: center; padding-bottom: 5px; border-bottom: 2px solid #000; flex: 0 0 auto; }
-    .bdcm-label-section + .bdcm-label-section { padding-top: 7px; }
-    .bdcm-label-iconbox { width: 56px; height: 56px; border: 0; border-radius: 0; display: flex; align-items: center; justify-content: center; align-self: center; }
-    .bdcm-label-iconbox img { width: auto; height: auto; max-width: 52px; max-height: 52px; object-fit: contain; filter: grayscale(1); }
-    .bdcm-label-section > .bdcm-label-iconbox .bdcm-svg-icon,
-    .bdcm-label-section > .bdcm-label-person-icon .bdcm-svg-icon { width: 52px; height: 52px; display: block; }
-    .bdcm-svg-icon { width: 32px; height: 32px; display: block; }
-    .bdcm-label-person-icon { width: 56px; height: 56px; border: 0; border-radius: 0; display: flex; align-items: center; justify-content: center; align-self: center; }
-    .bdcm-label-title { font-size: 21px; line-height: 1; font-weight: 900; margin-bottom: 3px; letter-spacing: 0; }
-    .bdcm-label-line { font-size: 15px; line-height: 1.1; font-weight: 500; margin-top: 1px; word-break: break-word; }
-    .bdcm-label-info { display: grid; grid-template-columns: 1fr 2px 1fr; border-bottom: 2px solid #000; flex: 0 0 auto; }
-    .bdcm-label-info-basic { grid-template-columns: 1fr; }
-    .bdcm-label-info-left, .bdcm-label-info-right { min-width: 0; display: grid; grid-template-rows: repeat(2, 49px); }
-    .bdcm-label-info-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 9px; align-items: center; min-width: 0; padding: 5px 6px 5px 0; border-bottom: 2px solid #000; }
-    .bdcm-label-info-right .bdcm-label-info-row { padding-left: 14px; padding-right: 0; }
-    .bdcm-label-info-row:last-child { border-bottom: 0; }
-    .bdcm-label-info-label { font-size: 12px; line-height: 1.1; font-weight: 600; }
-    .bdcm-label-info-value { margin-top: 3px; font-size: 16px; line-height: 1.05; font-weight: 900; word-break: break-word; }
-    .bdcm-label-vline { width: 2px; background: #000; }
-    .bdcm-label-info > .bdcm-label-vline { height: auto; align-self: stretch; }
-    .bdcm-label-qr-barcode { display: grid; grid-template-columns: 82px 2px minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 9px; padding-top: 0; padding-bottom: 5px; flex: 0 0 auto; }
-    .bdcm-label-qr svg, .bdcm-label-qr img { width: 76px; height: 76px; display: block; object-fit: contain; }
-    .bdcm-label-qr-barcode > .bdcm-label-vline { height: 84px; }
-    .bdcm-label-barcode { min-width: 0; text-align: center; overflow: hidden; }
-    .bdcm-label-barcode img { width: 100%; max-width: 215px; height: 40px; object-fit: contain; display: block; margin: 0 auto 9px; }
-    .bdcm-label-tracking { font-size: 22px; line-height: 1.05; font-weight: 900; white-space: nowrap; letter-spacing: 0; overflow: hidden; text-overflow: clip; }
-    .bdcm-label-tracking-medium { font-size: 18px; }
-    .bdcm-label-tracking-long { font-size: 15px; }
-    .bdcm-label-tracking-extreme { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
-    .bdcm-label-bottom { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; flex: 0 0 auto; min-height: 0; overflow: visible; }
-    .bdcm-print-coupon.bdcm-print-coupon-label,
-    .bdcm-print-terms { margin-top: 0; border: 1.4px solid #111; border-radius: 5px; padding: 6px 8px; font-family: "Noto Sans Bengali", "Inter", Arial, sans-serif; font-size: 11px; line-height: 1.32; overflow: visible; page-break-inside: avoid; break-inside: avoid; flex: 0 0 auto; text-align: left; overflow-wrap: anywhere; word-break: normal; }
-    .bdcm-print-coupon-label .bdcm-print-coupon-text,
-    .bdcm-print-terms-text { font-size: 11px; line-height: 1.32; font-weight: 600; }
-    .bdcm-print-coupon-label .bdcm-print-coupon-text::first-line,
-    .bdcm-print-terms-title { font-size: 13px; line-height: 1.2; font-weight: 900; margin-bottom: 2px; }
-    .bdcm-label-has-bottom .bdcm-label-qr-barcode { margin-top: 6px; padding-bottom: 2px; }
 
-    .bdcm-label-size-a6 { padding-left: 3.4mm; padding-right: 3.4mm; }
-    .bdcm-label-size-a6 .bdcm-label-info-left, .bdcm-label-size-a6 .bdcm-label-info-right { grid-template-rows: repeat(2, 53px); }
-    .bdcm-label-size-a6 .bdcm-print-coupon.bdcm-print-coupon-label,
-    .bdcm-label-size-a6 .bdcm-print-terms { font-size: 11px; line-height: 1.32; padding: 6px 8px; }
-    .bdcm-label-size-a6 .bdcm-print-coupon-label .bdcm-print-coupon-text,
-    .bdcm-label-size-a6 .bdcm-print-terms-text { font-size: 11px; line-height: 1.32; }
-    .bdcm-label-size-a6 .bdcm-print-coupon-label .bdcm-print-coupon-text::first-line,
-    .bdcm-label-size-a6 .bdcm-print-terms-title { font-size: 13px; }
-    .bdcm-label-size-80x120 { padding: 2.5mm 2.4mm 2.2mm; border-width: 2.5px; border-radius: 12px; }
-    .bdcm-label-size-80x120 .bdcm-label-section { grid-template-columns: 48px minmax(0, 1fr); gap: 9px; padding-bottom: 4px; }
-    .bdcm-label-size-80x120 .bdcm-label-section + .bdcm-label-section { padding-top: 5px; }
-    .bdcm-label-size-80x120 .bdcm-label-iconbox, .bdcm-label-size-80x120 .bdcm-label-person-icon { width: 42px; height: 42px; }
-    .bdcm-label-size-80x120 .bdcm-label-iconbox img { max-width: 38px; max-height: 38px; }
-    .bdcm-label-size-80x120 .bdcm-label-section > .bdcm-label-iconbox .bdcm-svg-icon,
-    .bdcm-label-size-80x120 .bdcm-label-section > .bdcm-label-person-icon .bdcm-svg-icon { width: 38px; height: 38px; }
-    .bdcm-label-size-80x120 .bdcm-label-title { font-size: 17px; margin-bottom: 2px; }
-    .bdcm-label-size-80x120 .bdcm-label-line { font-size: 12px; line-height: 1.08; }
-    .bdcm-label-size-80x120 .bdcm-label-info-left, .bdcm-label-size-80x120 .bdcm-label-info-right { grid-template-rows: repeat(2, 42px); }
-    .bdcm-label-size-80x120 .bdcm-label-info-row { grid-template-columns: 29px minmax(0, 1fr); gap: 6px; padding-top: 4px; padding-bottom: 4px; }
-    .bdcm-label-size-80x120 .bdcm-label-info-right .bdcm-label-info-row { padding-left: 9px; }
-    .bdcm-label-size-80x120 .bdcm-label-info-label { font-size: 9px; }
-    .bdcm-label-size-80x120 .bdcm-label-info-value { font-size: 12px; }
-    .bdcm-label-size-80x120 .bdcm-label-qr-barcode { grid-template-columns: 60px 2px minmax(0, 1fr); gap: 8px; margin-top: 7px; padding-bottom: 3px; }
-    .bdcm-label-size-80x120 .bdcm-label-qr svg, .bdcm-label-size-80x120 .bdcm-label-qr img { width: 56px; height: 56px; }
-    .bdcm-label-size-80x120 .bdcm-label-qr-barcode > .bdcm-label-vline { height: 61px; }
-    .bdcm-label-size-80x120 .bdcm-label-barcode img { height: 26px; margin-bottom: 5px; }
-    .bdcm-label-size-80x120 .bdcm-label-tracking { font-size: 15px; }
-    .bdcm-label-size-80x120 .bdcm-label-tracking-medium { font-size: 11px; }
-    .bdcm-label-size-80x120 .bdcm-label-tracking-long { font-size: 10px; }
-    .bdcm-label-size-80x120 .bdcm-label-tracking-extreme { font-size: 8px; }
-    .bdcm-label-size-80x120.bdcm-label-has-bottom .bdcm-label-section { padding-bottom: 3px; }
-    .bdcm-label-size-80x120.bdcm-label-has-bottom .bdcm-label-section + .bdcm-label-section { padding-top: 4px; }
-    .bdcm-label-size-80x120.bdcm-label-has-bottom .bdcm-label-info-left,
-    .bdcm-label-size-80x120.bdcm-label-has-bottom .bdcm-label-info-right { grid-template-rows: repeat(2, 38px); }
-    .bdcm-label-size-80x120.bdcm-label-has-bottom .bdcm-label-qr-barcode { margin-top: 5px; padding-bottom: 1px; }
-    .bdcm-label-size-80x120 .bdcm-label-bottom { gap: 4px; margin-top: 5px; }
-    .bdcm-label-size-80x120 .bdcm-print-coupon.bdcm-print-coupon-label,
-    .bdcm-label-size-80x120 .bdcm-print-terms { padding: 5px 6px; font-size: 10px; line-height: 1.28; border-width: 1.2px; }
-    .bdcm-label-size-80x120 .bdcm-print-coupon-label .bdcm-print-coupon-text,
-    .bdcm-label-size-80x120 .bdcm-print-terms-text { font-size: 10px; line-height: 1.28; font-weight: 600; }
-    .bdcm-label-size-80x120 .bdcm-print-coupon-label .bdcm-print-coupon-text::first-line,
-    .bdcm-label-size-80x120 .bdcm-print-terms-title { font-size: 11px; line-height: 1.18; }
+    @page {
+        margin: 0;
+        size: {{ $labelDimensions['page'] }};
+    }
+
+    body.bdcm-label-print-page {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: #fff;
+        color: #000;
+        font-family: "Inter", "Noto Sans Bengali", Arial, sans-serif;
+        margin: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    :where(body.bdcm-label-print-page *) {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    .bdcm-label-card {
+        width: {{ $labelDimensions['width'] }};
+        max-height: {{ $labelDimensions['height'] }};
+        margin: .8mm auto;
+        overflow: hidden;
+        border: 3px solid #000;
+        border-radius: 6mm;
+        background: #fff;
+        page-break-after: always;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+
+    .bdcm-label-card:last-child {
+        page-break-after: auto;
+    }
+
+    .bdcm-label-header {
+        display: grid;
+        grid-template-columns: 16mm minmax(0, 1fr);
+        gap: 3mm;
+        align-items: center;
+        min-height: 17.2mm;
+        padding: 1.5mm 4mm;
+        border-bottom: 2.5px solid #000;
+    }
+
+    .bdcm-label-header-no-logo {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .bdcm-label-logo,
+    .bdcm-label-logo img,
+    .bdcm-label-default-logo {
+        width: 15mm;
+        height: 15mm;
+        max-width: 15mm;
+        max-height: 15mm;
+    }
+
+    .bdcm-label-logo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .bdcm-label-logo img,
+    .bdcm-label-default-logo {
+        display: block;
+        object-fit: contain;
+        filter: grayscale(1);
+    }
+
+    .bdcm-label-brand {
+        min-width: 0;
+        color: #000;
+        font-size: 20px;
+        line-height: 1;
+        font-weight: 900;
+        letter-spacing: 0;
+        text-transform: uppercase;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    .bdcm-label-party-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-bottom: 2.5px solid #000;
+    }
+
+    .bdcm-label-party {
+        min-width: 0;
+        min-height: 21.4mm;
+        padding: 1.8mm 3.6mm 1.5mm;
+    }
+
+    .bdcm-label-party + .bdcm-label-party {
+        border-left: 2.5px solid #000;
+    }
+
+    .bdcm-label-badge,
+    .bdcm-label-terms-badge {
+        display: inline-block;
+        padding: 1.35mm 2.5mm 1.45mm;
+        border-radius: 1mm;
+        background: #000;
+        color: #fff;
+        font-size: 13px;
+        line-height: 1;
+        font-weight: 900;
+        text-transform: uppercase;
+    }
+
+    .bdcm-label-name {
+        margin-top: 1.4mm;
+        color: #000;
+        font-size: 15px;
+        line-height: 1.08;
+        font-weight: 900;
+        overflow-wrap: anywhere;
+    }
+
+    .bdcm-label-party-sender .bdcm-label-name {
+        font-size: 14px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: clip;
+    }
+
+    .bdcm-label-text {
+        margin-top: .9mm;
+        color: #000;
+        font-size: 12px;
+        line-height: 1.13;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .bdcm-label-scan-grid {
+        display: grid;
+        grid-template-columns: 52mm minmax(0, 1fr);
+        min-height: 50.8mm;
+        border-bottom: 2.5px solid #000;
+    }
+
+    .bdcm-label-qr {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: .9mm;
+        border-right: 2.5px solid #000;
+    }
+
+    .bdcm-label-qr svg,
+    .bdcm-label-qr img {
+        width: 47.5mm;
+        height: 47.5mm;
+        display: block;
+        object-fit: contain;
+        shape-rendering: crispEdges;
+    }
+
+    .bdcm-label-info-stack {
+        display: grid;
+        grid-template-rows: repeat(4, minmax(0, 1fr));
+        align-content: stretch;
+        min-width: 0;
+    }
+
+    .bdcm-label-info-stack-basic {
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+
+    .bdcm-label-info-item {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+        padding: .55mm 2.4mm;
+        border-bottom: 1.5px dashed #000;
+    }
+
+    .bdcm-label-info-item:last-child {
+        border-bottom: 0;
+    }
+
+    .bdcm-label-info-label {
+        color: #000;
+        font-size: 8.8px;
+        line-height: 1.05;
+        font-weight: 900;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .bdcm-label-info-value {
+        margin-top: .5mm;
+        color: #000;
+        font-size: 16px;
+        line-height: 1.02;
+        font-weight: 900;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+    }
+
+    .bdcm-label-info-shipping .bdcm-label-info-value,
+    .bdcm-label-info-date .bdcm-label-info-value {
+        font-size: 14.5px;
+    }
+
+    .bdcm-label-info-order .bdcm-label-info-value,
+    .bdcm-label-info-cod .bdcm-label-info-value {
+        font-size: 17px;
+    }
+
+    .bdcm-label-barcode-section {
+        padding: .8mm 5mm 1mm;
+        border-bottom: 2.5px solid #000;
+        text-align: center;
+    }
+
+    .bdcm-label-barcode {
+        width: 100%;
+        min-width: 0;
+        padding: 0 2mm;
+        text-align: center;
+    }
+
+    .bdcm-label-barcode img,
+    .bdcm-label-barcode svg {
+        width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+        object-fit: contain;
+        image-rendering: crisp-edges;
+        shape-rendering: crispEdges;
+    }
+
+    .bdcm-label-barcode-svg {
+        overflow: visible;
+    }
+
+    .bdcm-label-tracking-id {
+        margin-top: .45mm;
+        color: #000;
+        font-size: 17px;
+        line-height: 1;
+        font-weight: 900;
+        letter-spacing: 0;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    .bdcm-label-tracking-medium {
+        font-size: 15px;
+    }
+
+    .bdcm-label-tracking-long {
+        font-size: 13px;
+    }
+
+    .bdcm-label-tracking-extreme {
+        font-size: 13px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .bdcm-label-terms {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: 1.8mm;
+        align-items: center;
+        padding: 1.3mm 4mm 1.6mm;
+    }
+
+    .bdcm-label-terms-badge {
+        font-family: "Noto Sans Bengali", "Inter", Arial, sans-serif;
+        font-size: 12px;
+        line-height: 1.1;
+        text-transform: none;
+        white-space: nowrap;
+    }
+
+    .bdcm-label-terms-text {
+        color: #000;
+        font-family: "Noto Sans Bengali", "Inter", Arial, sans-serif;
+        font-size: 10.7px;
+        line-height: 1.22;
+        font-weight: 900;
+        overflow-wrap: anywhere;
+    }
+
+    .bdcm-label-terms-text li {
+        margin-left: 3.4mm;
+        padding-left: .4mm;
+    }
+
+    .bdcm-label-size-a6 {
+        border-radius: 5mm;
+    }
+
+    .bdcm-label-size-a6 .bdcm-label-header {
+        grid-template-columns: 17mm minmax(0, 1fr);
+        min-height: 18.2mm;
+    }
+
+    .bdcm-label-size-a6 .bdcm-label-header-no-logo {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .bdcm-label-size-a6 .bdcm-label-brand {
+        font-size: 22px;
+    }
+
+    .bdcm-label-size-a6 .bdcm-label-scan-grid {
+        grid-template-columns: 54mm minmax(0, 1fr);
+        min-height: 51.8mm;
+    }
+
+    .bdcm-label-size-a6 .bdcm-label-qr svg,
+    .bdcm-label-size-a6 .bdcm-label-qr img {
+        width: 49mm;
+        height: 49mm;
+    }
+
+    .bdcm-label-size-80x120 {
+        border-width: 2.5px;
+        border-radius: 4mm;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-header {
+        grid-template-columns: 13mm minmax(0, 1fr);
+        gap: 2mm;
+        min-height: 15mm;
+        padding: 1.2mm 2.8mm;
+        border-bottom-width: 2px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-header-no-logo {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-logo,
+    .bdcm-label-size-80x120 .bdcm-label-logo img,
+    .bdcm-label-size-80x120 .bdcm-label-default-logo {
+        width: 12mm;
+        height: 12mm;
+        max-width: 12mm;
+        max-height: 12mm;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-brand {
+        font-size: 15px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-party-grid,
+    .bdcm-label-size-80x120 .bdcm-label-scan-grid,
+    .bdcm-label-size-80x120 .bdcm-label-barcode-section {
+        border-bottom-width: 2px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-party {
+        min-height: 20.4mm;
+        padding: 1.6mm 2.6mm 1.3mm;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-party + .bdcm-label-party,
+    .bdcm-label-size-80x120 .bdcm-label-qr {
+        border-left-width: 2px;
+        border-right-width: 2px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-badge,
+    .bdcm-label-size-80x120 .bdcm-label-terms-badge {
+        padding: 1mm 1.8mm 1.1mm;
+        font-size: 10px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-name {
+        margin-top: 1mm;
+        font-size: 11.5px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-party-sender .bdcm-label-name {
+        font-size: 10px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-text {
+        margin-top: .6mm;
+        font-size: 9px;
+        line-height: 1.08;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-scan-grid {
+        grid-template-columns: 40mm minmax(0, 1fr);
+        min-height: 38.7mm;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-qr {
+        padding: .7mm;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-qr svg,
+    .bdcm-label-size-80x120 .bdcm-label-qr img {
+        width: 35.8mm;
+        height: 35.8mm;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-info-item {
+        padding: .35mm 1.15mm;
+        border-bottom-width: 1.2px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-info-label {
+        font-size: 6.6px;
+        line-height: 1.05;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-info-value {
+        margin-top: .3mm;
+        font-size: 10.8px;
+        line-height: 1.02;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-info-shipping .bdcm-label-info-value,
+    .bdcm-label-size-80x120 .bdcm-label-info-date .bdcm-label-info-value {
+        font-size: 9.5px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-info-order .bdcm-label-info-value,
+    .bdcm-label-size-80x120 .bdcm-label-info-cod .bdcm-label-info-value {
+        font-size: 11.2px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-barcode-section {
+        padding: .9mm 3.2mm 1mm;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-barcode {
+        padding: 0 1.2mm;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-tracking-id {
+        margin-top: .55mm;
+        font-size: 14px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-tracking-medium {
+        font-size: 11px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-tracking-long {
+        font-size: 9px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-tracking-extreme {
+        font-size: 8px;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-terms {
+        gap: 1.4mm;
+        padding: 1.2mm 2.6mm 1.4mm;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-terms-text {
+        font-size: 8.5px;
+        line-height: 1.16;
+    }
+
+    .bdcm-label-size-80x120 .bdcm-label-terms-text li {
+        margin-left: 2.5mm;
+    }
+
+    @media print {
+        body.bdcm-label-print-page {
+            background: #fff;
+        }
+
+        .bdcm-label-card {
+            margin: .8mm auto;
+        }
+    }
 </style>
