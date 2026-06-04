@@ -107,7 +107,7 @@
     .bdcm-label-party {
         min-width: 0;
         min-height: 21.4mm;
-        padding: 1.8mm 3.6mm 1.5mm;
+        padding: 1.8mm 1.8mm 1.5mm;
     }
 
     .bdcm-label-party + .bdcm-label-party {
