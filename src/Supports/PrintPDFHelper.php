@@ -196,10 +196,11 @@ class PrintPDFHelper
             $qrCode = $writer->writeString($consignmentId);
             $barcodeValue = trim($consignmentId);
             $barcodeGenerator = new BarcodeGeneratorSVG();
-            $barcodeSvg = $barcodeGenerator->getBarcode($barcodeValue, $barcodeGenerator::TYPE_CODE_128, 1.4, 58);
+            $barcodeHeight = strlen($barcodeValue) >= 18 ? 78 : 58;
+            $barcodeSvg = $barcodeGenerator->getBarcode($barcodeValue, $barcodeGenerator::TYPE_CODE_128, 1.4, $barcodeHeight);
             $barcodeImage = str_replace(
                 '<svg ',
-                '<svg class="bdcm-label-barcode-svg" role="img" aria-label="Barcode ' . e($barcodeValue) . '" data-bdcm-barcode-value="' . e($barcodeValue) . '" ',
+                '<svg class="bdcm-label-barcode-svg" role="img" aria-label="Barcode ' . e($barcodeValue) . '" data-bdcm-barcode-value="' . e($barcodeValue) . '" data-bdcm-barcode-length="' . strlen($barcodeValue) . '" data-bdcm-barcode-height="' . $barcodeHeight . '" ',
                 $barcodeSvg
             );
         }

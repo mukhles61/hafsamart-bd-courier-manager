@@ -12,6 +12,7 @@
         : ($trackingLength > 24
             ? ' bdcm-label-tracking-long'
             : ($trackingLength > 18 ? ' bdcm-label-tracking-medium' : ''));
+    $barcodeDensityClass = $trackingLength >= 18 ? ' bdcm-label-long-barcode' : '';
     $labelPaperSizeValue = $data['label_paper_size'] ?? '100x150';
     $labelPaperSize = in_array($labelPaperSizeValue, ['100x150', 'a6', '80x120'], true)
         ? $labelPaperSizeValue
@@ -34,7 +35,7 @@
     $termsLines = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $printTerms))));
     $showCourierSummary = filter_var($data['show_label_courier_summary'] ?? true, FILTER_VALIDATE_BOOLEAN);
 @endphp
-<div class="label-container bdcm-label-card bdcm-label-size-{{ $labelPaperSize }}{{ $printTerms !== '' ? ' bdcm-label-has-terms' : '' }}">
+<div class="label-container bdcm-label-card bdcm-label-size-{{ $labelPaperSize }}{{ $barcodeDensityClass }}{{ $printTerms !== '' ? ' bdcm-label-has-terms' : '' }}">
     <header class="bdcm-label-header{{ $showLogo ? '' : ' bdcm-label-header-no-logo' }}">
         @if($showLogo)
             <div class="bdcm-label-logo">
