@@ -343,28 +343,28 @@
     }
 
     .bdcm-label-long-barcode .bdcm-label-scan-grid {
-        min-height: 48.6mm;
+        min-height: 47.7mm;
     }
 
     .bdcm-label-long-barcode .bdcm-label-qr svg,
     .bdcm-label-long-barcode .bdcm-label-qr img {
-        width: 46.2mm;
-        height: 46.2mm;
+        width: 45.3mm;
+        height: 45.3mm;
     }
 
     .bdcm-label-long-barcode .bdcm-label-barcode-section {
-        padding-top: .6mm;
-        padding-bottom: .7mm;
+        padding-top: .85mm;
+        padding-bottom: .95mm;
     }
 
     .bdcm-label-size-a6.bdcm-label-long-barcode .bdcm-label-scan-grid {
-        min-height: 49.4mm;
+        min-height: 48.5mm;
     }
 
     .bdcm-label-size-a6.bdcm-label-long-barcode .bdcm-label-qr svg,
     .bdcm-label-size-a6.bdcm-label-long-barcode .bdcm-label-qr img {
-        width: 47.2mm;
-        height: 47.2mm;
+        width: 46.3mm;
+        height: 46.3mm;
     }
 
     .bdcm-label-size-80x120 {
@@ -516,18 +516,18 @@
     }
 
     .bdcm-label-size-80x120.bdcm-label-long-barcode .bdcm-label-scan-grid {
-        min-height: 37.2mm;
+        min-height: 36.4mm;
     }
 
     .bdcm-label-size-80x120.bdcm-label-long-barcode .bdcm-label-qr svg,
     .bdcm-label-size-80x120.bdcm-label-long-barcode .bdcm-label-qr img {
-        width: 34.4mm;
-        height: 34.4mm;
+        width: 33.6mm;
+        height: 33.6mm;
     }
 
     .bdcm-label-size-80x120.bdcm-label-long-barcode .bdcm-label-barcode-section {
-        padding-top: .6mm;
-        padding-bottom: .7mm;
+        padding-top: .75mm;
+        padding-bottom: .85mm;
     }
 
     @media print {

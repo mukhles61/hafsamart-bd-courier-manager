@@ -196,7 +196,7 @@ class PrintPDFHelper
             $qrCode = $writer->writeString($consignmentId);
             $barcodeValue = trim($consignmentId);
             $barcodeGenerator = new BarcodeGeneratorSVG();
-            $barcodeHeight = strlen($barcodeValue) >= 18 ? 78 : 58;
+            $barcodeHeight = strlen($barcodeValue) >= 18 ? 100 : 58;
             $barcodeSvg = $barcodeGenerator->getBarcode($barcodeValue, $barcodeGenerator::TYPE_CODE_128, 1.4, $barcodeHeight);
             $barcodeImage = str_replace(
                 '<svg ',
