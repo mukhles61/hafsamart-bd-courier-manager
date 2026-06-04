@@ -461,25 +461,258 @@
 
     @media print {
         @page {
-            margin: 0;
+            margin: 4mm;
             size: A4 portrait;
         }
 
         html,
         body {
             width: 100%;
+            margin: 0;
+            padding: 0;
             background: #fff;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
 
-        .bdcm-invoice-page {
+        body.bdcm-paper-a4 {
+            font-size: 12px;
+            line-height: 1.28;
+        }
+
+        body.bdcm-paper-a4 .bdcm-invoice-page {
             width: auto;
             max-width: none;
-            min-height: calc(297mm - 8mm);
-            margin: 4mm;
-            padding: 9mm 11mm 7mm;
+            min-height: 0;
+            margin: 0 auto;
+            padding: 7mm 9mm 5mm;
             border-width: 1px;
+            box-shadow: none;
+            page-break-inside: auto;
+            break-inside: auto;
+            overflow: visible;
+        }
+
+        body.bdcm-paper-a4 .bdcm-invoice-page + .bdcm-invoice-page {
+            page-break-before: always;
+            break-before: page;
+        }
+
+        body.bdcm-paper-a4 .bdcm-invoice-page:last-child {
+            page-break-after: auto;
+            break-after: auto;
+            margin-bottom: 0;
+        }
+
+        body.bdcm-paper-a4 .bdcm-invoice-header {
+            grid-template-columns: minmax(0, 1fr) 39mm;
+            gap: 7mm;
+            padding-bottom: 5mm;
+            border-bottom-width: 1.5px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-brand {
+            gap: 6mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-brand-mark {
+            width: 20mm;
+            height: 20mm;
+            flex-basis: 20mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-brand-mark img,
+        body.bdcm-paper-a4 .bdcm-default-logo {
+            width: 20mm;
+            height: 20mm;
+            max-width: 20mm;
+            max-height: 20mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-brand-title {
+            font-size: 27px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-brand-subtitle {
+            margin-top: 5px;
+            font-size: 11px;
+            letter-spacing: 5.5px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-invoice-title {
+            margin-bottom: 5px;
+            font-size: 29px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-invoice-meta {
+            margin-top: 3px;
+            font-size: 11px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-address-box {
+            gap: 4mm;
+            margin-top: 5mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-address-card {
+            min-height: 35mm;
+            padding: 5mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-section-heading {
+            gap: 3mm;
+            margin-bottom: 3.5mm;
+            font-size: 12px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-icon-circle {
+            width: 9mm;
+            height: 9mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-svg-icon {
+            width: 6.5mm;
+            height: 6.5mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-address-name {
+            margin-bottom: 2mm;
+            font-size: 13px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-address-line {
+            margin-top: 1.1mm;
+            font-size: 11px;
+            line-height: 1.25;
+        }
+
+        body.bdcm-paper-a4 .bdcm-courier-box {
+            margin-top: 5mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-courier-cell {
+            grid-template-columns: 8mm minmax(0, 1fr);
+            gap: 3mm;
+            padding: 3.5mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-courier-label {
+            font-size: 9px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-courier-value {
+            margin-top: 1mm;
+            font-size: 12px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-courier-cell:nth-child(3) .bdcm-courier-value {
+            font-size: 11px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-items {
+            margin-top: 5mm;
+            page-break-inside: auto;
+            break-inside: auto;
+        }
+
+        body.bdcm-paper-a4 .bdcm-items tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        body.bdcm-paper-a4 .bdcm-items th {
+            padding: 2.4mm 3mm;
+            font-size: 11px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-items td {
+            padding: 2.6mm 3mm;
+            font-size: 10.5px;
+            line-height: 1.22;
+        }
+
+        body.bdcm-paper-a4 .bdcm-item-meta {
+            margin-top: .8mm;
+            font-size: 9px;
+            line-height: 1.18;
+        }
+
+        body.bdcm-paper-a4 .bdcm-summary {
+            grid-template-columns: minmax(0, 1fr) 62mm;
+            gap: 6mm;
+            margin: 4.5mm .5mm 3mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-payment-text,
+        body.bdcm-paper-a4 .bdcm-total-row {
+            font-size: 11px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-total-row {
+            grid-template-columns: minmax(0, 1fr) 26mm;
+            gap: 3mm;
+            margin-bottom: 1.4mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-grand-total {
+            margin-top: 1.8mm;
+            padding-top: 1.8mm;
+            font-size: 13px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-grand-total div:last-child {
+            font-size: 14px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-print-coupon,
+        body.bdcm-paper-a4 .bdcm-print-terms {
+            grid-template-columns: 15mm minmax(0, 1fr);
+            gap: 3mm;
+            margin-top: 3.5mm;
+            padding: 3.5mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-print-coupon::before,
+        body.bdcm-paper-a4 .bdcm-print-terms::before {
+            width: 10mm;
+            height: 10mm;
+            background-size: 6mm 6mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-print-coupon > div,
+        body.bdcm-paper-a4 .bdcm-print-terms > div {
+            padding-left: 3mm;
+        }
+
+        body.bdcm-paper-a4 .bdcm-print-coupon-text {
+            font-size: 11px;
+            line-height: 1.32;
+        }
+
+        body.bdcm-paper-a4 .bdcm-print-coupon-text::first-line {
+            font-size: 15px;
+            line-height: 1.2;
+        }
+
+        body.bdcm-paper-a4 .bdcm-print-terms {
+            font-size: 10.5px;
+            line-height: 1.3;
+        }
+
+        body.bdcm-paper-a4 .bdcm-print-terms-title {
+            margin-bottom: 1mm;
+            font-size: 12px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-footer-note {
+            margin-top: 3mm;
+            padding-top: 2mm;
+            border-top-width: 1.5px;
+            font-size: 10px;
+        }
+
+        body.bdcm-paper-a4 .bdcm-invoice-page > :last-child {
+            margin-bottom: 0;
         }
     }
 
@@ -490,10 +723,12 @@
         }
 
         body.bdcm-paper-a5 .bdcm-invoice-page {
-            min-height: calc(210mm - 6mm);
+            min-height: 0;
             margin: 3mm;
             padding: 5mm 7mm 4mm;
             border-width: 1px;
+            page-break-inside: auto;
+            break-inside: auto;
         }
 
         body.bdcm-paper-a5 .bdcm-invoice-header {
