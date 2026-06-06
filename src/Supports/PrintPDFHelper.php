@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
 use Khairulkabir\Steadfast\Services\Coupons\BuyerCouponSettings;
 use Khairulkabir\Steadfast\Support\CourierDisplay;
+use Khairulkabir\Steadfast\Support\PrintAddressFormatter;
 
 class PrintPDFHelper
 {
@@ -115,6 +116,13 @@ class PrintPDFHelper
             $address = $order->billingAddress;
         }
 
+        $customerPrintAddressLines = PrintAddressFormatter::lineParts(
+            $address->address,
+            $address->city_name,
+            $address->state_name,
+            $address->zip_code
+        );
+
         return [
             'customer_name' => $address->name,
             'customer_email' => $address->email,
@@ -124,6 +132,13 @@ class PrintPDFHelper
             'customer_state' => $address->state_name,
             'customer_country' => $address->country_name,
             'customer_zip_code' => $address->zip_code,
+            'customer_print_address_lines' => $customerPrintAddressLines,
+            'customer_print_address' => PrintAddressFormatter::fromAddressParts(
+                $address->address,
+                $address->city_name,
+                $address->state_name,
+                $address->zip_code
+            ),
         ];
     }
 

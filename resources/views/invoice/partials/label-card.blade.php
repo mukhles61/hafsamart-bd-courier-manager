@@ -24,13 +24,12 @@
     $codAmountText = trim((string) $codAmount) === 'N/A' ? 'N/A' : '&#2547;' . number_format($codAmountValue, 2);
     $orderCode = ltrim(trim((string) ($data['order_code'] ?? '')), '#');
     $orderCode = $orderCode === '' ? '' : '#' . $orderCode;
-    $customerAddress = trim(implode(', ', array_filter([
+    $customerAddress = $data['customer_print_address'] ?? \Khairulkabir\Steadfast\Support\PrintAddressFormatter::fromAddressParts(
         $data['customer_address'] ?? null,
         $data['customer_city'] ?? null,
         $data['customer_state'] ?? null,
-        $data['customer_country'] ?? null,
         $data['customer_zip_code'] ?? null,
-    ])));
+    );
     $printTerms = trim((string) ($data['print_terms'] ?? ''));
     $termsLines = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $printTerms))));
     $showCourierSummary = filter_var($data['show_label_courier_summary'] ?? true, FILTER_VALIDATE_BOOLEAN);
@@ -64,8 +63,12 @@
         <div class="bdcm-label-party bdcm-label-party-receiver">
             <div class="bdcm-label-badge">RECEIVER</div>
             <div class="bdcm-label-name">{{ $data['customer_name'] ?? '' }}</div>
-            <div class="bdcm-label-text">{{ $customerAddress }}</div>
-            <div class="bdcm-label-text">{{ $data['customer_phone'] ?? '' }}</div>
+            @if($customerAddress !== '')
+                <div class="bdcm-label-text">{{ $customerAddress }}</div>
+            @endif
+            @if(! empty($data['customer_phone'] ?? ''))
+                <div class="bdcm-label-text">{{ $data['customer_phone'] ?? '' }}</div>
+            @endif
         </div>
     </section>
 

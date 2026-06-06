@@ -11,11 +11,12 @@
         $brandMain = 'HAFSA MART';
         $brandSub = 'OFFICIAL';
     }
-    $customerAddressLines = array_filter([
+    $customerAddressLines = $data['customer_print_address_lines'] ?? \Khairulkabir\Steadfast\Support\PrintAddressFormatter::lineParts(
         $data['customer_address'] ?? null,
-        trim(implode(', ', array_filter([$data['customer_city'] ?? null, $data['customer_state'] ?? null]))),
-        trim(implode(', ', array_filter([$data['customer_country'] ?? null, $data['customer_zip_code'] ?? null]))),
-    ]);
+        $data['customer_city'] ?? null,
+        $data['customer_state'] ?? null,
+        $data['customer_zip_code'] ?? null
+    );
     $moneyValue = function ($value): float {
         return (float) preg_replace('/[^\d.-]/', '', (string) $value);
     };
@@ -72,7 +73,9 @@
             @foreach($customerAddressLines as $line)
                 <div class="bdcm-address-line">{{ $line }}</div>
             @endforeach
-            <div class="bdcm-address-line">{{ $data['customer_phone'] ?? '' }}</div>
+            @if(! empty($data['customer_phone'] ?? ''))
+                <div class="bdcm-address-line">{{ $data['customer_phone'] ?? '' }}</div>
+            @endif
         </div>
         <div class="bdcm-divider"></div>
         <div class="bdcm-address-card">
