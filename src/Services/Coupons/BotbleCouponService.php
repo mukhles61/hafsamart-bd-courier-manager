@@ -97,10 +97,23 @@ class BotbleCouponService
         }
     }
 
-    protected function bnNumber(float|int|string $value): string
-    {
-        $value = rtrim(rtrim((string) $value, '0'), '.');
-
-        return strtr($value, ['0' => '০', '1' => '১', '2' => '২', '3' => '৩', '4' => '৪', '5' => '৫', '6' => '৬', '7' => '৭', '8' => '৮', '9' => '৯']);
+protected function bnNumber(float|int|string $value): string
+{
+    if (is_numeric($value) && floor((float) $value) == (float) $value) {
+        $value = (string) (int) $value;
     }
+
+    return strtr((string) $value, [
+        '0' => '০',
+        '1' => '১',
+        '2' => '২',
+        '3' => '৩',
+        '4' => '৪',
+        '5' => '৫',
+        '6' => '৬',
+        '7' => '৭',
+        '8' => '৮',
+        '9' => '৯',
+    ]);
+}
 }
