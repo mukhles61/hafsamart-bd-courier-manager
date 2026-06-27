@@ -179,15 +179,6 @@ class PrintPDFHelper
             });
 
         $totalQuantity = $orderProducts->sum('qty');
-        $totalAmount = $orderProducts->sum(function ($product) {
-            return $product->qty * $product->price;
-        });
-
-        if(!empty($order->tax_amount) ||$order->tax_amount != 0 || $order->tax_amount != null ){
-            $totalAmount =  $totalAmount +$order->tax_amount;
-        }
-
-
 
         // Fetch courier consignment details from the related parcel model.
         $steadfastDetails = DB::table('steadfasts')->where('order_id', $order->id)->first();
@@ -235,7 +226,10 @@ class PrintPDFHelper
             'order_payment_status' => $order->payment->status->label(),
             'order_products' => $orderProducts, // Pass products data to the view
             'total_quantity' => $totalQuantity,
-            'total_amount' => $totalAmount,
+            // Use the stored, already-correct order total (reflects discount adjustments)
+            // instead of recomputing from line items, which ignored discount + shipping.
+            'total_amount' => (float) $order->amount,
+            'discount_amount' => (float) $order->discount_amount,
             'tax_amount' => $order->tax_amount,
             'shipping_amount' => $order->shipping_amount,
             'order_note' => $order->description,

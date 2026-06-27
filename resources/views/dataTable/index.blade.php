@@ -949,21 +949,21 @@
             .table-has-actions .table {
                 table-layout: fixed;
                 width: 100%;
-                min-width: 1270px;
+                min-width: 1120px;
                 margin-bottom: 0;
             }
-            .table-has-actions col.bdcm-col-check { width: 36px; }
-            .table-has-actions col.bdcm-col-order { width: 94px; }
-            .table-has-actions col.bdcm-col-customer { width: 140px; }
-            .table-has-actions col.bdcm-col-phone { width: 124px; }
-            .table-has-actions col.bdcm-col-date { width: 106px; }
-            .table-has-actions col.bdcm-col-fraud { width: 60px; }
-            .table-has-actions col.bdcm-col-courier { width: 90px; }
+            .table-has-actions col.bdcm-col-check { width: 34px; }
+            .table-has-actions col.bdcm-col-order { width: 124px; }
+            .table-has-actions col.bdcm-col-customer { width: 130px; }
+            .table-has-actions col.bdcm-col-phone { width: 112px; }
+            .table-has-actions col.bdcm-col-date { width: 95px; }
+            .table-has-actions col.bdcm-col-fraud { width: 56px; }
+            .table-has-actions col.bdcm-col-courier { width: 80px; }
             .table-has-actions col.bdcm-col-send { width: 56px; }
-            .table-has-actions col.bdcm-col-print { width: 64px; }
-            .table-has-actions col.bdcm-col-tracking { width: 210px; }
-            .table-has-actions col.bdcm-col-delivery { width: 165px; }
-            .table-has-actions col.bdcm-col-total { width: 125px; }
+            .table-has-actions col.bdcm-col-print { width: 60px; }
+            .table-has-actions col.bdcm-col-tracking { width: 140px; }
+            .table-has-actions col.bdcm-col-delivery { width: 130px; }
+            .table-has-actions col.bdcm-col-total { width: 95px; }
             .table-has-actions .table th,
             .table-has-actions .table td {
                 padding: 7px 5px;
@@ -1161,7 +1161,7 @@
                     display: none;
                 }
                 .table-has-actions .table th { text-align: center; }
-                .table-has-actions .table { min-width: 1270px; }
+                .table-has-actions .table { min-width: 1120px; }
             }
             @media(max-width: 900px) {
                 .bdcm-selected-actions {
@@ -1322,7 +1322,7 @@
                 }
                 .bdcm-orders-page .table-has-actions .table {
                     width: 100% !important;
-                    min-width: 1270px !important;
+                    min-width: 1120px !important;
                     table-layout: fixed !important;
                     border-collapse: collapse !important;
                     border-spacing: 0 !important;
@@ -1467,6 +1467,19 @@
                                             data-order-code="{{ e($item->code) }}"
                                         >
                                             <i class="fa fa-history"></i>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="bdcm-order-timeline-link bdcm-discount-btn"
+                                            title="ডিসকাউন্ট সেট করুন"
+                                            data-order-id="{{ $item->id }}"
+                                            data-sub-total="{{ $item->sub_total }}"
+                                            data-shipping="{{ $item->shipping_amount }}"
+                                            data-discount="{{ $item->discount_amount }}"
+                                            data-is-sent="{{ $item->steadfast_is_sent ? 1 : 0 }}"
+                                            data-adjust-url="{{ route('steadfast.orders.adjust-discount', $item->id) }}"
+                                        >
+                                            <i class="fa fa-tags"></i>
                                         </button>
                                     </div>
                                 </td>
@@ -1930,6 +1943,35 @@
                         </button>
                     @endforeach
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="bdcmDiscountModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">ডিসকাউন্ট সেট করুন</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="bdcmDiscountOrderId">
+                <div class="p-2 mb-3 rounded" style="background: rgba(0,0,0,0.04)">
+                    <div class="d-flex justify-content-between small mb-1"><span>সাব-টোটাল</span><span id="bdcmDiscountSubTotal">৳ 0.00</span></div>
+                    <div class="d-flex justify-content-between small mb-1"><span>শিপিং</span><span id="bdcmDiscountShipping">৳ 0.00</span></div>
+                    <div class="d-flex justify-content-between small mb-1"><span>ডিসকাউন্ট</span><span id="bdcmDiscountCurrent" style="color: #dc3545">− ৳ 0.00</span></div>
+                    <div class="border-top my-1"></div>
+                    <div class="d-flex justify-content-between small fw-semibold"><span>মোট</span><span id="bdcmDiscountNewTotal">৳ 0.00</span></div>
+                </div>
+                <label class="form-label small mb-1" for="bdcmDiscountAmount">ডিসকাউন্ট (TK)</label>
+                <input type="number" min="0" step="0.01" class="form-control form-control-sm mb-3" id="bdcmDiscountAmount" placeholder="0">
+                <label class="form-label small mb-1" for="bdcmShippingAmount">শিপিং চার্জ (TK)</label>
+                <input type="number" min="0" step="0.01" class="form-control form-control-sm mb-3" id="bdcmShippingAmount" placeholder="0">
+                <div class="text-danger small mt-1 d-none" id="bdcmDiscountError"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary w-100 btn-sm" id="bdcmDiscountSubmit">আপডেট করুন</button>
             </div>
         </div>
     </div>

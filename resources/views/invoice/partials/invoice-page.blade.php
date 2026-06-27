@@ -137,6 +137,9 @@
         </div>
         <div>
             <div class="bdcm-total-row"><div>Subtotal</div><div>{!! $money($data['sub_total'] ?? 0) !!}</div></div>
+            @if(($data['discount_amount'] ?? 0) > 0)
+                <div class="bdcm-total-row"><div>Discount</div><div>- {!! $money($data['discount_amount']) !!}</div></div>
+            @endif
             <div class="bdcm-total-row"><div>Delivery Charge</div><div>{!! $money($data['shipping_amount'] ?? 0) !!}</div></div>
             <div class="bdcm-total-row bdcm-grand-total"><div>Grand Total</div><div>{!! $money($data['total_amount'] ?? 0) !!}</div></div>
         </div>

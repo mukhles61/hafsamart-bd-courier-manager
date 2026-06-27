@@ -104,6 +104,7 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::post('print-coupons/bulk-assign', 'Coupons\CouponPrintController@bulkAssign')->name('coupons.print.bulk-assign');
             Route::get('orders/{order}/quick-view', 'SteadfastController@quickViewOrder')->name('orders.quick-view');
             Route::get('orders/{order}/timeline', 'SteadfastController@timelineOrder')->name('orders.timeline');
+            Route::post('orders/{id}/adjust-discount', 'OrderDiscountController@adjust')->name('orders.adjust-discount');
 
             Route::resource('', 'SteadfastController')->parameters(['' => 'steadfast']);
             Route::get('print-invoice/{id}', 'SteadfastController@printInvoice')->name('print-invoice');

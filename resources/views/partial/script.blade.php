@@ -1632,3 +1632,133 @@ function showDropdown(button) {
 
 </script>
 
+<script>
+(function () {
+    var bdcmDiscountState = {
+        orderId: null,
+        url: null,
+        subTotal: 0,
+        shipping: 0,
+        currentDiscount: 0,
+        row: null
+    };
+
+    function bdcmParseNumber(value) {
+        var number = parseFloat(value);
+        return isNaN(number) ? 0 : number;
+    }
+
+    function bdcmRound2(value) {
+        return Math.round((bdcmParseNumber(value) + Number.EPSILON) * 100) / 100;
+    }
+
+    function bdcmFormatDisplay(value) {
+        return bdcmParseNumber(value).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    // Single source of truth for the preview AND the submitted values, so we always
+    // send both discount + shipping (each read straight from its own number input).
+    function bdcmRecalcPreview() {
+        var shipping = bdcmRound2($('#bdcmShippingAmount').val());
+        var discount = bdcmRound2($('#bdcmDiscountAmount').val());
+
+        var maxDiscount = bdcmRound2(bdcmDiscountState.subTotal + shipping);
+        if (discount > maxDiscount) {
+            discount = maxDiscount;
+        }
+        if (discount < 0) {
+            discount = 0;
+        }
+
+        var newTotal = bdcmRound2(bdcmDiscountState.subTotal + shipping - discount);
+        if (newTotal < 0) {
+            newTotal = 0;
+        }
+
+        $('#bdcmDiscountShipping').text('৳ ' + shipping.toFixed(2));
+        $('#bdcmDiscountCurrent').text('− ৳ ' + discount.toFixed(2));
+        $('#bdcmDiscountNewTotal').text('৳ ' + newTotal.toFixed(2));
+
+        return { shipping: shipping, discount: discount, total: newTotal };
+    }
+
+    // Populate and open the discount modal — mirrors openCourierSendModal pattern.
+    $(document).on('click', '.bdcm-discount-btn', function () {
+        if (String($(this).data('is-sent')) === '1') {
+            Botble.showError('এই অর্ডারটি ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে, ডিসকাউন্ট পরিবর্তন করা যাবে না।');
+            return;
+        }
+
+        bdcmDiscountState.orderId = $(this).data('order-id');
+        bdcmDiscountState.url = $(this).data('adjust-url');
+        bdcmDiscountState.subTotal = bdcmRound2($(this).data('sub-total'));
+        bdcmDiscountState.shipping = bdcmRound2($(this).data('shipping'));
+        bdcmDiscountState.currentDiscount = bdcmRound2($(this).data('discount'));
+        bdcmDiscountState.row = $(this).closest('tr');
+
+        $('#bdcmDiscountOrderId').val(bdcmDiscountState.orderId);
+        $('#bdcmDiscountAmount').val(bdcmDiscountState.currentDiscount > 0 ? bdcmDiscountState.currentDiscount.toFixed(2) : '');
+        $('#bdcmShippingAmount').val(bdcmDiscountState.shipping.toFixed(2));
+        $('#bdcmDiscountError').addClass('d-none').text('');
+
+        $('#bdcmDiscountSubTotal').text('৳ ' + bdcmDiscountState.subTotal.toFixed(2));
+
+        bdcmRecalcPreview();
+        $('#bdcmDiscountModal').modal('show');
+    });
+
+    $(document).on('input', '#bdcmDiscountAmount, #bdcmShippingAmount', bdcmRecalcPreview);
+
+    // Submit — combined action sends both discount + shipping in one call (no race).
+    $(document).on('click', '#bdcmDiscountSubmit', function () {
+        var button = $(this);
+        var errorBox = $('#bdcmDiscountError').addClass('d-none').text('');
+        var values = bdcmRecalcPreview();
+
+        button.attr('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> আপডেট হচ্ছে...');
+
+        $.ajax({
+            url: bdcmDiscountState.url,
+            method: 'POST',
+            data: {
+                _token: '{{ csrf_token() }}',
+                action_type: 'combined',
+                discount_amount: values.discount,
+                shipping_amount: values.shipping
+            },
+            success: function (response) {
+                if (!response || !response.success) {
+                    errorBox.removeClass('d-none').text((response && response.message) || 'আপডেট ব্যর্থ হয়েছে।');
+                    return;
+                }
+
+                var newAmount = bdcmParseNumber(response.data.amount);
+
+                // Update the Total cell (display) without reloading the page.
+                if (bdcmDiscountState.row) {
+                    bdcmDiscountState.row.find('td').last().text(bdcmFormatDisplay(newAmount));
+                }
+
+                // Keep the courier-send hidden amount in sync (raw value, no thousands separator).
+                $('#amount_' + bdcmDiscountState.orderId).val(newAmount.toFixed(2));
+
+                Botble.showSuccess(response.message || 'ডিসকাউন্ট সফলভাবে আপডেট হয়েছে।');
+                $('#bdcmDiscountModal').modal('hide');
+            },
+            error: function (xhr) {
+                var message = (xhr.responseJSON && xhr.responseJSON.message)
+                    ? xhr.responseJSON.message
+                    : 'আপডেট ব্যর্থ হয়েছে।';
+                errorBox.removeClass('d-none').text(message);
+            },
+            complete: function () {
+                button.attr('disabled', false).text('আপডেট করুন');
+            }
+        });
+    });
+})();
+</script>
+
