@@ -92,6 +92,9 @@ class BuyerCouponAutoApplyService
                 'normalized_phone' => $phone,
             ]);
 
+            // No active coupon for this phone — stay silent.
+            session()->forget('bdcm_buyer_coupon_message');
+
             return null;
         }
 
@@ -118,7 +121,7 @@ class BuyerCouponAutoApplyService
 
                 session()->put('auto_apply_coupon_code', $assignment->coupon_code);
                 session()->put('bdcm_buyer_coupon_auto_applied', true);
-                session()->flash('bdcm_buyer_coupon_message', 'আপনার মোবাইল নাম্বারে একটি বিশেষ ছাড় পাওয়া গেছে এবং অর্ডারে যোগ হয়েছে।');
+                session()->flash('bdcm_buyer_coupon_message', 'আপনার মোবাইল নাম্বারে একটি বিশেষ ছাড় পাওয়া গেছে এবং অর্ডারে যোগ হয়েছে।');
 
                 return $result;
             }
@@ -130,7 +133,9 @@ class BuyerCouponAutoApplyService
             ]);
         }
 
-        session()->flash('bdcm_buyer_coupon_message', 'এই অফারটি ব্যবহার করতে শর্ত পূরণ হয়নি।');
+        // Every active coupon failed its conditions (min order, etc.) — the buyer
+        // doesn't need to know, so show nothing.
+        session()->forget('bdcm_buyer_coupon_message');
 
         return null;
     }
