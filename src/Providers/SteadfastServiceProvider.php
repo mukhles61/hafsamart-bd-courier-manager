@@ -410,15 +410,21 @@ class SteadfastServiceProvider extends ServiceProvider
     protected function registerBuyerCouponCheckoutMessage(): void
     {
         add_filter('ecommerce_checkout_form_before', function (?string $html): string {
+            // Do not show on SPC shortcode pages (they use their own checkout form).
+            if (request()->is('*spc*') || request()->routeIs('spc.*')) {
+                return (string) $html;
+            }
+
             if (! session('bdcm_buyer_coupon_message')) {
                 return (string) $html;
             }
 
             $message = e(session('bdcm_buyer_coupon_message'));
+            session()->forget('bdcm_buyer_coupon_message');
             $hideCouponCode = session('bdcm_buyer_coupon_auto_applied') && ! app(BuyerCouponSettings::class)->bool('show_coupon_code_on_print', false);
 
             return (string) $html
-                . '<div class="alert alert-success bdcm-buyer-coupon-message">' . $message . '</div>'
+                . '<div class="alert alert-success checkout-warnings bdcm-buyer-coupon-message">' . $message . '</div>'
                 . ($hideCouponCode ? '<style>.coupon-information{display:none!important}</style>' : '');
         }, 130);
     }
