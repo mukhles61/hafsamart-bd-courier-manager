@@ -21,13 +21,16 @@ class CouponPrintController extends BaseController
         BuyerCouponPrintRenderer $renderer
     ) {
         $order = $request->filled('order_id') ? Order::query()->find($request->input('order_id')) : null;
-        $allowedCouponIds = $settings->allowedCouponIds();
-        $couponList = $coupons->coupons($allowedCouponIds ?: null);
+        // Show every published coupon in the print modal. allowed_coupon_ids is a
+        // restriction for phone-based auto-apply, not for the admin print picker.
+        $couponList = $coupons->coupons(null);
         $presets = CouponPreset::query()->where('is_active', true)->orderBy('sort_order')->get();
         $existing = $order ? $assignments->activeForOrder($order) : null;
 
         return response()->json([
             'status' => true,
+            'default_preset_id' => $settings->get('default_preset_id')
+                ?: optional(CouponPreset::query()->where('is_default', true)->first())->id,
             'settings' => $settings->all(),
             'coupons' => $couponList->map(fn ($coupon) => [
                 'id' => $coupon->id,

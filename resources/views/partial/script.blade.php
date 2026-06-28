@@ -631,6 +631,7 @@ var bdcmCouponPrintState = {
     bulkAssignmentIds: {},
     coupons: [],
     presets: [],
+    default_preset_id: null,
     settings: {},
     existingAssignment: null,
     couponManuallyChanged: false,
@@ -658,6 +659,7 @@ function openBdcmCouponPrintModal(options) {
 
             bdcmCouponPrintState.coupons = response.coupons || [];
             bdcmCouponPrintState.presets = response.presets || [];
+            bdcmCouponPrintState.default_preset_id = response.default_preset_id || null;
             bdcmCouponPrintState.settings = response.settings || {};
             bdcmCouponPrintState.existingAssignment = response.existing_assignment || null;
 
@@ -687,7 +689,7 @@ function openBdcmCouponPrintModal(options) {
             $('#bdcmCouponDuplicateRule').val(response.settings.default_bulk_duplicate_rule || 'use_existing');
             $('#bdcmCouponPrintWithout').toggle(bdcmSettingEnabled(response.settings.allow_print_without_coupon));
 
-            var defaultPreset = bdcmCouponPrintState.presets.find(function (preset) { return bdcmSettingEnabled(preset.is_default); });
+            var defaultPreset = bdcmDefaultPreset();
             if (defaultPreset) {
                 $('#bdcmCouponPreset').val(defaultPreset.id).trigger('change');
             }
@@ -755,6 +757,17 @@ function bdcmFindCouponById(id) {
 }
 
 function bdcmDefaultPreset() {
+    // Settings default_preset_id takes priority, then fall back to the is_default column.
+    var defaultPresetId = bdcmCouponPrintState.default_preset_id;
+    if (defaultPresetId) {
+        var byId = bdcmCouponPrintState.presets.find(function (preset) {
+            return String(preset.id) === String(defaultPresetId);
+        });
+        if (byId) {
+            return byId;
+        }
+    }
+
     return bdcmCouponPrintState.presets.find(function (preset) {
         return bdcmSettingEnabled(preset.is_default);
     }) || null;

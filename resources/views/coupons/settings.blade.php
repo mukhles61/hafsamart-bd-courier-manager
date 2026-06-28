@@ -65,13 +65,14 @@
                         </select>
                     </div>
                     <div class="bdcm-coupon-field">
-                        <label>Default Preset</label>
+                        <label>প্রিন্ট মডালে ডিফল্ট প্রিসেট</label>
                         <select name="default_preset_id">
                             <option value="">Select preset</option>
                             @foreach($presets as $preset)
                                 <option value="{{ $preset->id }}" @selected((string) $settings['default_preset_id'] === (string) $preset->id)>{{ $preset->name }}</option>
                             @endforeach
                         </select>
+                        <small style="display:block;color:#6b7280;margin-top:4px;">Print Coupon মডাল খুললে এই প্রিসেট auto-select হবে</small>
                     </div>
                 </div>
             </div>
