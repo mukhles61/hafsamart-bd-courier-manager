@@ -99,14 +99,16 @@ class SteadfastHenddler
             'invoice' => $orderCode,
             'recipient_name' => $order->shippingAddress->name,
             'recipient_phone' => PhoneNumber::normalize($order->shippingAddress->phone),
-            'recipient_city_name' => (string) ($order->shippingAddress->city_name ?: $order->shippingAddress->city),
-            'recipient_zone_name' => (string) ($order->shippingAddress->state_name ?: $order->shippingAddress->state),
+            // SPC stores the delivery-fee ZONE label (e.g. "Inside Dhaka" /
+            // "ঢাকার ভেতরে") in the city/state fields. That is not a real city or
+            // area and never matches a courier's location (Pathao/RedX expect real
+            // city/zone/area IDs or names), so leave city/zone empty rather than
+            // send a wrong value. The real destination is the free-text address —
+            // which is all Steadfast needs and the safest source for the others.
+            'recipient_city_name' => '',
+            'recipient_zone_name' => '',
             'recipient_area_name' => (string) ($order->shippingAddress->address ?: ''),
-            'recipient_address' => $order->shippingAddress->address . ', ' .
-                                   $order->shippingAddress->city_name . ', ' .
-                                   $order->shippingAddress->state_name . ', ' .
-                                   $order->shippingAddress->country_name . ', ' .
-                                   $order->shippingAddress->zip_code,
+            'recipient_address' => (string) ($order->shippingAddress->address ?: ''),
             'cod_amount' => $codAmount, // Use the provided amount instead of $order->amount
             'note' =>  $note,
         ];
