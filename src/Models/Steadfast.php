@@ -131,8 +131,28 @@ class Steadfast extends BaseModel
                         ->whereIn('ec_orders.status', [CourierStatusEnum::Confirmed->value, 'processing']);
                 });
             } else {
+                // Courier-stage groups: match the group's full alias set, not just
+                // the single normalized key. This covers rows where courier_status
+                // is NULL and COALESCE falls back to a raw stdf_delivery_status
+                // value (e.g. 'in_review' / 'pickup_requested' for sent_to_courier).
+                $aliases = ! empty($filters['normalized_status_aliases']) && is_array($filters['normalized_status_aliases'])
+                    ? $filters['normalized_status_aliases']
+                    : [$normalizedStatus];
+
+                $aliases = array_values(array_filter(
+                    array_map(static fn ($status) => strtolower((string) $status), $aliases),
+                    static fn ($status) => $status !== ''
+                ));
+
+                if ($aliases === []) {
+                    $aliases = [$normalizedStatus];
+                }
+
                 $query->where('steadfasts.steadfast_is_sent', true)
-                    ->where(DB::raw("LOWER(COALESCE(NULLIF(steadfasts.courier_status, ''), NULLIF(steadfasts.stdf_delivery_status, ''), 'unknown'))"), $normalizedStatus);
+                    ->whereIn(
+                        DB::raw("LOWER(COALESCE(NULLIF(steadfasts.courier_status, ''), NULLIF(steadfasts.stdf_delivery_status, ''), 'unknown'))"),
+                        $aliases
+                    );
             }
         } elseif (! empty($filters['delivery_statuses']) && is_array($filters['delivery_statuses'])) {
             $statuses = array_values(array_filter(

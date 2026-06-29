@@ -159,6 +159,13 @@ class SteadfastController extends BaseController
 
         $normalizedDeliveryStatusFilter = $deliveryStatusGroupFilter ?: $deliveryStatusFilter;
 
+        // Expand the selected group into its full raw-status alias set so the
+        // order list matches every status that rolls up to this group, not just
+        // the single normalized key (e.g. sent_to_courier also covers 'in_review').
+        $normalizedStatusAliases = $normalizedDeliveryStatusFilter
+            ? ($statusGroups[$normalizedDeliveryStatusFilter] ?? [$normalizedDeliveryStatusFilter])
+            : [];
+
         if ($courierFilter !== 'not_sent' && ! array_key_exists((string) $courierFilter, $courierChoices)) {
             $courierFilter = null;
         }
@@ -169,6 +176,7 @@ class SteadfastController extends BaseController
             'delivery_status' => null,
             'delivery_statuses' => null,
             'normalized_status' => $normalizedDeliveryStatusFilter,
+            'normalized_status_aliases' => $normalizedStatusAliases,
             'courier' => $courierFilter,
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
