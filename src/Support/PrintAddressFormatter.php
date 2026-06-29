@@ -4,13 +4,18 @@ namespace Khairulkabir\Steadfast\Support;
 
 class PrintAddressFormatter
 {
+    // The $city / $state arguments are still accepted (callers pass them
+    // positionally) but intentionally NOT printed: for these orders they hold the
+    // shipping-zone label (e.g. "Inside Dhaka" / "ঢাকার ভেতরে"), not a real
+    // location, and the buyer already knows their zone — so they are excluded
+    // from the courier invoice address.
     public static function fromAddressParts(
         mixed $address,
         mixed $city = null,
         mixed $state = null,
         mixed $zipCode = null
     ): string {
-        return self::inline([$address, $city, $state, $zipCode]);
+        return self::inline([$address, $zipCode]);
     }
 
     public static function lineParts(
@@ -21,7 +26,6 @@ class PrintAddressFormatter
     ): array {
         return self::lines([
             $address,
-            trim(implode(', ', array_filter([$city, $state]))),
             $zipCode,
         ]);
     }
