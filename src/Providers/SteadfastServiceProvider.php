@@ -92,6 +92,7 @@ class SteadfastServiceProvider extends ServiceProvider
             ->loadMigrations();
 
             $this->registerOrderDiscountPanel();
+            $this->registerOrderProductManagerPanel();
 
             if (defined('LANGUAGE_ADVANCED_MODULE_SCREEN_NAME')) {
                 \Botble\LanguageAdvanced\Supports\LanguageAdvancedManager::registerModule(Steadfast::class, [
@@ -356,6 +357,17 @@ class SteadfastServiceProvider extends ServiceProvider
 
             return (string) $html . view('plugins/steadfast::orders.discount-panel', compact('order'))->render();
         }, 50, 2);
+    }
+
+    protected function registerOrderProductManagerPanel(): void
+    {
+        add_filter('ecommerce_order_detail_bottom', function (?string $html, $order): string {
+            if (! $order || ! $order->id) {
+                return (string) $html;
+            }
+
+            return (string) $html . view('plugins/steadfast::orders.product-manager', compact('order'))->render();
+        }, 55, 2);
     }
 
     protected function seedDefaultCouponPresets(): void
