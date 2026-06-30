@@ -216,6 +216,24 @@
         document.getElementById('bdcm-pm-total').textContent = parseFloat(data.amount).toFixed(2) + ' TK';
         document.getElementById('bdcm-pm-count').textContent = data.products.length + ' টি পণ্য';
         document.getElementById('bdcm-pm-products').innerHTML = data.products.map(makeRow).join('');
+
+        // Mirror the change into Botble's native order-products table on the same page so
+        // the admin sees it instantly without a manual reload. That table is rendered by
+        // plugins/ecommerce::orders.edit.order-products as <table class="order-products-table">.
+        var botbleTable = document.querySelector('.order-products-table');
+        if (botbleTable) {
+            $.ajax({
+                url: window.location.href,
+                method: 'GET',
+                success: function (html) {
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                    var newTable = doc.querySelector('.order-products-table');
+                    if (newTable) {
+                        botbleTable.innerHTML = newTable.innerHTML;
+                    }
+                }
+            });
+        }
     }
 
     $(document).on('click', '.bdcm-pm-remove', function() {

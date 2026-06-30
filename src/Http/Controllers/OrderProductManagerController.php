@@ -141,11 +141,45 @@ class OrderProductManagerController extends BaseController
                     }
                 }
 
-                // Sync the frozen invoice snapshot in place (preserve code + line items)
-                // and drop the cached PDF so a reprint reflects the new totals.
+                // Resync the frozen invoice snapshot IN PLACE so its line items reflect
+                // the add/remove. We deliberately do NOT delete + InvoiceHelper::store()
+                // the invoice: that would mint a new invoice code on every edit and fire
+                // INVOICE_PAYMENT_CREATED (PDF regen + re-sent customer email). Instead we
+                // rebuild the items under the existing invoice, refresh totals, and drop
+                // the cached PDF so a reprint reflects the new state.
                 try {
                     $invoice = $order->invoice()->first();
                     if ($invoice) {
+                        // Rebuild line items from the current order products.
+                        $invoice->items()->delete();
+
+                        foreach ($order->products as $orderProduct) {
+                            $lineSubTotal = $orderProduct->price * $orderProduct->qty;
+
+                            $invoice->items()->create([
+                                'reference_id' => $orderProduct->product_id,
+                                'reference_type' => Product::class,
+                                'name' => $orderProduct->product_name,
+                                'description' => null,
+                                'image' => $orderProduct->product_image,
+                                'qty' => $orderProduct->qty,
+                                'price' => $orderProduct->price,
+                                'sub_total' => $lineSubTotal,
+                                'tax_amount' => $orderProduct->tax_amount,
+                                'discount_amount' => 0,
+                                'amount' => $lineSubTotal + $orderProduct->tax_amount,
+                                'options' => array_merge(
+                                    (array) $orderProduct->options,
+                                    $orderProduct->product_options_implode
+                                        ? ['product_options' => $orderProduct->product_options_implode]
+                                        : [],
+                                    $orderProduct->license_code
+                                        ? ['license_code' => $orderProduct->license_code]
+                                        : [],
+                                ),
+                            ]);
+                        }
+
                         $invoice->sub_total = $newSubTotal;
                         $invoice->amount = $newAmount;
                         $invoice->save();
@@ -153,7 +187,7 @@ class OrderProductManagerController extends BaseController
                         Storage::disk('local')->delete('ecommerce/invoices/invoice-' . $invoice->code . '.pdf');
                     }
                 } catch (Throwable $e) {
-                    Log::warning('Order product manager: invoice sync failed: ' . $e->getMessage());
+                    Log::warning('Order product manager: invoice resync failed: ' . $e->getMessage());
                 }
 
                 // Log history (best-effort).

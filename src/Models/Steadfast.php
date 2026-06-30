@@ -48,8 +48,11 @@ class Steadfast extends BaseModel
      */
     public static function orderList($perPage = 10, $search = null, array $filters = [])
     {
+        // NOTE: do NOT join ec_order_product here. steadfasts is 1:1 with order_id,
+        // but ec_order_product is 1:many — joining it emits one row per product line,
+        // so a multi-product order appears multiple times in the list. The joined
+        // product_name column was never consumed by the listing view.
         $query = Order::leftJoin('steadfasts', 'ec_orders.id', '=', 'steadfasts.order_id')
-        ->leftJoin('ec_order_product', 'ec_orders.id', '=', 'ec_order_product.order_id') // Join with the ec_order_product table
             ->select(
                 'ec_orders.*',
                 'steadfasts.steadfast_amount',
@@ -60,8 +63,7 @@ class Steadfast extends BaseModel
                 'steadfasts.raw_courier_status',
                 'steadfasts.courier_status',
                 'steadfasts.tracking_code as tracking_code',
-                'steadfasts.status as steadfast_status',
-                'ec_order_product.product_name' 
+                'steadfasts.status as steadfast_status'
             )
             ->orderBy('ec_orders.created_at', 'desc')
             ->where('is_finished',1);
