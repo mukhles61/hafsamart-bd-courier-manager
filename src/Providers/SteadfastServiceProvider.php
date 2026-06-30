@@ -361,7 +361,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
     protected function registerOrderProductManagerPanel(): void
     {
-        add_filter('ecommerce_order_detail_bottom', function (?string $html, $order): string {
+        add_filter('ecommerce_order_detail_top', function (?string $html, $order): string {
             if (! $order || ! $order->id) {
                 return (string) $html;
             }
