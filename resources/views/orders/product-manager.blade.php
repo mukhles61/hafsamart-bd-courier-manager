@@ -3,118 +3,121 @@
      data-manage-url="{{ route('steadfast.orders.manage-products', $order->id) }}"
      data-search-url="{{ route('steadfast.orders.product-search') }}">
 
-    <div class="card-header d-flex align-items-center justify-content-between">
-        <div>
-            <h6 class="mb-0 fw-semibold">
-                <i class="ti ti-packages me-2 text-primary"></i>পণ্য ম্যানেজ করুন
-            </h6>
-            <small class="text-muted">অর্ডারে পণ্য যোগ বা বাদ দিন</small>
+    {{-- Header --}}
+    <div class="card-header d-flex align-items-center justify-content-between py-3">
+        <div class="d-flex align-items-center gap-3">
+            <div style="width:36px;height:36px;background:var(--tblr-primary-lt);border-radius:8px;
+                        display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="ti ti-packages text-primary" style="font-size:18px;"></i>
+            </div>
+            <div>
+                <div class="fw-semibold" style="font-size:14px;">পণ্য ম্যানেজ করুন</div>
+                <div class="text-muted" style="font-size:12px;">অর্ডারে পণ্য যোগ বা বাদ দিন</div>
+            </div>
         </div>
-        <span class="badge bg-primary rounded-pill" id="bdcm-pm-count">
+        <span class="badge bg-primary-lt text-primary rounded-pill" id="bdcm-pm-count" style="font-size:12px;">
             {{ $order->products->count() }} টি পণ্য
         </span>
     </div>
 
-    <div class="card-body p-0">
-
-        {{-- Product list --}}
-        <div id="bdcm-pm-products">
-            @foreach($order->products as $p)
-            <div class="d-flex align-items-center px-3 py-2 border-bottom bdcm-pm-row"
-                 data-op-id="{{ $p->id }}">
-                <div class="flex-shrink-0 me-3">
-                    <div style="width:40px;height:40px;background:#f1f3f5;border-radius:8px;
-                                display:flex;align-items:center;justify-content:center;">
-                        <i class="ti ti-box text-muted"></i>
-                    </div>
-                </div>
-                <div class="flex-grow-1 min-width-0">
-                    <div class="fw-semibold text-truncate" style="font-size:14px;">
-                        {{ $p->product_name }}
-                    </div>
-                    <div class="text-muted" style="font-size:12px;">
-                        <span class="badge bg-light text-dark border me-1">× {{ $p->qty }}</span>
-                        {{ number_format($p->price, 2) }} TK / পিস
-                    </div>
-                </div>
-                <div class="flex-shrink-0 text-end ms-3">
-                    <div class="fw-bold" style="font-size:14px;">
-                        {{ number_format($p->price * $p->qty, 2) }} TK
-                    </div>
-                    <button type="button"
-                            class="btn btn-sm btn-link text-danger p-0 bdcm-pm-remove"
-                            data-op-id="{{ $p->id }}"
-                            title="সরান">
-                        <i class="ti ti-trash" style="font-size:16px;"></i>
-                    </button>
+    {{-- Product rows --}}
+    <div id="bdcm-pm-products">
+        @foreach($order->products as $p)
+        <div class="d-flex align-items-center px-4 py-3 border-bottom bdcm-pm-row" data-op-id="{{ $p->id }}">
+            <div style="width:38px;height:38px;background:#f4f6fa;border:1px solid #e6e8ec;
+                        border-radius:8px;display:flex;align-items:center;justify-content:center;
+                        flex-shrink:0;margin-right:12px;">
+                <i class="ti ti-box text-muted" style="font-size:16px;"></i>
+            </div>
+            <div class="flex-grow-1" style="min-width:0;">
+                <div class="fw-semibold text-truncate" style="font-size:13px;">{{ $p->product_name }}</div>
+                <div class="text-muted mt-1" style="font-size:12px;">
+                    <span style="background:#f4f6fa;border:1px solid #e6e8ec;border-radius:4px;
+                                 padding:1px 6px;font-size:11px;margin-right:4px;">× {{ $p->qty }}</span>
+                    {{ number_format($p->price, 2) }} TK / পিস
                 </div>
             </div>
-            @endforeach
-        </div>
-
-        {{-- Totals bar --}}
-        <div class="px-3 py-2 bg-light border-bottom border-top d-flex justify-content-end gap-4">
-            <div class="text-center">
-                <div class="text-muted" style="font-size:11px;">সাব-টোটাল</div>
-                <div class="fw-semibold" id="bdcm-pm-subtotal">
-                    {{ number_format($order->sub_total, 2) }} TK
-                </div>
-            </div>
-            <div class="text-center">
-                <div class="text-muted" style="font-size:11px;">শিপিং</div>
-                <div class="fw-semibold">{{ number_format($order->shipping_amount, 2) }} TK</div>
-            </div>
-            <div class="text-center">
-                <div class="text-muted" style="font-size:11px;">ডিসকাউন্ট</div>
-                <div class="fw-semibold text-danger">
-                    − {{ number_format($order->discount_amount, 2) }} TK
-                </div>
-            </div>
-            <div class="text-center">
-                <div class="text-muted" style="font-size:11px;">মোট</div>
-                <div class="fw-bold text-primary" style="font-size:16px;" id="bdcm-pm-total">
-                    {{ number_format($order->amount, 2) }} TK
-                </div>
+            <div class="text-end ms-3 flex-shrink-0">
+                <div class="fw-semibold" style="font-size:14px;">{{ number_format($p->price * $p->qty, 2) }} TK</div>
+                <button type="button"
+                        class="btn btn-link p-0 bdcm-pm-remove d-flex align-items-center gap-1 ms-auto"
+                        style="font-size:12px;color:#d63939;text-decoration:none;"
+                        data-op-id="{{ $p->id }}">
+                    <i class="ti ti-trash" style="font-size:14px;"></i> সরান
+                </button>
             </div>
         </div>
+        @endforeach
+    </div>
 
-        {{-- Add product section --}}
-        <div class="px-3 py-3">
-            <label class="form-label fw-semibold mb-2" style="font-size:13px;">
-                <i class="ti ti-search me-1"></i>পণ্য যোগ করুন
-            </label>
-            <div class="position-relative">
-                <input type="text" id="bdcm-pm-search"
-                       class="form-control form-control-sm ps-4"
-                       placeholder="পণ্যের নাম বা SKU লিখুন...">
-                <i class="ti ti-search position-absolute text-muted"
-                   style="left:10px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none;"></i>
+    {{-- Totals bar --}}
+    <div class="d-flex justify-content-end gap-4 px-4 py-2 border-bottom border-top"
+         style="background:#f8f9fa;">
+        <div class="text-center">
+            <div class="text-muted" style="font-size:11px;">সাব-টোটাল</div>
+            <div class="fw-semibold" style="font-size:13px;" id="bdcm-pm-subtotal">
+                {{ number_format($order->sub_total, 2) }} TK
             </div>
+        </div>
+        <div class="text-center">
+            <div class="text-muted" style="font-size:11px;">শিপিং</div>
+            <div class="fw-semibold" style="font-size:13px;">
+                {{ number_format($order->shipping_amount, 2) }} TK
+            </div>
+        </div>
+        <div class="text-center">
+            <div class="text-muted" style="font-size:11px;">ডিসকাউন্ট</div>
+            <div class="fw-semibold text-danger" style="font-size:13px;">
+                − {{ number_format($order->discount_amount, 2) }} TK
+            </div>
+        </div>
+        <div class="text-center">
+            <div class="text-muted" style="font-size:11px;">মোট</div>
+            <div class="fw-semibold text-primary" style="font-size:15px;" id="bdcm-pm-total">
+                {{ number_format($order->amount, 2) }} TK
+            </div>
+        </div>
+    </div>
 
-            {{-- Search results dropdown --}}
-            <div id="bdcm-pm-results" class="list-group shadow-sm mt-1"
-                 style="display:none;max-height:220px;overflow-y:auto;
-                        position:absolute;z-index:1000;width:calc(100% - 3rem);"></div>
+    {{-- Add product --}}
+    <div class="px-4 pt-3 pb-3">
+        <div class="fw-semibold mb-2" style="font-size:13px;">পণ্য যোগ করুন</div>
 
-            {{-- Selected product add form --}}
-            <div id="bdcm-pm-selected" class="d-none mt-2">
-                <div class="bg-light rounded p-2 d-flex align-items-center gap-2">
-                    <i class="ti ti-package text-success"></i>
-                    <span id="bdcm-pm-selected-name"
-                          class="flex-grow-1 text-truncate" style="font-size:13px;"></span>
-                    <div class="d-flex align-items-center gap-1">
-                        <label class="text-muted mb-0" style="font-size:12px;">পরিমাণ:</label>
-                        <input type="number" id="bdcm-pm-qty"
-                               class="form-control form-control-sm"
-                               value="1" min="1" style="width:60px;">
-                    </div>
+        <div class="position-relative mb-2">
+            <i class="ti ti-search position-absolute text-muted"
+               style="left:10px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none;"></i>
+            <input type="text" id="bdcm-pm-search"
+                   class="form-control form-control-sm"
+                   style="padding-left:32px;"
+                   placeholder="পণ্যের নাম বা SKU লিখুন...">
+        </div>
+
+        {{-- Search results --}}
+        <div id="bdcm-pm-results"
+             style="display:none;border:1px solid #e6e8ec;border-radius:8px;
+                    overflow:hidden;max-height:220px;overflow-y:auto;"></div>
+
+        {{-- Selected product --}}
+        <div id="bdcm-pm-selected" class="d-none mt-2">
+            <div class="d-flex align-items-center gap-2 p-2 rounded"
+                 style="background:#f0fdf4;border:1px solid #86efac;">
+                <i class="ti ti-package text-success" style="font-size:16px;flex-shrink:0;"></i>
+                <span id="bdcm-pm-selected-name"
+                      class="flex-grow-1 text-truncate text-success fw-semibold"
+                      style="font-size:13px;"></span>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <span class="text-muted" style="font-size:12px;">পরিমাণ</span>
+                    <input type="number" id="bdcm-pm-qty"
+                           class="form-control form-control-sm"
+                           value="1" min="1" style="width:56px;text-align:center;">
                     <button type="button" id="bdcm-pm-add-btn"
-                            class="btn btn-sm btn-success px-3">
+                            class="btn btn-success btn-sm px-3"
+                            style="white-space:nowrap;font-size:12px;">
                         <i class="ti ti-plus me-1"></i>যোগ করুন
                     </button>
                     <button type="button" id="bdcm-pm-cancel-btn"
-                            class="btn btn-sm btn-outline-secondary">
-                        <i class="ti ti-x"></i>
+                            class="btn btn-outline-secondary btn-sm px-2">
+                        <i class="ti ti-x" style="font-size:12px;"></i>
                     </button>
                 </div>
             </div>
@@ -128,7 +131,7 @@
     if (!panel) return;
     var manageUrl = panel.dataset.manageUrl;
     var searchUrl = panel.dataset.searchUrl;
-    var csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
     var searchInput = document.getElementById('bdcm-pm-search');
     var results = document.getElementById('bdcm-pm-results');
     var selected = document.getElementById('bdcm-pm-selected');
@@ -142,50 +145,39 @@
             method: 'POST', url: manageUrl,
             data: Object.assign({ _token: csrf }, data),
             success: function(res) {
-                if (res.success) {
-                    Botble.showSuccess(res.message);
-                    onSuccess(res.data);
-                } else {
-                    Botble.showError(res.message || 'সমস্যা হয়েছে।');
-                }
+                if (res.success) { Botble.showSuccess(res.message); onSuccess(res.data); }
+                else { Botble.showError(res.message || 'সমস্যা হয়েছে।'); }
             },
             error: function(xhr) {
-                Botble.showError(xhr.responseJSON?.message || 'সমস্যা হয়েছে।');
+                Botble.showError((xhr.responseJSON && xhr.responseJSON.message) || 'সমস্যা হয়েছে।');
             }
         });
     }
 
     function updateTotals(data) {
-        document.getElementById('bdcm-pm-subtotal').textContent =
-            parseFloat(data.sub_total).toFixed(2) + ' TK';
-        document.getElementById('bdcm-pm-total').textContent =
-            parseFloat(data.amount).toFixed(2) + ' TK';
-        document.getElementById('bdcm-pm-count').textContent =
-            data.products.length + ' টি পণ্য';
+        document.getElementById('bdcm-pm-subtotal').textContent = parseFloat(data.sub_total).toFixed(2) + ' TK';
+        document.getElementById('bdcm-pm-total').textContent = parseFloat(data.amount).toFixed(2) + ' TK';
+        document.getElementById('bdcm-pm-count').textContent = data.products.length + ' টি পণ্য';
 
-        var container = document.getElementById('bdcm-pm-products');
-        container.innerHTML = data.products.map(function(p) {
-            return '<div class="d-flex align-items-center px-3 py-2 border-bottom bdcm-pm-row" data-op-id="'+p.id+'">' +
-                '<div class="flex-shrink-0 me-3">' +
-                '<div style="width:40px;height:40px;background:#f1f3f5;border-radius:8px;display:flex;align-items:center;justify-content:center;">' +
-                '<i class="ti ti-box text-muted"></i></div></div>' +
-                '<div class="flex-grow-1 min-width-0">' +
-                '<div class="fw-semibold text-truncate" style="font-size:14px;">'+p.name+'</div>' +
-                '<div class="text-muted" style="font-size:12px;">' +
-                '<span class="badge bg-light text-dark border me-1">× '+p.qty+'</span>' +
+        document.getElementById('bdcm-pm-products').innerHTML = data.products.map(function(p) {
+            return '<div class="d-flex align-items-center px-4 py-3 border-bottom bdcm-pm-row" data-op-id="'+p.id+'">' +
+                '<div style="width:38px;height:38px;background:#f4f6fa;border:1px solid #e6e8ec;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:12px;">' +
+                '<i class="ti ti-box text-muted" style="font-size:16px;"></i></div>' +
+                '<div class="flex-grow-1" style="min-width:0;">' +
+                '<div class="fw-semibold text-truncate" style="font-size:13px;">'+p.name+'</div>' +
+                '<div class="text-muted mt-1" style="font-size:12px;">' +
+                '<span style="background:#f4f6fa;border:1px solid #e6e8ec;border-radius:4px;padding:1px 6px;font-size:11px;margin-right:4px;">× '+p.qty+'</span>' +
                 parseFloat(p.price).toFixed(2)+' TK / পিস</div></div>' +
-                '<div class="flex-shrink-0 text-end ms-3">' +
-                '<div class="fw-bold" style="font-size:14px;">'+parseFloat(p.total).toFixed(2)+' TK</div>' +
-                '<button type="button" class="btn btn-sm btn-link text-danger p-0 bdcm-pm-remove" ' +
-                'data-op-id="'+p.id+'" title="সরান"><i class="ti ti-trash" style="font-size:16px;"></i></button>' +
-                '</div></div>';
+                '<div class="text-end ms-3 flex-shrink-0">' +
+                '<div class="fw-semibold" style="font-size:14px;">'+parseFloat(p.total).toFixed(2)+' TK</div>' +
+                '<button type="button" class="btn btn-link p-0 bdcm-pm-remove d-flex align-items-center gap-1 ms-auto" style="font-size:12px;color:#d63939;text-decoration:none;" data-op-id="'+p.id+'">' +
+                '<i class="ti ti-trash" style="font-size:14px;"></i> সরান</button></div></div>';
         }).join('');
     }
 
     $(document).on('click', '.bdcm-pm-remove', function() {
-        var opId = $(this).data('op-id');
         if (!confirm('এই পণ্যটি অর্ডার থেকে সরাবেন?')) return;
-        ajax({ action: 'remove', order_product_id: opId }, updateTotals);
+        ajax({ action: 'remove', order_product_id: $(this).data('op-id') }, updateTotals);
     });
 
     searchInput.addEventListener('input', function() {
@@ -196,17 +188,16 @@
             fetch(searchUrl + '?q=' + encodeURIComponent(q))
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
-                    if (!data.data || !data.data.length) {
-                        results.style.display = 'none'; return;
-                    }
+                    if (!data.data || !data.data.length) { results.style.display = 'none'; return; }
                     results.innerHTML = data.data.map(function(p) {
-                        return '<button type="button" class="list-group-item list-group-item-action py-2 bdcm-pm-pick" ' +
-                            'data-id="'+p.id+'" data-name="'+p.name+'" data-price="'+(p.sale_price||p.price)+'">' +
-                            '<div class="d-flex justify-content-between align-items-center">' +
-                            '<div><span class="fw-semibold" style="font-size:13px;">'+p.name+'</span>' +
-                            '<br><small class="text-muted">SKU: '+p.sku+'</small></div>' +
-                            '<span class="badge bg-primary ms-2">'+parseFloat(p.sale_price||p.price).toFixed(2)+' TK</span>' +
-                            '</div></button>';
+                        var price = parseFloat(p.sale_price || p.price).toFixed(2);
+                        return '<div class="bdcm-pm-pick" data-id="'+p.id+'" data-name="'+p.name+'" data-price="'+price+'"' +
+                            ' style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;border-bottom:1px solid #e6e8ec;"' +
+                            ' onmouseover="this.style.background=\'#f4f6fa\'" onmouseout="this.style.background=\'\'">'+
+                            '<div><div style="font-size:13px;font-weight:500;">'+p.name+'</div>' +
+                            '<div style="font-size:11px;color:#888;">SKU: '+p.sku+'</div></div>' +
+                            '<span style="background:#e8f0fe;color:#1a56db;font-size:12px;font-weight:500;padding:2px 8px;border-radius:4px;white-space:nowrap;">'+price+' TK</span>' +
+                            '</div>';
                     }).join('');
                     results.style.display = 'block';
                 });
@@ -215,8 +206,7 @@
 
     $(document).on('click', '.bdcm-pm-pick', function() {
         selectedProductId = $(this).data('id');
-        selectedName.textContent = $(this).data('name') +
-            ' — ' + parseFloat($(this).data('price')).toFixed(2) + ' TK';
+        selectedName.textContent = $(this).data('name') + ' — ' + $(this).data('price') + ' TK';
         results.style.display = 'none';
         searchInput.value = '';
         selected.classList.remove('d-none');
@@ -224,8 +214,7 @@
 
     document.getElementById('bdcm-pm-add-btn').addEventListener('click', function() {
         if (!selectedProductId) return;
-        var qty = parseInt(qtyInput.value) || 1;
-        ajax({ action: 'add', product_id: selectedProductId, qty: qty }, function(data) {
+        ajax({ action: 'add', product_id: selectedProductId, qty: parseInt(qtyInput.value) || 1 }, function(data) {
             updateTotals(data);
             selectedProductId = null;
             selected.classList.add('d-none');
