@@ -117,20 +117,36 @@ class Steadfast extends BaseModel
                     $query
                         ->where(function ($query) {
                             $query
-                                ->whereNull('steadfasts.steadfast_is_sent')
-                                ->orWhere('steadfasts.steadfast_is_sent', false);
+                                ->where(function ($query) {
+                                    $query
+                                        ->whereNull('steadfasts.steadfast_is_sent')
+                                        ->orWhere('steadfasts.steadfast_is_sent', false);
+                                })
+                                ->where('ec_orders.status', CourierStatusEnum::Pending->value);
                         })
-                        ->where('ec_orders.status', CourierStatusEnum::Pending->value);
+                        ->orWhere(function ($query) {
+                            $query
+                                ->where('steadfasts.steadfast_is_sent', true)
+                                ->where(DB::raw('LOWER(steadfasts.courier_status)'), CourierStatusEnum::Pending->value);
+                        });
                 });
             } elseif ($normalizedStatus === CourierStatusEnum::Confirmed->value) {
                 $query->where(function ($query) {
                     $query
                         ->where(function ($query) {
                             $query
-                                ->whereNull('steadfasts.steadfast_is_sent')
-                                ->orWhere('steadfasts.steadfast_is_sent', false);
+                                ->where(function ($query) {
+                                    $query
+                                        ->whereNull('steadfasts.steadfast_is_sent')
+                                        ->orWhere('steadfasts.steadfast_is_sent', false);
+                                })
+                                ->whereIn('ec_orders.status', [CourierStatusEnum::Confirmed->value, 'processing']);
                         })
-                        ->whereIn('ec_orders.status', [CourierStatusEnum::Confirmed->value, 'processing']);
+                        ->orWhere(function ($query) {
+                            $query
+                                ->where('steadfasts.steadfast_is_sent', true)
+                                ->where(DB::raw('LOWER(steadfasts.courier_status)'), CourierStatusEnum::Confirmed->value);
+                        });
                 });
             } else {
                 // Courier-stage groups: match the group's full alias set, not just
