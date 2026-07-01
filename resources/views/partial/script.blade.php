@@ -1775,3 +1775,136 @@ function showDropdown(button) {
 })();
 </script>
 
+<script>
+(function() {
+    var csrf = $('meta[name="csrf-token"]').attr('content') || '';
+    var currentOrderId = null;
+    var confirmUrl = null;
+    var confirmPaymentUrl = null;
+    var cancelUrl = null;
+
+    // Status badge colors
+    function statusBadge(status) {
+        var map = {
+            'pending':    ['bg-warning-lt text-warning', 'Pending'],
+            'processing': ['bg-info-lt text-info', 'Processing'],
+            'confirmed':  ['bg-success-lt text-success', 'Confirmed'],
+            'canceled':   ['bg-danger-lt text-danger', 'Cancelled'],
+            'completed':  ['bg-success-lt text-success', 'Completed'],
+        };
+        var s = map[status] || ['bg-secondary-lt text-secondary', status];
+        return '<span class="badge ' + s[0] + '">' + s[1] + '</span>';
+    }
+
+    // Open modal
+    $(document).on('click', '.bdcm-order-action-btn', function() {
+        var btn = $(this);
+        currentOrderId = btn.data('order-id');
+        confirmUrl = btn.data('confirm-url');
+        confirmPaymentUrl = btn.data('confirm-payment-url');
+        cancelUrl = btn.data('cancel-url');
+
+        $('#bdcm-action-order-code').text(btn.data('order-code'));
+        $('#bdcm-action-customer').text(btn.data('customer'));
+        $('#bdcm-action-phone').text(btn.data('phone'));
+        $('#bdcm-action-order-status').html(statusBadge(btn.data('order-status')));
+        $('#bdcm-action-payment-status').html(statusBadge(btn.data('payment-status')));
+
+        // Reset
+        $('#bdcm-cancel-form').hide();
+        $('#bdcm-action-result').hide().html('');
+        $('#bdcm-cancel-reason').val('');
+        $('#bdcm-cancel-desc').val('');
+        $('#bdcm-cancel-desc-wrap').hide();
+
+        var modal = new bootstrap.Modal(document.getElementById('bdcmOrderActionModal'));
+        modal.show();
+    });
+
+    // Cancel reason → show description if OTHER
+    $(document).on('change', '#bdcm-cancel-reason', function() {
+        if ($(this).val() === 'other') {
+            $('#bdcm-cancel-desc-wrap').show();
+        } else {
+            $('#bdcm-cancel-desc-wrap').hide();
+            $('#bdcm-cancel-desc').val('');
+        }
+    });
+
+    // Toggle cancel form
+    $('#bdcm-btn-cancel-toggle').on('click', function() {
+        $('#bdcm-cancel-form').toggle();
+    });
+
+    $('#bdcm-btn-cancel-abort').on('click', function() {
+        $('#bdcm-cancel-form').hide();
+        $('#bdcm-cancel-reason').val('');
+        $('#bdcm-cancel-desc').val('');
+        $('#bdcm-cancel-desc-wrap').hide();
+    });
+
+    function showResult(success, msg) {
+        var cls = success ? 'alert alert-success' : 'alert alert-danger';
+        $('#bdcm-action-result').html('<div class="' + cls + ' py-2 px-3 mb-0" style="font-size:13px;">' + msg + '</div>').show();
+    }
+
+    function ajaxAction(url, data, onSuccess) {
+        $.ajax({
+            method: 'POST',
+            url: url,
+            data: Object.assign({ _token: csrf }, data),
+            headers: { 'Accept': 'application/json' },
+            success: function(res) {
+                if (!res.error) {
+                    Botble.showSuccess(res.message || 'সফল হয়েছে।');
+                    showResult(true, res.message || 'সফল হয়েছে।');
+                    if (onSuccess) onSuccess(res);
+                } else {
+                    Botble.showError(res.message || 'কিছু একটা সমস্যা হয়েছে।');
+                    showResult(false, res.message || 'কিছু একটা সমস্যা হয়েছে।');
+                }
+            },
+            error: function(xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'কিছু একটা সমস্যা হয়েছে।';
+                Botble.showError(msg);
+                showResult(false, msg);
+            }
+        });
+    }
+
+    // Confirm order
+    $('#bdcm-btn-confirm-order').on('click', function() {
+        ajaxAction(confirmUrl, { order_id: currentOrderId }, function() {
+            // Update status badge in modal
+            $('#bdcm-action-order-status').html(statusBadge('confirmed'));
+        });
+    });
+
+    // Confirm payment
+    $('#bdcm-btn-confirm-payment').on('click', function() {
+        ajaxAction(confirmPaymentUrl, {}, function() {
+            $('#bdcm-action-payment-status').html(statusBadge('completed'));
+        });
+    });
+
+    // Cancel order — confirm
+    $('#bdcm-btn-cancel-confirm').on('click', function() {
+        var reason = $('#bdcm-cancel-reason').val();
+        if (!reason) {
+            showResult(false, 'বাতিলের কারণ বেছে নিন।');
+            return;
+        }
+        var data = { cancellation_reason: reason };
+        if (reason === 'other') {
+            var desc = $('#bdcm-cancel-desc').val().trim();
+            if (!desc) { showResult(false, 'বিস্তারিত লিখুন।'); return; }
+            data.cancellation_reason_description = desc;
+        }
+        ajaxAction(cancelUrl, data, function() {
+            $('#bdcm-action-order-status').html(statusBadge('canceled'));
+            $('#bdcm-cancel-form').hide();
+        });
+    });
+})();
+</script>
+

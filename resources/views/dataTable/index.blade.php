@@ -1481,6 +1481,22 @@
                                         >
                                             <i class="fa fa-tags"></i>
                                         </button>
+                                        <button type="button"
+                                                class="bdcm-order-action-btn"
+                                                data-order-id="{{ $item->id }}"
+                                                data-order-code="{{ e($item->code) }}"
+                                                data-order-status="{{ e((string) $item->status) }}"
+                                                data-payment-status="{{ e((string) optional($item->payment)->status) }}"
+                                                data-customer="{{ e(optional($item->shippingAddress)->name ?: optional($item->billingAddress)->name ?: optional($item->user)->name ?: 'Guest') }}"
+                                                data-phone="{{ e(optional($item->shippingAddress)->phone ?: optional($item->billingAddress)->phone ?: optional($item->user)->phone ?: '-') }}"
+                                                data-is-sent="{{ $item->steadfast_is_sent ? '1' : '0' }}"
+                                                data-confirm-url="{{ route('orders.confirm') }}"
+                                                data-confirm-payment-url="{{ route('orders.confirm-payment', $item->id) }}"
+                                                data-cancel-url="{{ route('orders.cancel', $item->id) }}"
+                                                title="অর্ডার অ্যাকশন"
+                                                style="width:28px;height:28px;border:1px solid #d1d5db;border-radius:6px;background:#f9fafb;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">
+                                            <x-core::icon name="ti ti-settings-2" style="font-size:14px;" />
+                                        </button>
                                     </div>
                                 </td>
                                 <td>
@@ -2044,6 +2060,98 @@
     </div>
 </div>
 
+
+<div class="modal fade" id="bdcmOrderActionModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header border-0 pb-0">
+                <div>
+                    <h5 class="modal-title fw-semibold mb-0">
+                        <x-core::icon name="ti ti-settings-2" class="me-2 text-primary" />
+                        অর্ডার অ্যাকশন
+                    </h5>
+                    <div class="text-muted mt-1" style="font-size:12px;">
+                        অর্ডার: <strong id="bdcm-action-order-code"></strong> &nbsp;|&nbsp;
+                        <span id="bdcm-action-customer"></span> &nbsp;|&nbsp;
+                        <span id="bdcm-action-phone"></span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body pt-3">
+
+                {{-- Status info --}}
+                <div class="d-flex gap-2 mb-3">
+                    <div class="flex-1">
+                        <div style="font-size:11px;" class="text-muted">অর্ডার স্ট্যাটাস</div>
+                        <span id="bdcm-action-order-status" class="badge"></span>
+                    </div>
+                    <div class="flex-1">
+                        <div style="font-size:11px;" class="text-muted">পেমেন্ট স্ট্যাটাস</div>
+                        <span id="bdcm-action-payment-status" class="badge"></span>
+                    </div>
+                </div>
+
+                {{-- Action buttons --}}
+                <div class="d-grid gap-2">
+                    <button type="button" id="bdcm-btn-confirm-order"
+                            class="btn btn-success d-flex align-items-center justify-content-center gap-2">
+                        <x-core::icon name="ti ti-circle-check" />
+                        অর্ডার কনফার্ম করুন
+                    </button>
+                    <button type="button" id="bdcm-btn-confirm-payment"
+                            class="btn btn-primary d-flex align-items-center justify-content-center gap-2">
+                        <x-core::icon name="ti ti-cash" />
+                        পেমেন্ট কনফার্ম করুন
+                    </button>
+                    <button type="button" id="bdcm-btn-cancel-toggle"
+                            class="btn btn-outline-danger d-flex align-items-center justify-content-center gap-2">
+                        <x-core::icon name="ti ti-x" />
+                        অর্ডার বাতিল করুন
+                    </button>
+                </div>
+
+                {{-- Cancel form (hidden by default) --}}
+                <div id="bdcm-cancel-form" class="mt-3 p-3 rounded border border-danger" style="display:none;background:#fff5f5;">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-danger" style="font-size:13px;">
+                            <x-core::icon name="ti ti-alert-triangle" class="me-1" />
+                            বাতিলের কারণ
+                        </label>
+                        <select id="bdcm-cancel-reason" class="form-select form-select-sm">
+                            <option value="">-- কারণ বেছে নিন --</option>
+                            @foreach(\Botble\Ecommerce\Enums\OrderCancellationReasonEnum::values() as $reasonValue)
+                                <option value="{{ $reasonValue }}">{{ \Botble\Ecommerce\Enums\OrderCancellationReasonEnum::getLabel($reasonValue) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div id="bdcm-cancel-desc-wrap" class="mb-3" style="display:none;">
+                        <label class="form-label" style="font-size:13px;">বিস্তারিত লিখুন</label>
+                        <textarea id="bdcm-cancel-desc" class="form-control form-control-sm"
+                                  rows="2" placeholder="বাতিলের কারণ বিস্তারিত লিখুন..."></textarea>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" id="bdcm-btn-cancel-confirm"
+                                class="btn btn-danger btn-sm flex-fill">
+                            <x-core::icon name="ti ti-trash" class="me-1" />
+                            নিশ্চিত করুন
+                        </button>
+                        <button type="button" id="bdcm-btn-cancel-abort"
+                                class="btn btn-outline-secondary btn-sm">
+                            বাদ দিন
+                        </button>
+                    </div>
+                </div>
+
+                {{-- Result message --}}
+                <div id="bdcm-action-result" class="mt-3" style="display:none;"></div>
+
+            </div>
+        </div>
+    </div>
+</div>
 
 {{ $dataTable->scripts() }}
 @include('plugins/steadfast::coupons.partials.print-modal')
