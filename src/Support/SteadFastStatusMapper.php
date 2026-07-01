@@ -30,6 +30,14 @@ class SteadFastStatusMapper
             'hold' => CourierStatusEnum::OnHold,
             'on_hold' => CourierStatusEnum::OnHold,
             'failed', 'error', 'delivery_failed' => CourierStatusEnum::Failed,
+            // SteadFast real API vocabulary (webhook tracking_update stages).
+            'in_review', 'pickup_requested' => CourierStatusEnum::SentToCourier,
+            'assigned_to_rider', 'rider_assigned' => CourierStatusEnum::OutForDelivery,
+            // Approval-pending statuses roll up to their base status.
+            'delivered_approval_pending' => CourierStatusEnum::Delivered,
+            'partial_delivered_approval_pending' => CourierStatusEnum::PartialDelivered,
+            'cancelled_approval_pending' => CourierStatusEnum::Cancelled,
+            'unknown_approval_pending' => CourierStatusEnum::Unknown,
             default => CourierStatusEnum::Unknown,
         };
     }

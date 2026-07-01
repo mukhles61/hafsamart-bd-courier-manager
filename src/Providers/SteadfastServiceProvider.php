@@ -9,6 +9,7 @@ use Khairulkabir\Steadfast\Models\Steadfast;
 use Botble\Base\Facades\PanelSectionManager;
 use Botble\Setting\PanelSections\SettingOthersPanelSection;
 use Botble\Base\PanelSections\PanelSectionItem;
+use Khairulkabir\Steadfast\Console\Commands\BackfillCourierStatusCommand;
 use Khairulkabir\Steadfast\Console\Commands\DebugCourierStatusMappingCommand;
 use Khairulkabir\Steadfast\Console\Commands\RedxCourierCommand;
 use Khairulkabir\Steadfast\Console\Commands\SyncCourierStatusCommand;
@@ -63,6 +64,7 @@ class SteadfastServiceProvider extends ServiceProvider
         $this->app->bind(HandleCheckoutOrderData::class, BuyerWiseCheckoutOrderData::class);
 
         $this->commands([
+            BackfillCourierStatusCommand::class,
             DebugCourierStatusMappingCommand::class,
             RedxCourierCommand::class,
             SyncCourierStatusCommand::class,

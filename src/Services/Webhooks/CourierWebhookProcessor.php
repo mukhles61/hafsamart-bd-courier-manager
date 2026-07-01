@@ -13,6 +13,7 @@ use Khairulkabir\Steadfast\Services\Couriers\CarryBeeStatusMapper;
 use Khairulkabir\Steadfast\Services\CourierTimelineService;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
 use Khairulkabir\Steadfast\Support\RedxStatusMapper;
+use Khairulkabir\Steadfast\Support\SteadFastStatusMapper;
 
 class CourierWebhookProcessor
 {
@@ -21,6 +22,7 @@ class CourierWebhookProcessor
         protected CourierTimelineService $timelineService,
         protected RedxStatusMapper $redxStatusMapper,
         protected CarryBeeStatusMapper $carryBeeStatusMapper,
+        protected SteadFastStatusMapper $steadFastStatusMapper,
         protected \Khairulkabir\Steadfast\Services\PaymentAutomationService $paymentAutomationService
     )
     {
@@ -28,13 +30,22 @@ class CourierWebhookProcessor
 
     public function processSteadFast(array $payload): CourierWebhookLog
     {
+        // Some SteadFast tracking_update notifications carry the delivery stage in
+        // tracking_message instead of a status field, so fall back to it.
+        $rawStatus = $this->stringValue($payload['status'] ?? null)
+            ?: $this->stringValue($payload['tracking_message'] ?? null);
+        $normalized = $this->normalizeSteadFastStatus($rawStatus);
+
         return $this->process('steadfast', [
             'event' => (string) ($payload['notification_type'] ?? 'delivery_status'),
             'consignment_id' => $this->stringValue($payload['consignment_id'] ?? null),
             'merchant_order_id' => $this->stringValue($payload['invoice'] ?? $payload['merchant_order_id'] ?? null),
-            'status' => $this->normalizeSteadFastStatus($payload['status'] ?? null),
-            'has_status' => array_key_exists('status', $payload),
-            'raw_status' => $this->stringValue($payload['status'] ?? null),
+            'status' => $normalized,
+            // Only treat a tracking_message-derived value as a status when it resolves
+            // to a known status; free-text messages stay Unknown and never overwrite.
+            'has_status' => array_key_exists('status', $payload)
+                || $normalized !== CourierStatusEnum::Unknown->value,
+            'raw_status' => $rawStatus,
             'tracking_message' => $this->stringValue($payload['tracking_message'] ?? null),
             'updated_at' => $this->dateValue($payload['updated_at'] ?? null),
             'payload' => $this->maskSensitivePayload($payload),
@@ -141,7 +152,7 @@ class CourierWebhookProcessor
                     $this->timelineService->recordWebhookEvent($courier, $payload, [
                         'event_key' => $data['event'] ?? ($newStatus ?: CourierStatusEnum::Unknown->value),
                         'normalized_status' => $newStatus ?: CourierStatusEnum::Unknown->value,
-                        'raw_status' => $data['raw_status'] ?? null,
+                        'raw_status' => $data['raw_status'] ?: $newStatus,
                         'tracking_id' => $data['consignment_id'] ?? null,
                         'invoice_number' => $data['merchant_order_id'] ?? null,
                         'tracking_message' => $data['tracking_message'] ?? null,
@@ -181,7 +192,7 @@ class CourierWebhookProcessor
                         'courier_order' => $parcel,
                         'event_key' => $data['event'] ?? ($newStatus ?: CourierStatusEnum::Unknown->value),
                         'normalized_status' => $newStatus ?: $oldStatus ?: CourierStatusEnum::Unknown->value,
-                        'raw_status' => $data['raw_status'] ?? null,
+                        'raw_status' => $data['raw_status'] ?: ($newStatus ?: $oldStatus),
                         'tracking_message' => $data['tracking_message'] ?? null,
                         'description' => $data['tracking_message'] ?? 'Webhook received without status change.',
                         'occurred_at' => $data['updated_at'] ?? null,
@@ -274,18 +285,14 @@ class CourierWebhookProcessor
             ->first();
     }
 
-    protected function normalizeSteadFastStatus(mixed $status): string
+    protected function normalizeSteadFastStatus(?string $status): string
     {
-        $status = str_replace([' ', '-'], '_', strtolower(trim((string) $status)));
+        if (empty($status)) {
+            return CourierStatusEnum::Unknown->value;
+        }
 
-        return match ($status) {
-            'pending' => CourierStatusEnum::Pending->value,
-            'delivered' => CourierStatusEnum::Delivered->value,
-            'partial_delivered' => CourierStatusEnum::PartialDelivered->value,
-            'cancelled', 'canceled' => CourierStatusEnum::Returned->value,
-            'unknown', '' => CourierStatusEnum::Unknown->value,
-            default => $status ?: CourierStatusEnum::Unknown->value,
-        };
+        // Delegate to the canonical mapper (same path as scheduled API sync).
+        return $this->steadFastStatusMapper->map($status);
     }
 
     protected function normalizePathaoStatus(string $event, mixed $status = null): string
@@ -308,7 +315,16 @@ class CourierWebhookProcessor
             'order.on-hold' => CourierStatusEnum::OnHold->value,
             default => match ($status) {
                 'delivered' => CourierStatusEnum::Delivered->value,
+                'partial_delivered' => CourierStatusEnum::PartialDelivered->value,
                 'pending' => CourierStatusEnum::Pending->value,
+                'cancelled', 'canceled' => CourierStatusEnum::Cancelled->value,
+                'returned' => CourierStatusEnum::Returned->value,
+                'in_transit' => CourierStatusEnum::InTransit->value,
+                'picked', 'picked_up' => CourierStatusEnum::Picked->value,
+                'out_for_delivery' => CourierStatusEnum::OutForDelivery->value,
+                'on_hold', 'hold' => CourierStatusEnum::OnHold->value,
+                'failed', 'delivery_failed' => CourierStatusEnum::Failed->value,
+                'sent_to_courier', 'confirmed' => CourierStatusEnum::SentToCourier->value,
                 default => CourierStatusEnum::Unknown->value,
             },
         };

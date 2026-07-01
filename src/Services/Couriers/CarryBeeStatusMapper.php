@@ -59,6 +59,9 @@ class CarryBeeStatusMapper
             'exchange' => CourierStatusEnum::OnHold->value,
             'order paid',
             'paid' => CourierStatusEnum::Unknown->value,
+            'pending' => CourierStatusEnum::Pending->value,
+            'confirmed' => CourierStatusEnum::Confirmed->value,
+            'processing' => CourierStatusEnum::Confirmed->value,
             default => CourierStatusEnum::Unknown->value,
         };
     }
