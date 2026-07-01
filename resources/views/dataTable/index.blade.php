@@ -1400,7 +1400,7 @@
                     <thead>
                         <tr>
                             <th><input class="form-check-input m-0 align-middle table-check-all" style="display:block" name="all_checkboxes" type="checkbox"></th>
-                            <th><i class="fa fa-receipt text-muted me-1"></i><span class="bdcm-th-text-optional">Order</span></th>
+                            <th style="min-width:160px;"><i class="fa fa-receipt text-muted me-1"></i><span class="bdcm-th-text-optional">Order</span></th>
                             <th><i class="fa fa-user text-muted me-1"></i><span class="bdcm-th-text-optional">Customer</span></th>
                             <th><i class="fa fa-phone text-muted me-1"></i><span class="bdcm-th-text-optional">Phone</span></th>
                             <th><i class="fa fa-calendar text-muted me-1"></i><span class="bdcm-th-text-optional">Date</span></th>
@@ -1435,7 +1435,7 @@
                                     $quickTrackingId = $item->tracking_code ?: $item->steadfast_consignment_id ?: '-';
                                 @endphp
                                 <td>
-                                    <div class="d-flex align-items-center gap-2">
+                                    <div class="d-flex align-items-center gap-1 flex-wrap">
                                         <button
                                             type="button"
                                             class="bdcm-order-quick-link"
@@ -1494,7 +1494,7 @@
                                                 data-confirm-payment-url="{{ route('orders.confirm-payment', $item->id) }}"
                                                 data-cancel-url="{{ route('orders.cancel', $item->id) }}"
                                                 title="অর্ডার অ্যাকশন"
-                                                style="width:28px;height:28px;border:1px solid #d1d5db;border-radius:6px;background:#f9fafb;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">
+                                                style="width:24px;height:24px;border:1px solid #d1d5db;border-radius:6px;background:#f9fafb;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">
                                             <x-core::icon name="ti ti-settings-2" style="font-size:14px;" />
                                         </button>
                                     </div>
@@ -1669,7 +1669,7 @@
                                    
                                 </td>
                                 <td class="text-center" ><span class="bdcm-tracking-value" title="{{ $quickTrackingId }}">{{ $quickTrackingId }}</span></td>
-                                <td class="text-center" style="white-space: nowrap;" >
+                                <td class="text-center" style="white-space:normal;min-width:120px;" >
                                     @php
                                         $rawDeliveryStatus = (string) ($item->raw_courier_status ?: $item->stdf_delivery_status ?: '');
                                         $rawDeliveryKey = strtolower(str_replace([' ', '-'], '_', trim($rawDeliveryStatus)));
@@ -1680,7 +1680,25 @@
                                             ? ((string) ($item->courier_status ?: '') ?: ($normalizedStatusByRaw[$rawDeliveryKey] ?? 'sent_to_courier'))
                                             : ($normalizedOrderStatus === 'confirmed' || $normalizedOrderStatus === 'pending' ? $normalizedOrderStatus : null);
                                         $deliveryMeta = $normalizedDeliveryStatus ? ($courierStatusMeta[$normalizedDeliveryStatus] ?? null) : null;
+                                        $isCancelled = strtolower((string) $item->status) === 'canceled';
+                                        $cancelHistory = $isCancelled ? optional($item->histories)->first() : null;
+                                        $cancelledBy = $cancelHistory ? (optional(optional($cancelHistory)->user)->name ?? 'Admin') : null;
+                                        $cancelReason = $isCancelled ? ($item->cancellation_reason_message ?? 'Cancelled') : null;
                                     @endphp
+                                    @if ($isCancelled)
+                                    <div>
+                                        <span class="badge bg-danger-lt text-danger">
+                                            <x-core::icon name="ti ti-x" style="font-size:11px;" />
+                                            বাতিল
+                                        </span>
+                                        @if ($cancelReason)
+                                            <div class="text-muted mt-1" style="font-size:11px;white-space:normal;max-width:140px;">{{ $cancelReason }}</div>
+                                        @endif
+                                        @if ($cancelledBy)
+                                            <div class="text-muted" style="font-size:10px;">by {{ $cancelledBy }}</div>
+                                        @endif
+                                    </div>
+                                    @else
                                     <span class="status-icon">
                                         @if (in_array($normalizedDeliveryStatus, ['failed'], true) || in_array($rawDeliveryKey, ['error', 'failed'], true))
                                             @if ($deliveryMeta)
@@ -1700,6 +1718,7 @@
 
                                         @endif
                                     </span>
+                                    @endif
                                 </td>
 
 
@@ -2142,6 +2161,12 @@
                                 class="btn btn-outline-secondary btn-sm">
                             বাদ দিন
                         </button>
+                    </div>
+                    <div class="mt-2 p-2 rounded" style="background:#fff3cd;border:1px solid #ffc107;font-size:12px;">
+                        <x-core::icon name="ti ti-alert-triangle" class="text-warning me-1" />
+                        <strong>প্রতারক বায়ার?</strong>
+                        কারণে "Other" সিলেক্ট করে বিস্তারিতে লিখুন।
+                        Fraud Check এ phone number দিয়ে চেক করুন।
                     </div>
                 </div>
 

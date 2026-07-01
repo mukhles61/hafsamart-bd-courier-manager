@@ -53,6 +53,9 @@ class Steadfast extends BaseModel
         // so a multi-product order appears multiple times in the list. The joined
         // product_name column was never consumed by the listing view.
         $query = Order::leftJoin('steadfasts', 'ec_orders.id', '=', 'steadfasts.order_id')
+            ->with(['histories' => function ($query) {
+                $query->where('action', 'cancel_order')->latest();
+            }])
             ->select(
                 'ec_orders.*',
                 'steadfasts.steadfast_amount',
