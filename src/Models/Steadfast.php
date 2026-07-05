@@ -4,6 +4,7 @@ namespace Khairulkabir\Steadfast\Models;
 use Botble\Base\Casts\SafeContent;
 use Botble\Base\Enums\BaseStatusEnum;
 use Botble\Base\Models\BaseModel;
+use Botble\Ecommerce\Enums\OrderStatusEnum;
 use Botble\Ecommerce\Models\Order;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Collection;
@@ -130,7 +131,8 @@ class Steadfast extends BaseModel
                         ->orWhere(function ($query) {
                             $query
                                 ->where('steadfasts.steadfast_is_sent', true)
-                                ->where(DB::raw('LOWER(steadfasts.courier_status)'), CourierStatusEnum::Pending->value);
+                                ->where(DB::raw('LOWER(steadfasts.courier_status)'), CourierStatusEnum::Pending->value)
+                                ->whereNotIn('ec_orders.status', [OrderStatusEnum::COMPLETED, OrderStatusEnum::CANCELED]);
                         });
                 });
             } elseif ($normalizedStatus === CourierStatusEnum::Confirmed->value) {

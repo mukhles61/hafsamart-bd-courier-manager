@@ -249,6 +249,14 @@ class SteadfastController extends BaseController
                 CASE
                     WHEN COALESCE(steadfasts.steadfast_is_sent, 0) = 0 AND ec_orders.status = ? THEN ?
                     WHEN COALESCE(steadfasts.steadfast_is_sent, 0) = 0 AND ec_orders.status IN (?, ?) THEN ?
+                    WHEN COALESCE(steadfasts.steadfast_is_sent, 0) = 0 AND ec_orders.status = ? THEN ?
+                    WHEN COALESCE(steadfasts.steadfast_is_sent, 0) = 0 AND ec_orders.status = ? THEN ?
+                    WHEN COALESCE(steadfasts.steadfast_is_sent, 0) = 1
+                        AND ec_orders.status = ?
+                        AND LOWER(COALESCE(NULLIF(steadfasts.courier_status, ''), NULLIF(steadfasts.stdf_delivery_status, ''), ?)) = ? THEN ?
+                    WHEN COALESCE(steadfasts.steadfast_is_sent, 0) = 1
+                        AND ec_orders.status = ?
+                        AND LOWER(COALESCE(NULLIF(steadfasts.courier_status, ''), NULLIF(steadfasts.stdf_delivery_status, ''), ?)) = ? THEN ?
                     WHEN COALESCE(steadfasts.steadfast_is_sent, 0) = 1 THEN LOWER(COALESCE(NULLIF(steadfasts.courier_status, ''), NULLIF(steadfasts.stdf_delivery_status, ''), ?))
                     ELSE ?
                 END as lifecycle_status,
@@ -259,6 +267,18 @@ class SteadfastController extends BaseController
                 CourierStatusEnum::Confirmed->value,
                 'processing',
                 CourierStatusEnum::Confirmed->value,
+                OrderStatusEnum::CANCELED,
+                CourierStatusEnum::Cancelled->value,
+                OrderStatusEnum::COMPLETED,
+                CourierStatusEnum::Delivered->value,
+                OrderStatusEnum::CANCELED,
+                CourierStatusEnum::Unknown->value,
+                CourierStatusEnum::Pending->value,
+                CourierStatusEnum::Cancelled->value,
+                OrderStatusEnum::COMPLETED,
+                CourierStatusEnum::Unknown->value,
+                CourierStatusEnum::Pending->value,
+                CourierStatusEnum::Delivered->value,
                 CourierStatusEnum::Unknown->value,
                 CourierStatusEnum::Pending->value,
             ])
