@@ -276,8 +276,14 @@
                             {{-- Metadata collapse row --}}
                             @if(!empty($log->metadata))
                             <tr class="collapse" id="log-detail-{{ $log->id }}">
-                                <td colspan="10" style="padding:12px 16px; background:var(--tblr-bg-surface-secondary);">
-                                    <pre style="font-size:11px; margin:0; white-space:pre-wrap; word-break:break-all; max-height:200px; overflow-y:auto; background:transparent;">{{ json_encode($log->metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
+                                <td colspan="10" style="padding:0;">
+                                    <div style="background:#f8f9fa; border-top:1px solid #e9ecef;
+                                                border-bottom:1px solid #e9ecef; padding:12px 16px;">
+                                        <pre style="font-size:11px; margin:0; white-space:pre-wrap;
+                                                    word-break:break-all; max-height:200px; overflow-y:auto;
+                                                    color:#212529; background:transparent;
+                                                    font-family:monospace; line-height:1.5;">{{ json_encode($log->metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
+                                    </div>
                                 </td>
                             </tr>
                             @endif
