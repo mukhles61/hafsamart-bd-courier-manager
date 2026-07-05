@@ -150,7 +150,8 @@ class Steadfast extends BaseModel
                         ->orWhere(function ($query) {
                             $query
                                 ->where('steadfasts.steadfast_is_sent', true)
-                                ->where(DB::raw('LOWER(steadfasts.courier_status)'), CourierStatusEnum::Confirmed->value);
+                                ->where(DB::raw('LOWER(steadfasts.courier_status)'), CourierStatusEnum::Confirmed->value)
+                                ->where('ec_orders.status', '!=', OrderStatusEnum::CANCELED);
                         });
                 });
             } else {
@@ -171,11 +172,30 @@ class Steadfast extends BaseModel
                     $aliases = [$normalizedStatus];
                 }
 
-                $query->where('steadfasts.steadfast_is_sent', true)
-                    ->whereIn(
-                        DB::raw("LOWER(COALESCE(NULLIF(steadfasts.courier_status, ''), NULLIF(steadfasts.stdf_delivery_status, ''), 'unknown'))"),
-                        $aliases
-                    );
+                if ($normalizedStatus === CourierStatusEnum::Cancelled->value) {
+                    // Cancelled must also match orders cancelled in Botble ('canceled')
+                    // even when the parcel was never sent or the courier stage never
+                    // reached a cancelled status — mirrors the KPI card count.
+                    $query->where(function ($query) use ($aliases) {
+                        $query
+                            ->where(function ($query) use ($aliases) {
+                                $query
+                                    ->where('steadfasts.steadfast_is_sent', true)
+                                    ->whereIn(
+                                        DB::raw("LOWER(COALESCE(NULLIF(steadfasts.courier_status, ''), NULLIF(steadfasts.stdf_delivery_status, ''), 'unknown'))"),
+                                        $aliases
+                                    );
+                            })
+                            ->orWhere('ec_orders.status', OrderStatusEnum::CANCELED);
+                    });
+                } else {
+                    $query->where('steadfasts.steadfast_is_sent', true)
+                        ->whereIn(
+                            DB::raw("LOWER(COALESCE(NULLIF(steadfasts.courier_status, ''), NULLIF(steadfasts.stdf_delivery_status, ''), 'unknown'))"),
+                            $aliases
+                        )
+                        ->where('ec_orders.status', '!=', OrderStatusEnum::CANCELED);
+                }
             }
         } elseif (! empty($filters['delivery_statuses']) && is_array($filters['delivery_statuses'])) {
             $statuses = array_values(array_filter(
