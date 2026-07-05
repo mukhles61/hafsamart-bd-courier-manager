@@ -1,118 +1,304 @@
 @extends('core/base::layouts.master')
-
 @section('content')
-    @include('plugins/steadfast::partial.css')
+@include('plugins/steadfast::partial.css')
 
-    <style>
-        .bd-courier-manager-page.bdcm-page { display: grid; gap: 18px; }
-        .bd-courier-manager-page .bdcm-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-        .bd-courier-manager-page .bdcm-title { margin: 0; font-size: 24px; font-weight: 700; color: #0f172a; }
-        .bd-courier-manager-page .bdcm-subtitle { margin-top: 6px; color: #64748b; }
-        .bd-courier-manager-page .bdcm-card { background: #fff; border: 1px solid #dbe3ef; border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 23, 42, .04); }
-        .bd-courier-manager-page .bdcm-card-body { padding: 18px; }
-        .bd-courier-manager-page .bdcm-filter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end; }
-        .bd-courier-manager-page .bdcm-input { width: 100%; min-height: 40px; border: 1px solid #dbe3ef; border-radius: 6px; padding: 8px 12px; }
-        .bd-courier-manager-page .bdcm-table { width: 100%; border-collapse: collapse; }
-        .bd-courier-manager-page .bdcm-table th, .bd-courier-manager-page .bdcm-table td { padding: 12px 10px; border-bottom: 1px solid #edf2f7; vertical-align: top; }
-        .bd-courier-manager-page .bdcm-table th { color: #475569; font-size: 12px; text-transform: uppercase; background: #f8fafc; }
-        .bd-courier-manager-page .bdcm-pill { display: inline-flex; align-items: center; min-height: 24px; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; background: #e0f2fe; color: #0369a1; }
-        .bd-courier-manager-page .bdcm-pill-green { background: #dcfce7; color: #15803d; }
-        .bd-courier-manager-page .bdcm-pill-red { background: #fee2e2; color: #b91c1c; }
-        .bd-courier-manager-page .bdcm-muted { color: #64748b; }
-        .bd-courier-manager-page .bdcm-details { max-width: 320px; white-space: pre-wrap; word-break: break-word; }
-        @media (max-width: 1100px) { .bd-courier-manager-page .bdcm-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bd-courier-manager-page .bdcm-card-body { overflow-x: auto; } }
-        @media (max-width: 767px) { .bd-courier-manager-page .bdcm-header, .bd-courier-manager-page .bdcm-filter { display: grid; grid-template-columns: 1fr; } .bd-courier-manager-page .btn { width: 100%; } .bd-courier-manager-page .bdcm-table { min-width: 980px; } }
-    </style>
-
-    <div class="bd-courier-manager-page bdcm-page">
-        <div class="bdcm-header">
-            <div>
-                <h1 class="bdcm-title">Payment Logs</h1>
-                <div class="bdcm-subtitle">Auto payment confirmation success, skipped, and failed actions.</div>
-            </div>
-            <a class="btn btn-primary" href="{{ route('steadfast.payment-automation.index') }}">Payment Automation</a>
-        </div>
-
-        <div class="bdcm-card">
-            <div class="bdcm-card-body">
-                <form class="bdcm-filter" method="GET" action="{{ route('steadfast.payment-logs.index') }}">
-                    <div><label class="form-label">Search</label><input class="bdcm-input" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Order, tracking, consignment"></div>
-                    <div><label class="form-label">Date From</label><input class="bdcm-input" type="date" name="date_from" value="{{ $filters['date_from'] ?? '' }}"></div>
-                    <div><label class="form-label">Date To</label><input class="bdcm-input" type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}"></div>
-                    <div>
-                        <label class="form-label">Action</label>
-                        <select class="bdcm-input" name="action">
-                            <option value="">All</option>
-                            @foreach(['auto_confirm', 'skipped', 'failed'] as $action)
-                                <option value="{{ $action }}" @selected(($filters['action'] ?? '') === $action)>{{ str_replace('_', ' ', ucfirst($action)) }}</option>
-                            @endforeach
-                        </select>
+<div class="page-wrapper">
+    <div class="page-header d-print-none">
+        <div class="container-xl">
+            <div class="row g-2 align-items-center">
+                <div class="col">
+                    <h2 class="page-title">Payment Logs</h2>
+                    <div class="text-muted mt-1" style="font-size:13px;">
+                        Auto payment confirmation success, skipped, and failed actions.
                     </div>
-                    <div>
-                        <label class="form-label">Reason</label>
-                        <select class="bdcm-input" name="reason">
-                            <option value="">All</option>
-                            @foreach(['auto_confirm_success', 'setting_disabled', 'not_new_status_update', 'not_delivered', 'not_cod', 'already_paid', 'order_cancelled', 'order_returned', 'partial_delivered_not_allowed', 'dry_run', 'botble_confirm_failed'] as $reason)
-                                <option value="{{ $reason }}" @selected(($filters['reason'] ?? '') === $reason)>{{ str_replace('_', ' ', $reason) }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div><label class="form-label">Courier</label><input class="bdcm-input" name="courier" value="{{ $filters['courier'] ?? '' }}" placeholder="steadfast"></div>
-                    <div>
-                        <label class="form-label">Trigger Source</label>
-                        <select class="bdcm-input" name="trigger_source">
-                            <option value="">All</option>
-                            @foreach(['webhook', 'manual_sync', 'bulk_sync', 'system'] as $source)
-                                <option value="{{ $source }}" @selected(($filters['trigger_source'] ?? '') === $source)>{{ str_replace('_', ' ', ucfirst($source)) }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <button class="btn btn-primary" type="submit">Filter</button>
-                        <a class="btn btn-secondary" href="{{ route('steadfast.payment-logs.index') }}">Reset</a>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <div class="bdcm-card">
-            <div class="bdcm-card-body">
-                <table class="bdcm-table">
-                    <thead>
-                        <tr>
-                            <th>Date/Time</th>
-                            <th>Order</th>
-                            <th>Courier</th>
-                            <th>Tracking/Consignment</th>
-                            <th>Courier Status</th>
-                            <th>Payment</th>
-                            <th>Action</th>
-                            <th>Reason</th>
-                            <th>Source</th>
-                            <th>Details</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    @forelse($logs as $log)
-                        <tr>
-                            <td>{{ $log->created_at?->format('d M Y, h:i A') }}</td>
-                            <td>{{ $log->order_code ?: ($log->order_id ? '#' . $log->order_id : '-') }}</td>
-                            <td>{{ $log->courier ?: '-' }}</td>
-                            <td>{{ $log->tracking_code ?: $log->consignment_id ?: '-' }}</td>
-                            <td>{{ $log->courier_status ?: '-' }}</td>
-                            <td>{{ $log->old_payment_status ?: '-' }} -> {{ $log->new_payment_status ?: '-' }}</td>
-                            <td><span class="bdcm-pill {{ $log->action === 'auto_confirm' ? 'bdcm-pill-green' : ($log->action === 'failed' ? 'bdcm-pill-red' : '') }}">{{ str_replace('_', ' ', $log->action) }}</span></td>
-                            <td>{{ $log->reason ?: '-' }}</td>
-                            <td>{{ $log->trigger_source ?: '-' }}</td>
-                            <td><div class="bdcm-details">{{ $log->metadata ? json_encode($log->metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '-' }}</div></td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="10">No payment logs found.</td></tr>
-                    @endforelse
-                    </tbody>
-                </table>
-                <div class="mt-3">{{ $logs->links() }}</div>
+                </div>
+                <div class="col-auto ms-auto">
+                    <a href="{{ route('steadfast.payment-automation.index') }}"
+                       class="btn btn-outline-primary">
+                        <x-core::icon name="ti ti-settings" class="me-1" />
+                        Payment Automation
+                    </a>
+                </div>
             </div>
         </div>
     </div>
+
+    <div class="page-body">
+        <div class="container-xl">
+
+            {{-- Filter Card --}}
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <x-core::icon name="ti ti-filter" class="me-2 text-muted" />
+                        Filter Logs
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <form method="GET" action="{{ route('steadfast.payment-logs.index') }}">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-4">
+                                <label class="form-label">Search</label>
+                                <input type="text" name="search" class="form-control"
+                                       placeholder="Order, tracking, consignment"
+                                       value="{{ $filters['search'] ?? '' }}">
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label">Date From</label>
+                                <input type="date" name="date_from" class="form-control"
+                                       value="{{ $filters['date_from'] ?? '' }}">
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label">Date To</label>
+                                <input type="date" name="date_to" class="form-control"
+                                       value="{{ $filters['date_to'] ?? '' }}">
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label">Action</label>
+                                <select name="action" class="form-select">
+                                    <option value="">All</option>
+                                    <option value="auto_confirm" {{ ($filters['action'] ?? '') === 'auto_confirm' ? 'selected' : '' }}>Auto Confirm</option>
+                                    <option value="skipped" {{ ($filters['action'] ?? '') === 'skipped' ? 'selected' : '' }}>Skipped</option>
+                                    <option value="failed" {{ ($filters['action'] ?? '') === 'failed' ? 'selected' : '' }}>Failed</option>
+                                </select>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label">Courier</label>
+                                <select name="courier" class="form-select">
+                                    <option value="">All</option>
+                                    @foreach(['steadfast','pathao','redx','carrybee','ecourier'] as $c)
+                                    <option value="{{ $c }}" {{ ($filters['courier'] ?? '') === $c ? 'selected' : '' }}>
+                                        {{ ucfirst($c) }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <label class="form-label">Reason</label>
+                                <select name="reason" class="form-select">
+                                    <option value="">All</option>
+                                    @foreach([
+                                        'auto_confirm_success' => 'Auto Confirm Success',
+                                        'setting_disabled' => 'Setting Disabled',
+                                        'not_new_status_update' => 'Not New Status',
+                                        'not_delivered' => 'Not Delivered',
+                                        'not_cod' => 'Not COD',
+                                        'already_paid' => 'Already Paid',
+                                        'order_cancelled' => 'Order Cancelled',
+                                        'order_returned' => 'Order Returned',
+                                        'partial_delivered_not_allowed' => 'Partial Delivered',
+                                        'dry_run' => 'Dry Run',
+                                        'botble_confirm_failed' => 'Confirm Failed',
+                                    ] as $val => $label)
+                                    <option value="{{ $val }}" {{ ($filters['reason'] ?? '') === $val ? 'selected' : '' }}>
+                                        {{ $label }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <label class="form-label">Trigger Source</label>
+                                <select name="trigger_source" class="form-select">
+                                    <option value="">All</option>
+                                    @foreach(['webhook' => 'Webhook', 'manual_sync' => 'Manual Sync', 'bulk_sync' => 'Bulk Sync', 'system' => 'System'] as $val => $label)
+                                    <option value="{{ $val }}" {{ ($filters['trigger_source'] ?? '') === $val ? 'selected' : '' }}>
+                                        {{ $label }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12 d-flex gap-2 justify-content-end">
+                                <a href="{{ route('steadfast.payment-logs.index') }}"
+                                   class="btn btn-outline-secondary">
+                                    <x-core::icon name="ti ti-refresh" class="me-1" />
+                                    Reset
+                                </a>
+                                <button type="submit" class="btn btn-primary">
+                                    <x-core::icon name="ti ti-filter" class="me-1" />
+                                    Filter
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            {{-- Logs Table --}}
+            <div class="card">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <h3 class="card-title mb-0">
+                        <x-core::icon name="ti ti-history" class="me-2 text-muted" />
+                        Log Entries
+                    </h3>
+                    <span class="text-muted" style="font-size:13px;">
+                        {{ $logs->total() }} records
+                    </span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-vcenter table-hover card-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="min-width:110px;">Date/Time</th>
+                                <th>Order</th>
+                                <th>Courier</th>
+                                <th>Tracking</th>
+                                <th>Status</th>
+                                <th>Payment</th>
+                                <th>Action</th>
+                                <th>Reason</th>
+                                <th>Source</th>
+                                <th style="min-width:80px;">Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($logs as $log)
+                            <tr>
+                                {{-- Date --}}
+                                <td>
+                                    <div style="font-size:12px;">
+                                        {{ \Carbon\Carbon::parse($log->created_at)->format('d M Y') }}
+                                    </div>
+                                    <div class="text-muted" style="font-size:11px;">
+                                        {{ \Carbon\Carbon::parse($log->created_at)->format('h:i A') }}
+                                    </div>
+                                </td>
+
+                                {{-- Order --}}
+                                <td>
+                                    @if($log->order_id)
+                                    <a href="{{ route('orders.edit', $log->order_id) }}"
+                                       class="fw-semibold text-primary" style="font-size:13px;">
+                                        {{ $log->order_code }}
+                                    </a>
+                                    @else
+                                    <span class="text-muted">{{ $log->order_code ?? '-' }}</span>
+                                    @endif
+                                </td>
+
+                                {{-- Courier --}}
+                                <td>
+                                    <span class="badge bg-secondary-lt text-secondary" style="font-size:11px;">
+                                        {{ ucfirst($log->courier ?? '-') }}
+                                    </span>
+                                </td>
+
+                                {{-- Tracking --}}
+                                <td>
+                                    <div style="font-size:11px; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
+                                         title="{{ $log->tracking_code ?? $log->consignment_id }}">
+                                        {{ $log->tracking_code ?? $log->consignment_id ?? '-' }}
+                                    </div>
+                                </td>
+
+                                {{-- Courier Status --}}
+                                <td>
+                                    @php
+                                        $statusColors = [
+                                            'delivered' => 'bg-success-lt text-success',
+                                            'pending' => 'bg-warning-lt text-warning',
+                                            'cancelled' => 'bg-danger-lt text-danger',
+                                            'returned' => 'bg-danger-lt text-danger',
+                                            'failed' => 'bg-danger-lt text-danger',
+                                        ];
+                                        $statusColor = $statusColors[$log->courier_status ?? ''] ?? 'bg-secondary-lt text-secondary';
+                                    @endphp
+                                    <span class="badge {{ $statusColor }}" style="font-size:11px;">
+                                        {{ ucfirst(str_replace('_', ' ', $log->courier_status ?? '-')) }}
+                                    </span>
+                                </td>
+
+                                {{-- Payment Change --}}
+                                <td>
+                                    <div class="d-flex align-items-center gap-1" style="font-size:11px;">
+                                        <span class="badge bg-secondary-lt text-secondary">
+                                            {{ $log->old_payment_status ?? '-' }}
+                                        </span>
+                                        @if($log->new_payment_status && $log->new_payment_status !== $log->old_payment_status)
+                                        <x-core::icon name="ti ti-arrow-right" style="font-size:10px;" />
+                                        <span class="badge bg-success-lt text-success">
+                                            {{ $log->new_payment_status }}
+                                        </span>
+                                        @endif
+                                    </div>
+                                </td>
+
+                                {{-- Action --}}
+                                <td>
+                                    @php
+                                        $actionColors = [
+                                            'auto_confirm' => 'bg-success-lt text-success',
+                                            'failed' => 'bg-danger-lt text-danger',
+                                            'skipped' => 'bg-warning-lt text-warning',
+                                        ];
+                                        $actionColor = $actionColors[$log->action ?? ''] ?? 'bg-secondary-lt text-secondary';
+                                    @endphp
+                                    <span class="badge {{ $actionColor }}" style="font-size:11px;">
+                                        {{ ucfirst($log->action ?? '-') }}
+                                    </span>
+                                </td>
+
+                                {{-- Reason --}}
+                                <td>
+                                    <span class="text-muted" style="font-size:11px;">
+                                        {{ str_replace('_', ' ', $log->reason ?? '-') }}
+                                    </span>
+                                </td>
+
+                                {{-- Source --}}
+                                <td>
+                                    <span class="badge bg-info-lt text-info" style="font-size:11px;">
+                                        {{ str_replace('_', ' ', $log->trigger_source ?? '-') }}
+                                    </span>
+                                </td>
+
+                                {{-- Details (collapsible) --}}
+                                <td>
+                                    @if(!empty($log->metadata))
+                                    <button type="button"
+                                            class="btn btn-sm btn-ghost-secondary bdcm-log-detail-btn"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#log-detail-{{ $log->id }}"
+                                            style="font-size:11px; padding:2px 6px;">
+                                        <x-core::icon name="ti ti-code" />
+                                    </button>
+                                    @else
+                                    <span class="text-muted">-</span>
+                                    @endif
+                                </td>
+                            </tr>
+
+                            {{-- Metadata collapse row --}}
+                            @if(!empty($log->metadata))
+                            <tr class="collapse" id="log-detail-{{ $log->id }}">
+                                <td colspan="10" class="bg-light" style="padding:12px 16px;">
+                                    <pre style="font-size:11px; margin:0; white-space:pre-wrap; word-break:break-all; max-height:200px; overflow-y:auto; background:transparent;">{{ json_encode($log->metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
+                                </td>
+                            </tr>
+                            @endif
+                            @empty
+                            <tr>
+                                <td colspan="10" class="text-center py-5">
+                                    <div class="text-muted">
+                                        <x-core::icon name="ti ti-database-off" style="font-size:32px; display:block; margin:0 auto 8px;" />
+                                        No log entries found.
+                                    </div>
+                                </td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                @if($logs->hasPages())
+                <div class="card-footer d-flex align-items-center justify-content-between">
+                    <div class="text-muted" style="font-size:13px;">
+                        Showing {{ $logs->firstItem() }}–{{ $logs->lastItem() }} of {{ $logs->total() }}
+                    </div>
+                    {{ $logs->links() }}
+                </div>
+                @endif
+            </div>
+
+        </div>
+    </div>
+</div>
 @endsection
