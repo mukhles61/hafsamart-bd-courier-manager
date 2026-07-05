@@ -2161,10 +2161,7 @@
                             @foreach($customCancelReasons as $customReason)
                                 <option value="custom:{{ $loop->index }}" data-custom="{{ $customReason }}">{{ $customReason }}</option>
                             @endforeach
-                            {{-- Botble standard reasons --}}
-                            @foreach(\Botble\Ecommerce\Enums\OrderCancellationReasonEnum::values() as $reasonValue)
-                                <option value="{{ $reasonValue }}">{{ \Botble\Ecommerce\Enums\OrderCancellationReasonEnum::getLabel($reasonValue) }}</option>
-                            @endforeach
+                            <option value="other">অন্যান্য (বিস্তারিত লিখুন)</option>
                         </select>
                     </div>
                     <div id="bdcm-cancel-desc-wrap" class="mb-3" style="display:none;">
