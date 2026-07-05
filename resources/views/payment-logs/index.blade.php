@@ -209,15 +209,21 @@
 
                                 {{-- Payment Change --}}
                                 <td>
+                                    @php
+                                        $paymentColors = [
+                                            'completed' => 'bg-success-lt text-success',
+                                            'pending' => 'bg-warning-lt text-warning',
+                                            'failed' => 'bg-danger-lt text-danger',
+                                            'refunding' => 'bg-info-lt text-info',
+                                        ];
+                                        $oldColor = $paymentColors[$log->old_payment_status ?? ''] ?? 'bg-secondary-lt text-secondary';
+                                        $newColor = $paymentColors[$log->new_payment_status ?? ''] ?? 'bg-secondary-lt text-secondary';
+                                    @endphp
                                     <div class="d-flex align-items-center gap-1" style="font-size:11px;">
-                                        <span class="badge bg-secondary-lt text-secondary">
-                                            {{ $log->old_payment_status ?? '-' }}
-                                        </span>
+                                        <span class="badge {{ $oldColor }}">{{ $log->old_payment_status ?? '-' }}</span>
                                         @if($log->new_payment_status && $log->new_payment_status !== $log->old_payment_status)
                                         <x-core::icon name="ti ti-arrow-right" style="font-size:10px;" />
-                                        <span class="badge bg-success-lt text-success">
-                                            {{ $log->new_payment_status }}
-                                        </span>
+                                        <span class="badge {{ $newColor }}">{{ $log->new_payment_status }}</span>
                                         @endif
                                     </div>
                                 </td>
@@ -270,7 +276,7 @@
                             {{-- Metadata collapse row --}}
                             @if(!empty($log->metadata))
                             <tr class="collapse" id="log-detail-{{ $log->id }}">
-                                <td colspan="10" class="bg-light" style="padding:12px 16px;">
+                                <td colspan="10" style="padding:12px 16px; background:var(--tblr-bg-surface-secondary);">
                                     <pre style="font-size:11px; margin:0; white-space:pre-wrap; word-break:break-all; max-height:200px; overflow-y:auto; background:transparent;">{{ json_encode($log->metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
                                 </td>
                             </tr>
