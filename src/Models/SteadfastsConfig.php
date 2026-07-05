@@ -23,6 +23,8 @@ class SteadfastsConfig extends BaseModel
         'auto_payment_confirm_on_delivered_enabled',
         'auto_payment_confirm_cod_only',
         'auto_payment_confirm_statuses',
+        'auto_shipment_on_delivered',
+        'custom_cancel_reasons',
         'public_tracking_enabled',
         'tracking_page_slug',
         'tracking_otp_expiry_minutes',

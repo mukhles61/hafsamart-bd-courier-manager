@@ -2,10 +2,18 @@
 
 namespace Khairulkabir\Steadfast\Services\Webhooks;
 
+use Botble\Ecommerce\Enums\OrderHistoryActionEnum;
+use Botble\Ecommerce\Enums\ShippingStatusEnum;
+use Botble\Ecommerce\Events\ShippingStatusChanged;
+use Botble\Ecommerce\Facades\OrderHelper;
 use Botble\Ecommerce\Models\Order;
+use Botble\Ecommerce\Models\OrderHistory;
+use Botble\Ecommerce\Models\ShipmentHistory;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Khairulkabir\Steadfast\Models\CourierWebhookLog;
 use Khairulkabir\Steadfast\Models\Steadfast;
@@ -215,6 +223,13 @@ class CourierWebhookProcessor
                 'consignment_id' => $data['consignment_id'] ?? null,
                 'dry_run' => (bool) (($payload['bdcm_dry_run'] ?? false) || ($payload['dry_run'] ?? false)),
             ]);
+
+            // Auto-mark Botble shipment as delivered when courier confirms delivery.
+            if ($newStatus === CourierStatusEnum::Delivered->value
+                && ! (($payload['bdcm_dry_run'] ?? false) || ($payload['dry_run'] ?? false))
+            ) {
+                $this->markShipmentDelivered($order);
+            }
         }
 
         return CourierWebhookLog::query()->create([
@@ -234,6 +249,54 @@ class CourierWebhookProcessor
             'error_message' => $errorMessage ?: ($parcel ? null : 'Courier order not found.'),
             'courier_updated_at' => $data['updated_at'] ?? null,
         ]);
+    }
+
+    protected function markShipmentDelivered(Order $order): void
+    {
+        try {
+            if (! $this->paymentAutomationService->settings()->auto_shipment_on_delivered) {
+                return;
+            }
+
+            $shipment = $order->shipment;
+
+            if (! $shipment || ! $shipment->id || (string) $shipment->status === ShippingStatusEnum::DELIVERED) {
+                return;
+            }
+
+            $previousShipment = $shipment->toArray();
+
+            $shipment->status = ShippingStatusEnum::DELIVERED;
+            $shipment->date_shipped = Carbon::now();
+            $shipment->save();
+
+            ShipmentHistory::query()->create([
+                'action' => 'update_status',
+                'description' => trans('plugins/ecommerce::shipping.changed_shipping_status', [
+                    'status' => $shipment->status->label(),
+                ]),
+                'shipment_id' => $shipment->getKey(),
+                'order_id' => $shipment->order_id,
+                'user_id' => 0,
+            ]);
+
+            OrderHistory::query()->create([
+                'action' => OrderHistoryActionEnum::UPDATE_SHIPPING_STATUS,
+                'description' => trans('plugins/ecommerce::shipping.changed_shipping_status', [
+                    'status' => $shipment->status->label(),
+                ]),
+                'order_id' => $shipment->order_id,
+                'user_id' => 0,
+            ]);
+
+            OrderHelper::shippingStatusDelivered($shipment, new Request(), 0);
+
+            event(new ShippingStatusChanged($shipment, $previousShipment));
+        } catch (\Throwable $exception) {
+            Log::warning('Auto shipment delivered failed: ' . $exception->getMessage(), [
+                'order_id' => $order->getKey(),
+            ]);
+        }
     }
 
     protected function findParcel(string $courier, ?string $consignmentId, ?string $merchantOrderId): ?Steadfast

@@ -949,11 +949,11 @@
             .table-has-actions .table {
                 table-layout: fixed;
                 width: 100%;
-                min-width: 1120px;
+                min-width: 1166px;
                 margin-bottom: 0;
             }
             .table-has-actions col.bdcm-col-check { width: 34px; }
-            .table-has-actions col.bdcm-col-order { width: 124px; }
+            .table-has-actions col.bdcm-col-order { width: 170px; }
             .table-has-actions col.bdcm-col-customer { width: 130px; }
             .table-has-actions col.bdcm-col-phone { width: 112px; }
             .table-has-actions col.bdcm-col-date { width: 95px; }
@@ -1161,7 +1161,7 @@
                     display: none;
                 }
                 .table-has-actions .table th { text-align: center; }
-                .table-has-actions .table { min-width: 1120px; }
+                .table-has-actions .table { min-width: 1166px; }
             }
             @media(max-width: 900px) {
                 .bdcm-selected-actions {
@@ -1322,7 +1322,7 @@
                 }
                 .bdcm-orders-page .table-has-actions .table {
                     width: 100% !important;
-                    min-width: 1120px !important;
+                    min-width: 1166px !important;
                     table-layout: fixed !important;
                     border-collapse: collapse !important;
                     border-spacing: 0 !important;
@@ -1400,7 +1400,7 @@
                     <thead>
                         <tr>
                             <th><input class="form-check-input m-0 align-middle table-check-all" style="display:block" name="all_checkboxes" type="checkbox"></th>
-                            <th style="min-width:160px;"><i class="fa fa-receipt text-muted me-1"></i><span class="bdcm-th-text-optional">Order</span></th>
+                            <th style="min-width:200px;"><i class="fa fa-receipt text-muted me-1"></i><span class="bdcm-th-text-optional">Order</span></th>
                             <th><i class="fa fa-user text-muted me-1"></i><span class="bdcm-th-text-optional">Customer</span></th>
                             <th><i class="fa fa-phone text-muted me-1"></i><span class="bdcm-th-text-optional">Phone</span></th>
                             <th><i class="fa fa-calendar text-muted me-1"></i><span class="bdcm-th-text-optional">Date</span></th>
@@ -1435,10 +1435,12 @@
                                     $quickTrackingId = $item->tracking_code ?: $item->steadfast_consignment_id ?: '-';
                                 @endphp
                                 <td>
-                                    <div class="d-flex align-items-center gap-1 flex-wrap">
+                                    <div class="d-flex align-items-center gap-2 flex-nowrap">
                                         <button
                                             type="button"
                                             class="bdcm-order-quick-link"
+                                            title="{{ $item->code }}"
+                                            style="flex:0 1 auto;min-width:0;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
                                             data-bs-toggle="modal"
                                             data-bs-target="#bdcmOrderQuickViewModal"
                                             data-quick-url="{{ route('steadfast.orders.quick-view', $item->id) }}"
@@ -1686,17 +1688,21 @@
                                         $cancelReason = $isCancelled ? ($item->cancellation_reason_message ?? 'Cancelled') : null;
                                     @endphp
                                     @if ($isCancelled)
-                                    <div>
-                                        <span class="badge bg-danger-lt text-danger">
+                                    <div class="text-center">
+                                        <span class="badge bg-danger-lt text-danger bdcm-cancel-badge"
+                                              style="cursor:pointer;"
+                                              title="ক্লিক করুন বিস্তারিত দেখতে">
                                             <x-core::icon name="ti ti-x" style="font-size:11px;" />
                                             বাতিল
                                         </span>
-                                        @if ($cancelReason)
-                                            <div class="text-muted mt-1" style="font-size:11px;white-space:normal;max-width:140px;">{{ $cancelReason }}</div>
-                                        @endif
-                                        @if ($cancelledBy)
-                                            <div class="text-muted" style="font-size:10px;">by {{ $cancelledBy }}</div>
-                                        @endif
+                                        <div class="bdcm-cancel-detail mt-1" style="display:none; white-space:normal; max-width:140px;">
+                                            @if ($cancelReason)
+                                                <div style="font-size:11px; color:#dc2626;">{{ $cancelReason }}</div>
+                                            @endif
+                                            @if ($cancelledBy)
+                                                <div style="font-size:10px; color:#6b7280;">by {{ $cancelledBy }}</div>
+                                            @endif
+                                        </div>
                                     </div>
                                     @else
                                     <span class="status-icon">
@@ -2139,8 +2145,23 @@
                             <x-core::icon name="ti ti-alert-triangle" class="me-1" />
                             বাতিলের কারণ
                         </label>
+                        @php
+                            $steadfastCancelConfig = \Khairulkabir\Steadfast\Models\SteadfastsConfig::query()->first();
+                            $customCancelReasons = collect(
+                                array_filter(
+                                    array_map('trim',
+                                        explode("\n", (string) ($steadfastCancelConfig->custom_cancel_reasons ?? ''))
+                                    )
+                                )
+                            )->values();
+                        @endphp
                         <select id="bdcm-cancel-reason" class="form-select form-select-sm">
                             <option value="">-- কারণ বেছে নিন --</option>
+                            {{-- Custom reasons (submitted as 'other' with description) --}}
+                            @foreach($customCancelReasons as $customReason)
+                                <option value="custom:{{ $loop->index }}" data-custom="{{ $customReason }}">{{ $customReason }}</option>
+                            @endforeach
+                            {{-- Botble standard reasons --}}
                             @foreach(\Botble\Ecommerce\Enums\OrderCancellationReasonEnum::values() as $reasonValue)
                                 <option value="{{ $reasonValue }}">{{ \Botble\Ecommerce\Enums\OrderCancellationReasonEnum::getLabel($reasonValue) }}</option>
                             @endforeach

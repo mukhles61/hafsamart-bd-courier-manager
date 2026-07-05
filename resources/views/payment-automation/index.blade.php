@@ -53,6 +53,32 @@
                             <span class="bdcm-muted">Default on. Non-COD payments are skipped while enabled.</span>
                         </span>
                     </label>
+
+                    <label class="bdcm-setting">
+                        <input type="hidden" name="auto_shipment_on_delivered" value="0">
+                        <input type="checkbox" name="auto_shipment_on_delivered" value="1" @checked(old('auto_shipment_on_delivered', (bool) ($config->auto_shipment_on_delivered ?? false)))>
+                        <span>
+                            <strong>Auto Mark Shipment Delivered</strong>
+                            <span class="bdcm-muted">কুরিয়ার Delivered হলে স্বয়ংক্রিয়ভাবে Botble Shipment Delivered করুন। Order-ও Completed হবে (Botble-এর স্বাভাবিক ফ্লো)।</span>
+                        </span>
+                    </label>
+                </div>
+
+                <div class="bdcm-card" style="box-shadow:none;">
+                    <div class="bdcm-card-body">
+                        <label class="form-label" style="font-weight:700;">
+                            বাতিলের কারণ (কাস্টম)
+                        </label>
+                        <p class="bdcm-muted" style="font-size:13px;">
+                            প্রতিটি কারণ আলাদা লাইনে লিখুন।
+                            "অন্যান্য" অপশন সবসময় থাকবে।
+                            এই কারণগুলো অর্ডার বাতিলের সময় "other" হিসেবে সাবমিট হবে।
+                        </p>
+                        <textarea name="custom_cancel_reasons"
+                                  class="form-control" rows="6"
+                                  placeholder="ফোন বন্ধ&#10;ঠিকানা ভুল&#10;পণ্য নেই&#10;প্রতারক বায়ার">{{ old('custom_cancel_reasons', $config->custom_cancel_reasons ?? '') }}</textarea>
+                        <div class="form-hint mt-1">প্রতিটি কারণ নতুন লাইনে লিখুন</div>
+                    </div>
                 </div>
 
                 <div>

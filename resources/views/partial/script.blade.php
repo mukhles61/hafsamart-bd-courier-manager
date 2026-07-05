@@ -1796,6 +1796,11 @@ function showDropdown(button) {
         return '<span class="badge ' + s[0] + '">' + s[1] + '</span>';
     }
 
+    // Toggle cancel reason detail on badge click
+    $(document).on('click', '.bdcm-cancel-badge', function() {
+        $(this).closest('div').find('.bdcm-cancel-detail').toggle();
+    });
+
     // Open modal
     $(document).on('click', '.bdcm-order-action-btn', function() {
         var btn = $(this);
@@ -1894,11 +1899,19 @@ function showDropdown(button) {
             showResult(false, 'বাতিলের কারণ বেছে নিন।');
             return;
         }
-        var data = { cancellation_reason: reason };
-        if (reason === 'other') {
+        var data = {};
+        if (reason.indexOf('custom:') === 0) {
+            // Custom reason → submit as 'other' with the reason text as description
+            var customText = $('#bdcm-cancel-reason option:selected').data('custom');
+            data.cancellation_reason = 'other';
+            data.cancellation_reason_description = customText;
+        } else if (reason === 'other') {
             var desc = $('#bdcm-cancel-desc').val().trim();
             if (!desc) { showResult(false, 'বিস্তারিত লিখুন।'); return; }
+            data.cancellation_reason = 'other';
             data.cancellation_reason_description = desc;
+        } else {
+            data.cancellation_reason = reason;
         }
         ajaxAction(cancelUrl, data, function() {
             $('#bdcm-action-order-status').html(statusBadge('canceled'));

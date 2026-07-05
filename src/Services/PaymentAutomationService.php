@@ -116,6 +116,8 @@ class PaymentAutomationService
             'auto_payment_confirm_on_delivered_enabled' => (bool) ($data['auto_payment_confirm_on_delivered_enabled'] ?? false),
             'auto_payment_confirm_cod_only' => (bool) ($data['auto_payment_confirm_cod_only'] ?? true),
             'auto_payment_confirm_statuses' => CourierStatusEnum::Delivered->value,
+            'auto_shipment_on_delivered' => (bool) ($data['auto_shipment_on_delivered'] ?? false),
+            'custom_cancel_reasons' => (string) ($data['custom_cancel_reasons'] ?? ''),
         ]);
         $config->save();
     }
