@@ -1751,8 +1751,20 @@ function showDropdown(button) {
                 var newAmount = bdcmParseNumber(response.data.amount);
 
                 // Update the Total cell (display) without reloading the page.
-                if (bdcmDiscountState.row) {
+                if (bdcmDiscountState.row && bdcmDiscountState.row.length) {
                     bdcmDiscountState.row.find('td').last().text(bdcmFormatDisplay(newAmount));
+
+                    // Sync the trigger button's data so reopening the modal shows
+                    // the saved values instead of the page-load ones.
+                    bdcmDiscountState.row.find('.bdcm-discount-btn')
+                        .data('discount', bdcmParseNumber(response.data.discount_amount))
+                        .data('shipping', bdcmParseNumber(response.data.shipping_amount));
+
+                    // Flash green so the change is visible.
+                    (function (row) {
+                        row.addClass('table-success');
+                        setTimeout(function () { row.removeClass('table-success'); }, 1500);
+                    })(bdcmDiscountState.row);
                 }
 
                 // Keep the courier-send hidden amount in sync (raw value, no thousands separator).
