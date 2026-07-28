@@ -6,6 +6,7 @@ use Khairulkabir\Steadfast\Models\SteadfastsConfig;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Botble\Ecommerce\Models\Order;
 use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
+use Khairulkabir\Steadfast\LicenseManager\Support\LicenseSettingsKeys;
 use Khairulkabir\Steadfast\Services\CourierManager;
 use Khairulkabir\Steadfast\Services\CourierTimelineService;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
@@ -30,6 +31,13 @@ class SteadfastHenddler
 
     public function placeOrder($ids, $amounts, ?string $courier = null)
     {
+        if (! (bool) setting(LicenseSettingsKeys::isActive('steadfast'), false)) {
+            return [
+                'status' => false,
+                'message' => 'License required. Activate BD Courier Manager at Admin -> BD Courier Manager -> License & Updates before sending orders to a courier.',
+            ];
+        }
+
         $response = null;
         $allSuccessful = true;
         $errorMessages = [];

@@ -6,6 +6,7 @@ use Botble\Base\Http\Controllers\BaseController;
 use Botble\SeoHelper\Facades\SeoHelper;
 use Botble\Theme\Facades\Theme;
 use Illuminate\Http\Request;
+use Khairulkabir\Steadfast\LicenseManager\Support\LicenseSettingsKeys;
 use Khairulkabir\Steadfast\Services\Tracking\PublicTrackingService;
 
 class PublicTrackingController extends BaseController
@@ -141,6 +142,10 @@ class PublicTrackingController extends BaseController
 
     protected function isEnabled(PublicTrackingService $tracking): bool
     {
+        if (! (bool) setting(LicenseSettingsKeys::isActive('steadfast'), false)) {
+            return false;
+        }
+
         return (bool) ($tracking->config()->public_tracking_enabled ?? true);
     }
 

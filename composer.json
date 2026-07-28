@@ -7,7 +7,12 @@
       "name": "Hafsa Mart Official"
     }
   ],
+  "autoload": {
+    "psr-4": {
+      "Khairulkabir\\Steadfast\\": "src/"
+    }
+  },
   "require": {
-    "picqer/php-barcode-generator": "v3.2.0" 
+    "picqer/php-barcode-generator": "v3.2.0"
   }
 }
