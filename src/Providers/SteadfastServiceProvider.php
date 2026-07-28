@@ -27,7 +27,6 @@ use Khairulkabir\Steadfast\Drivers\SteadFastDriver;
 use Khairulkabir\Steadfast\Jobs\QueueHealthHeartbeatJob;
 use Khairulkabir\Steadfast\Services\CourierDriverRegistry;
 use Illuminate\Console\Scheduling\Schedule;
-use Picqer\Barcode\BarcodeGeneratorSVG;
 use Botble\Ecommerce\Events\OrderPlacedEvent;
 use Botble\Ecommerce\Services\HandleCheckoutOrderData;
 use Botble\Ecommerce\Services\HandleApplyCouponService;
@@ -48,10 +47,6 @@ class SteadfastServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        if (! class_exists(BarcodeGeneratorSVG::class)) {
-            require __DIR__ . '/../../vendor/autoload.php';
-        }
-
         $this->app->bind(CourierDriverInterface::class, SteadFastDriver::class);
         $this->app->singleton(CourierDriverRegistry::class, function ($app) {
             return new CourierDriverRegistry([
