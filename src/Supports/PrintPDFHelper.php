@@ -201,14 +201,22 @@ class PrintPDFHelper
             $writer = new Writer($renderer);
             $qrCode = $writer->writeString($consignmentId);
             $barcodeValue = trim($consignmentId);
-            $barcodeGenerator = new BarcodeGeneratorSVG();
-            $barcodeHeight = strlen($barcodeValue) >= 18 ? 100 : 58;
-            $barcodeSvg = $barcodeGenerator->getBarcode($barcodeValue, $barcodeGenerator::TYPE_CODE_128, 1.4, $barcodeHeight);
-            $barcodeImage = str_replace(
-                '<svg ',
-                '<svg class="bdcm-label-barcode-svg" role="img" aria-label="Barcode ' . e($barcodeValue) . '" data-bdcm-barcode-value="' . e($barcodeValue) . '" data-bdcm-barcode-length="' . strlen($barcodeValue) . '" data-bdcm-barcode-height="' . $barcodeHeight . '" ',
-                $barcodeSvg
-            );
+
+            // picqer/php-barcode-generator is required by this plugin's own
+            // composer.json (merged into root via wikimedia/composer-merge-plugin)
+            // but root `composer install` has never actually pulled it in on
+            // every server this plugin runs on -- guard so a missing package
+            // just skips the barcode image instead of a fatal on the label PDF.
+            if (class_exists(BarcodeGeneratorSVG::class)) {
+                $barcodeGenerator = new BarcodeGeneratorSVG();
+                $barcodeHeight = strlen($barcodeValue) >= 18 ? 100 : 58;
+                $barcodeSvg = $barcodeGenerator->getBarcode($barcodeValue, $barcodeGenerator::TYPE_CODE_128, 1.4, $barcodeHeight);
+                $barcodeImage = str_replace(
+                    '<svg ',
+                    '<svg class="bdcm-label-barcode-svg" role="img" aria-label="Barcode ' . e($barcodeValue) . '" data-bdcm-barcode-value="' . e($barcodeValue) . '" data-bdcm-barcode-length="' . strlen($barcodeValue) . '" data-bdcm-barcode-height="' . $barcodeHeight . '" ',
+                    $barcodeSvg
+                );
+            }
         }
 
        
