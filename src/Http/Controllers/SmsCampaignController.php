@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 use Khairulkabir\Steadfast\Jobs\SendCampaignSmsJob;
+use Khairulkabir\Steadfast\LicenseManager\Support\LicenseSettingsKeys;
 use Khairulkabir\Steadfast\Models\CourierSmsCampaign;
 use Khairulkabir\Steadfast\Models\CourierSmsCampaignLog;
 use Khairulkabir\Steadfast\Models\CourierSmsCampaignTemplate;
@@ -217,6 +218,10 @@ class SmsCampaignController extends BaseController
 
     public function action(CourierSmsCampaign $campaign, string $action): RedirectResponse
     {
+        if (in_array($action, ['resume', 'retry'], true) && ! (bool) setting(LicenseSettingsKeys::isActive('steadfast'), false)) {
+            return redirect()->back()->with('error_msg', 'License required. Activate BD Courier Manager to resume sending this campaign.');
+        }
+
         if ($action === 'pause') {
             $campaign->update(['status' => 'paused']);
         } elseif ($action === 'resume') {

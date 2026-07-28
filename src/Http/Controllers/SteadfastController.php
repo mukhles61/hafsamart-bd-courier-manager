@@ -46,6 +46,7 @@ use Illuminate\Support\Composer;
 use Symfony\Component\Process\Process;
 use Khairulkabir\Steadfast\Support\SteadFastStatusMapper;
 use Khairulkabir\Steadfast\Services\PaymentAutomationService;
+use Khairulkabir\Steadfast\LicenseManager\Support\LicenseSettingsKeys;
 
 
 use Throwable;
@@ -846,6 +847,10 @@ class SteadfastController extends BaseController
 
     public function webhookHandler(Request $request)
     {
+        if (! (bool) setting(LicenseSettingsKeys::isActive('steadfast'), false)) {
+            return response()->json(['status' => false, 'message' => 'License required. Activate BD Courier Manager to resume automatic order status updates.'], 403);
+        }
+
         $steadfastConfig = SteadfastsConfig::first();
 
         if (!$steadfastConfig || empty($steadfastConfig->auth_token)) {
@@ -1150,6 +1155,8 @@ class SteadfastController extends BaseController
                 // Check if phone number is exactly 11 digits
                 if (strlen($fphoneNumber) !== 11) {
                     $phoneResponse['data']['api'] = ['error' => 'Phone number must be exactly 11 digits'];
+                } elseif (! (bool) setting(LicenseSettingsKeys::isActive('steadfast'), false)) {
+                    $phoneResponse['data']['api'] = ['error' => 'License required. Activate BD Courier Manager to use the bdcourier fraud-check API.'];
                 } else {
                     try {
                         $steadfastConfig = SteadfastsConfig::first();

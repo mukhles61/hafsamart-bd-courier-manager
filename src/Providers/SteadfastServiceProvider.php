@@ -19,6 +19,7 @@ use Khairulkabir\Steadfast\Console\Commands\TestCourierTimelineCommand;
 use Khairulkabir\Steadfast\Console\Commands\TestCourierStatusSmsCommand;
 use Khairulkabir\Steadfast\Contracts\CourierDriverInterface;
 use Khairulkabir\Steadfast\Console\Commands\TestTrackingOtpCommand;
+use Khairulkabir\Steadfast\Console\Commands\LicenseVerifyCommand;
 use Khairulkabir\Steadfast\Drivers\CarryBeeDriver;
 use Khairulkabir\Steadfast\Drivers\PathaoDriver;
 use Khairulkabir\Steadfast\Drivers\RedXDriver;
@@ -73,6 +74,7 @@ class SteadfastServiceProvider extends ServiceProvider
             TestCourierTimelineCommand::class,
             TestCourierWebhookCommand::class,
             TestTrackingOtpCommand::class,
+            LicenseVerifyCommand::class,
         ]);
     }
 
@@ -87,7 +89,7 @@ class SteadfastServiceProvider extends ServiceProvider
         $this
             ->setNamespace('plugins/steadfast')
             ->loadHelpers()
-            ->loadAndPublishConfigurations(["permissions"])
+            ->loadAndPublishConfigurations(["permissions", "license-manager"])
             ->loadAndPublishTranslations()
             ->loadRoutes()
             ->loadAndPublishViews()
@@ -312,6 +314,16 @@ class SteadfastServiceProvider extends ServiceProvider
                     'url' => route('steadfast.steadfasts_configs'),
                     'permissions' => ['steadfast.steadfasts_configs'],
                 ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-license',
+                    'priority' => 21,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'License & Updates',
+                    'icon' => 'ti ti-license',
+                    'url' => route('steadfast.license'),
+                    'permissions' => ['steadfast.steadfasts_configs'],
+                ]);
             });
             PanelSectionManager::default()->beforeRendering(function () {
                 PanelSectionManager::registerItem(
@@ -346,6 +358,11 @@ class SteadfastServiceProvider extends ServiceProvider
                 $schedule
                     ->job(new QueueHealthHeartbeatJob())
                     ->everyFiveMinutes()
+                    ->withoutOverlapping();
+
+                $schedule
+                    ->command('steadfast:license-verify')
+                    ->hourly()
                     ->withoutOverlapping();
             });
     }

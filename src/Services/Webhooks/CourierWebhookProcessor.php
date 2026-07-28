@@ -15,6 +15,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
+use Khairulkabir\Steadfast\LicenseManager\Support\LicenseSettingsKeys;
 use Khairulkabir\Steadfast\Models\CourierWebhookLog;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Khairulkabir\Steadfast\Services\Couriers\CarryBeeStatusMapper;
@@ -254,6 +255,10 @@ class CourierWebhookProcessor
     protected function markShipmentDelivered(Order $order): void
     {
         try {
+            if (! (bool) setting(LicenseSettingsKeys::isActive('steadfast'), false)) {
+                return;
+            }
+
             if (! $this->paymentAutomationService->settings()->auto_shipment_on_delivered) {
                 return;
             }

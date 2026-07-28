@@ -3,6 +3,7 @@
 namespace Khairulkabir\Steadfast\Services;
 
 use Botble\Ecommerce\Models\Order;
+use Khairulkabir\Steadfast\LicenseManager\Support\LicenseSettingsKeys;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
 use Khairulkabir\Steadfast\Support\SteadFastStatusMapper;
@@ -25,6 +26,14 @@ class CourierStatusSyncService
                 'ok' => false,
                 'changed' => false,
                 'message' => 'No consignment ID found.',
+            ];
+        }
+
+        if (! (bool) setting(LicenseSettingsKeys::isActive('steadfast'), false)) {
+            return [
+                'ok' => false,
+                'changed' => false,
+                'message' => 'License inactive -- courier status sync is paused.',
             ];
         }
 

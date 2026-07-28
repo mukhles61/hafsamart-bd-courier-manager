@@ -9,6 +9,7 @@ use Botble\Payment\Enums\PaymentMethodEnum;
 use Botble\Payment\Enums\PaymentStatusEnum;
 use Illuminate\Support\Facades\Auth;
 use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
+use Khairulkabir\Steadfast\LicenseManager\Support\LicenseSettingsKeys;
 use Khairulkabir\Steadfast\Models\PaymentAutomationLog;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Khairulkabir\Steadfast\Models\SteadfastsConfig;
@@ -26,6 +27,10 @@ class PaymentAutomationService
         $courierStatus = $this->normalizeStatus($courierStatus);
         $triggerSource = $this->validTriggerSource($context['trigger_source'] ?? self::SOURCE_SYSTEM);
         $oldPaymentStatus = $this->paymentStatus($order);
+
+        if (! (bool) setting(LicenseSettingsKeys::isActive('steadfast'), false)) {
+            return $this->log($order, $parcel, 'skipped', 'license_inactive', $courierStatus, $oldPaymentStatus, $this->paymentStatus($order), $triggerSource, $context);
+        }
 
         if (($context['dry_run'] ?? false) === true) {
             return $this->log($order, $parcel, 'skipped', 'dry_run', $courierStatus, $oldPaymentStatus, $this->paymentStatus($order), $triggerSource, $context);
