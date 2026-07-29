@@ -60,6 +60,17 @@ class SteadfastServiceProvider extends ServiceProvider
         $this->app->bind(HandleApplyCouponService::class, BuyerWiseApplyCouponService::class);
         $this->app->bind(HandleCheckoutOrderData::class, BuyerWiseCheckoutOrderData::class);
 
+        // Adds a Reorder row action to the admin orders list without editing
+        // ecommerce's own OrderTable -- OrderTable::class is only ever
+        // resolved from OrderController::index() in that plugin, so this
+        // rebind is scoped to the orders list page in practice.
+        if (class_exists(\Botble\Ecommerce\Tables\OrderTable::class)) {
+            $this->app->bind(
+                \Botble\Ecommerce\Tables\OrderTable::class,
+                \Khairulkabir\Steadfast\Tables\OrderTableWithReorder::class
+            );
+        }
+
         $this->commands([
             BackfillCourierStatusCommand::class,
             DebugCourierStatusMappingCommand::class,
@@ -94,6 +105,7 @@ class SteadfastServiceProvider extends ServiceProvider
             $this->registerOrderDiscountPanel();
             $this->registerOrderProductManagerPanel();
             $this->registerOrderPhoneLookupPanel();
+            $this->registerGuestOrderPanel();
 
             if (defined('LANGUAGE_ADVANCED_MODULE_SCREEN_NAME')) {
                 \Botble\LanguageAdvanced\Supports\LanguageAdvancedManager::registerModule(Steadfast::class, [
@@ -406,6 +418,23 @@ class SteadfastServiceProvider extends ServiceProvider
 
             return (string) $html . view('plugins/steadfast::admin.order-phone-lookup')->render();
         }, 99);
+    }
+
+    /**
+     * Same core_layout_before_content mechanism as registerOrderPhoneLookupPanel()
+     * above -- injects the guest-order panel (name/phone/address/note + a
+     * lightweight product picker, submits to GuestOrderController@storeGuest)
+     * on the same order-create page, with zero edits outside this plugin.
+     */
+    protected function registerGuestOrderPanel(): void
+    {
+        add_filter('core_layout_before_content', function (?string $html): string {
+            if (! Route::is('orders.create')) {
+                return (string) $html;
+            }
+
+            return (string) $html . view('plugins/steadfast::admin.guest-order-panel')->render();
+        }, 100);
     }
 
     protected function seedDefaultCouponPresets(): void

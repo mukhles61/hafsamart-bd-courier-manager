@@ -222,6 +222,16 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             'permission' => 'orders.create',
         ]);
 
+        // Backs the guest-order panel on the same page (see
+        // resources/views/admin/guest-order-panel.blade.php). Submits here
+        // instead of the core orders.store endpoint, which hard-requires a
+        // real customer_id -- see GuestOrderRequest for why.
+        Route::post('orders/guest-store', [
+            'uses' => 'GuestOrderController@storeGuest',
+            'as' => 'steadfast.orders.guest-store',
+            'permission' => 'orders.create',
+        ]);
+
         Route::get('steadfasts/activity-logs', [
             'uses' => 'ActivityLogController@index',
             'as' => 'steadfast.activity-logs.legacy',
