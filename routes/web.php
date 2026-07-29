@@ -210,6 +210,18 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::any('fake-order-check', 'SteadfastController@fakeOrderCheck')->name('fake-order-check');
 
         });
+
+        // Backs the phone-search panel on the ecommerce admin order-create
+        // page (see resources/views/admin/order-phone-lookup.blade.php).
+        // Gated by orders.create -- the same permission that page itself
+        // requires -- not a steadfast-specific permission, since this is an
+        // ecommerce order-creation helper, not a courier feature.
+        Route::post('orders/phone-lookup', [
+            'uses' => 'OrderPhoneLookupController@search',
+            'as' => 'steadfast.orders.phone-lookup',
+            'permission' => 'orders.create',
+        ]);
+
         Route::get('steadfasts/activity-logs', [
             'uses' => 'ActivityLogController@index',
             'as' => 'steadfast.activity-logs.legacy',
