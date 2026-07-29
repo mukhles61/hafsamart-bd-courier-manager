@@ -169,7 +169,12 @@
         $panel.find('#bdcm-current-shipping').text('৳ ' + values.shipping.toFixed(2));
         $panel.find('#bdcm-current-discount').text('− ৳ ' + values.discount.toFixed(2));
         $panel.find('#bdcm-current-total').text('৳ ' + total.toFixed(2));
-        $panel.find('#bdcm-desired-total-input').val(total.toFixed(2));
+        // Don't stomp the desired-total field while the admin is actively typing
+        // into it -- this function also runs from that field's own input handler,
+        // and rewriting its value mid-keystroke corrupts whatever's being typed.
+        if (document.activeElement !== document.getElementById('bdcm-desired-total-input')) {
+            $panel.find('#bdcm-desired-total-input').val(total.toFixed(2));
+        }
     }
 
     $panel.on('input', '#bdcm-discount-input, #bdcm-shipping-input', updatePreview);
