@@ -40,7 +40,14 @@ class BuyerCouponSettings
             'default_bulk_duplicate_rule' => 'use_existing',
             'continue_printing_on_coupon_failure' => true,
             'shop_name' => 'Hafsa Mart Official',
-            'website_url' => 'hafsamart.com',
+            // Dynamic, not hardcoded -- url('/') reads the actual installed
+            // site's own base URL (same pattern already used for the SMS
+            // Campaign {website_url} default in SmsCampaignController::store()
+            // and SteadfastForm's sms_campaign_default_website_url field).
+            // Without this, every buyer who installs this plugin and doesn't
+            // think to override this obscure settings field gets HafsaMart's
+            // own domain baked into every printed coupon on their own site.
+            'website_url' => url('/'),
             'print_brand_name' => 'Hafsa Mart Official',
             'print_website_url' => 'hafsamart.com',
             'print_phone' => '01707931900',

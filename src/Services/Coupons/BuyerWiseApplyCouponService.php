@@ -47,15 +47,25 @@ class BuyerWiseApplyCouponService extends HandleApplyCouponService
     public function applyCouponWhenCreatingOrderFromAdmin(Request $request, array $cartData = []): array
     {
         $couponCode = trim($request->input('coupon_code'));
+        // Admin order creation (both the native Vue "Create Order" form and
+        // steadfast's own guest-order panel) submits the phone under
+        // customer_address.phone, not phone/address.phone -- those two are
+        // the storefront checkout's field names. Without this fallback, any
+        // phone-restricted coupon typed/auto-applied from admin fails
+        // BuyerCouponCheckoutValidator's phone check even with a perfectly
+        // valid, eligible phone, because it never sees one.
+        $adminPhone = $request->input('phone')
+            ?: $request->input('address.phone')
+            ?: $request->input('customer_address.phone');
         $discount = parent::getCouponData($couponCode, [
-            'phone' => $request->input('phone') ?: $request->input('address.phone'),
+            'phone' => $adminPhone,
             'shipping_amount' => $request->input('shipping_amount'),
             'raw_total' => Arr::get($cartData, 'rawTotal', $request->input('sub_amount')),
         ]);
 
         if ($discount) {
             $buyerCheck = app(BuyerCouponCheckoutValidator::class)->validate($discount, [
-                'phone' => $request->input('phone') ?: $request->input('address.phone'),
+                'phone' => $adminPhone,
             ]);
 
             if (Arr::get($buyerCheck, 'error')) {

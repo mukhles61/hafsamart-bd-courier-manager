@@ -1694,9 +1694,34 @@ function showDropdown(button) {
         $('#bdcmDiscountShipping').text('৳ ' + shipping.toFixed(2));
         $('#bdcmDiscountCurrent').text('− ৳ ' + discount.toFixed(2));
         $('#bdcmDiscountNewTotal').text('৳ ' + newTotal.toFixed(2));
+        // Don't stomp the desired-total field while the admin is actively typing into
+        // it -- this function also runs from #bdcmDesiredTotal's own input handler,
+        // and rewriting its value mid-keystroke (e.g. "1" -> "1.00") corrupts typing
+        // of any multi-character/decimal amount.
+        if (document.activeElement !== document.getElementById('bdcmDesiredTotal')) {
+            $('#bdcmDesiredTotal').val(newTotal.toFixed(2));
+        }
 
         return { shipping: shipping, discount: discount, total: newTotal };
     }
+
+    // Reverse direction: admin enters the total they want to actually charge
+    // instead of the discount directly (e.g. subtotal 1800, wants to charge
+    // 1450 -- discount becomes 350). Recomputes discount and writes it into
+    // #bdcmDiscountAmount, which stays the single value actually submitted --
+    // nothing new on the backend, same as typing the discount directly.
+    $(document).on('input', '#bdcmDesiredTotal', function () {
+        var shipping = bdcmRound2($('#bdcmShippingAmount').val());
+        var desiredTotal = bdcmRound2($('#bdcmDesiredTotal').val());
+        var discount = bdcmRound2(bdcmDiscountState.subTotal + shipping - desiredTotal);
+
+        if (discount < 0) {
+            discount = 0;
+        }
+
+        $('#bdcmDiscountAmount').val(discount > 0 ? discount.toFixed(2) : '');
+        bdcmRecalcPreview();
+    });
 
     // Populate and open the discount modal — mirrors openCourierSendModal pattern.
     $(document).on('click', '.bdcm-discount-btn', function () {
@@ -1719,7 +1744,21 @@ function showDropdown(button) {
 
         $('#bdcmDiscountSubTotal').text('৳ ' + bdcmDiscountState.subTotal.toFixed(2));
 
+        var adjustedBy = $(this).data('adjusted-by');
+        var adjustedAt = $(this).data('adjusted-at');
+        if (adjustedBy) {
+            $('#bdcmDiscountLastAdjusted').removeClass('d-none')
+                .text('সর্বশেষ আপডেট করেছেন: ' + adjustedBy + (adjustedAt ? ' — ' + adjustedAt : ''));
+        } else {
+            $('#bdcmDiscountLastAdjusted').addClass('d-none').text('');
+        }
+
         bdcmRecalcPreview();
+        // bdcmRecalcPreview() pre-fills desired-total with the current computed
+        // total -- clear it back to empty right after so the field starts blank
+        // on open, letting the admin type a value without an existing 0.00/total
+        // getting in the way.
+        $('#bdcmDesiredTotal').val('');
         $('#bdcmDiscountModal').modal('show');
     });
 
@@ -1758,7 +1797,9 @@ function showDropdown(button) {
                     // the saved values instead of the page-load ones.
                     bdcmDiscountState.row.find('.bdcm-discount-btn')
                         .data('discount', bdcmParseNumber(response.data.discount_amount))
-                        .data('shipping', bdcmParseNumber(response.data.shipping_amount));
+                        .data('shipping', bdcmParseNumber(response.data.shipping_amount))
+                        .data('adjusted-by', response.data.adjusted_by || '')
+                        .data('adjusted-at', response.data.adjusted_at || '');
 
                     // Flash green so the change is visible.
                     (function (row) {
@@ -1769,6 +1810,11 @@ function showDropdown(button) {
 
                 // Keep the courier-send hidden amount in sync (raw value, no thousands separator).
                 $('#amount_' + bdcmDiscountState.orderId).val(newAmount.toFixed(2));
+
+                if (response.data.adjusted_by) {
+                    var line = 'সর্বশেষ আপডেট করেছেন: ' + response.data.adjusted_by + (response.data.adjusted_at ? ' — ' + response.data.adjusted_at : '');
+                    $('#bdcmDiscountLastAdjusted').removeClass('d-none').text(line);
+                }
 
                 Botble.showSuccess(response.message || 'ডিসকাউন্ট সফলভাবে আপডেট হয়েছে।');
                 $('#bdcmDiscountModal').modal('hide');

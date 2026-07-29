@@ -8,6 +8,7 @@ use Botble\Ecommerce\Models\OrderHistory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Khairulkabir\Steadfast\Services\CourierActivityLogger;
@@ -118,7 +119,7 @@ class OrderDiscountController extends BaseController
         }
 
         // Rule 6: best-effort logging, wrapped in try/catch.
-        $this->recordHistory($order, [
+        $history = $this->recordHistory($order, [
             'action_type' => $actionType,
             'shipping_amount' => ['old' => $oldShipping, 'new' => $newShipping],
             'discount_amount' => ['old' => $oldDiscount, 'new' => $newDiscount],
@@ -132,6 +133,8 @@ class OrderDiscountController extends BaseController
                 'discount_amount' => $newDiscount,
                 'shipping_amount' => $newShipping,
                 'amount' => $newAmount,
+                'adjusted_by' => $history ? (optional($history->user)->name ?: 'System') : null,
+                'adjusted_at' => $history?->created_at?->format('d M Y, h:i A'),
             ],
         ]);
     }
@@ -164,10 +167,24 @@ class OrderDiscountController extends BaseController
         }
     }
 
-    protected function recordHistory(Order $order, array $changes): void
+    protected function recordHistory(Order $order, array $changes): ?OrderHistory
     {
+        $history = null;
+
         try {
-            OrderHistory::query()->create([
+            // Raw insert, not OrderHistory::create() -- ec_order_histories.action
+            // casts through Botble\Base\Supports\Enum (OrderHistoryActionEnum),
+            // a legacy non-strict enum that silently discards any value not in
+            // its predefined constant list instead of throwing. 'discount_adjusted'
+            // isn't one of them, so ->create() has always silently stored an
+            // empty action string here (verified directly: assigning it produces
+            // an enum with value=null, which serializes to ''). The DB column
+            // itself is a plain varchar(120) with no such restriction -- a raw
+            // insert stores the literal string correctly and is fully queryable
+            // by subsequent ->where('action', 'discount_adjusted') calls, since
+            // that comparison happens at the SQL level and never touches the
+            // PHP-side cast.
+            $historyId = DB::table('ec_order_histories')->insertGetId([
                 'action' => 'discount_adjusted',
                 'description' => sprintf(
                     'ডিসকাউন্ট আপডেট: শিপিং %s → %s, ডিসকাউন্ট %s → %s, মোট %s → %s।',
@@ -180,7 +197,11 @@ class OrderDiscountController extends BaseController
                 ),
                 'order_id' => $order->getKey(),
                 'user_id' => Auth::id() ?: 0,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
+
+            $history = OrderHistory::query()->with('user')->find($historyId);
         } catch (Throwable $exception) {
             // Order history is best-effort; never block the adjustment on it.
         }
@@ -202,5 +223,7 @@ class OrderDiscountController extends BaseController
         } catch (Throwable $exception) {
             // Activity log is best-effort.
         }
+
+        return $history;
     }
 }

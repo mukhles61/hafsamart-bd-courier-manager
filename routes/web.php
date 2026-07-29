@@ -210,6 +210,29 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::any('fake-order-check', 'SteadfastController@fakeOrderCheck')->name('fake-order-check');
 
         });
+
+        // Backs the guest-order panel on the ecommerce admin order-create
+        // page (see resources/views/admin/guest-order-panel.blade.php).
+        // Submits here instead of the core orders.store endpoint, which
+        // hard-requires a real customer_id -- see GuestOrderRequest for why.
+        Route::post('orders/guest-store', [
+            'uses' => 'GuestOrderController@storeGuest',
+            'as' => 'steadfast.orders.guest-store',
+            'permission' => 'orders.create',
+        ]);
+
+        // Pre-fill data (name/phone/address + line items) for reordering a
+        // GUEST order specifically. Botble's own orders.reorder page is used
+        // unchanged for registered-customer reorders (see ReorderAction) --
+        // it only breaks down for guest orders, where child_customer_id=0
+        // hides the address panel entirely (Vue-side gating bug, not fixable
+        // without editing the compiled Vue component).
+        Route::get('orders/guest-reorder-prefill/{order}', [
+            'uses' => 'GuestOrderController@reorderPrefill',
+            'as' => 'steadfast.orders.guest-reorder-prefill',
+            'permission' => 'orders.create',
+        ]);
+
         Route::get('steadfasts/activity-logs', [
             'uses' => 'ActivityLogController@index',
             'as' => 'steadfast.activity-logs.legacy',

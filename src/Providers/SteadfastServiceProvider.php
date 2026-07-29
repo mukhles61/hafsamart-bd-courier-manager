@@ -31,6 +31,7 @@ use Botble\Ecommerce\Events\OrderPlacedEvent;
 use Botble\Ecommerce\Services\HandleCheckoutOrderData;
 use Botble\Ecommerce\Services\HandleApplyCouponService;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Khairulkabir\Steadfast\Models\CouponPreset;
 use Khairulkabir\Steadfast\Services\Coupons\BotbleCouponService;
@@ -58,6 +59,17 @@ class SteadfastServiceProvider extends ServiceProvider
         });
         $this->app->bind(HandleApplyCouponService::class, BuyerWiseApplyCouponService::class);
         $this->app->bind(HandleCheckoutOrderData::class, BuyerWiseCheckoutOrderData::class);
+
+        // Adds a Reorder row action to the admin orders list without editing
+        // ecommerce's own OrderTable -- OrderTable::class is only ever
+        // resolved from OrderController::index() in that plugin, so this
+        // rebind is scoped to the orders list page in practice.
+        if (class_exists(\Botble\Ecommerce\Tables\OrderTable::class)) {
+            $this->app->bind(
+                \Botble\Ecommerce\Tables\OrderTable::class,
+                \Khairulkabir\Steadfast\Tables\OrderTableWithReorder::class
+            );
+        }
 
         $this->commands([
             BackfillCourierStatusCommand::class,
@@ -92,6 +104,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
             $this->registerOrderDiscountPanel();
             $this->registerOrderProductManagerPanel();
+            $this->registerGuestOrderPanel();
 
             if (defined('LANGUAGE_ADVANCED_MODULE_SCREEN_NAME')) {
                 \Botble\LanguageAdvanced\Supports\LanguageAdvancedManager::registerModule(Steadfast::class, [
@@ -382,6 +395,29 @@ class SteadfastServiceProvider extends ServiceProvider
 
             return (string) $html . view('plugins/steadfast::orders.product-manager', compact('order'))->render();
         }, 55, 2);
+    }
+
+    /**
+     * Injects the guest-order panel (name/phone/address + a lightweight
+     * product picker, submits to GuestOrderController@storeGuest) onto the
+     * order-create page via core_layout_before_content -- a page-agnostic
+     * filter Botble's own master admin layout runs on every backend page
+     * (see platform/core/base/resources/views/layouts/master.blade.php),
+     * already used the same way by the first-party analytics plugin
+     * (Botble\Analytics\Providers\HookServiceProvider). Zero edits outside
+     * this plugin -- no edit to platform/plugins/ecommerce or
+     * platform/themes, so it survives a core update and works unmodified on
+     * any client's own theme/ecommerce copy.
+     */
+    protected function registerGuestOrderPanel(): void
+    {
+        add_filter('core_layout_before_content', function (?string $html): string {
+            if (! Route::is('orders.create')) {
+                return (string) $html;
+            }
+
+            return (string) $html . view('plugins/steadfast::admin.guest-order-panel')->render();
+        }, 100);
     }
 
     protected function seedDefaultCouponPresets(): void

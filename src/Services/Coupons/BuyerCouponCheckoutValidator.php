@@ -82,10 +82,18 @@ class BuyerCouponCheckoutValidator
     {
         $request = request();
 
+        // customer_address.phone is what admin order creation actually
+        // submits (both the native Vue "Create Order" form and steadfast's
+        // guest-order panel) -- phone/address.phone are the storefront
+        // checkout's field names. Without this, this validator always fails
+        // phone-restricted coupons applied from admin, even with a valid,
+        // eligible phone, because it never looks at the field admin
+        // actually sends.
         return Arr::get($sessionData, 'phone')
             ?: Arr::get($sessionData, 'address.phone')
             ?: $request->input('phone')
             ?: $request->input('address.phone')
+            ?: $request->input('customer_address.phone')
             ?: Arr::get(OrderHelper::getOrderSessionData(OrderHelper::getOrderSessionToken()), 'phone')
             ?: Arr::get(OrderHelper::getOrderSessionData(OrderHelper::getOrderSessionToken()), 'address.phone');
     }

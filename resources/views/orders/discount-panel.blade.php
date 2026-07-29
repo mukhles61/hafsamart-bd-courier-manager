@@ -15,6 +15,17 @@
     $discountAmount = (float) $order->discount_amount;
     $shippingAmount = (float) $order->shipping_amount;
     $totalAmount = (float) $order->amount;
+
+    // Who last touched the discount, if ever -- OrderHistory already records
+    // this on every adjust() call (user_id), nothing new to store here.
+    $lastDiscountHistory = \Botble\Ecommerce\Models\OrderHistory::query()
+        ->where('order_id', $order->id)
+        ->where('action', 'discount_adjusted')
+        ->with('user')
+        ->latest('id')
+        ->first();
+    $discountAdjustedBy = $lastDiscountHistory ? (optional($lastDiscountHistory->user)->name ?: 'System') : null;
+    $discountAdjustedAt = $lastDiscountHistory?->created_at?->format('d M Y, h:i A');
 @endphp
 
 <div class="card"
@@ -36,6 +47,10 @@
                 এই অর্ডারটি ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে। ডিসকাউন্ট পরিবর্তন করা যাবে না।
             </div>
         @endif
+
+        <div class="small text-muted mb-2" id="bdcm-last-adjusted" @if (! $discountAdjustedBy) style="display:none;" @endif>
+            সর্বশেষ আপডেট করেছেন: {{ $discountAdjustedBy }}{{ $discountAdjustedAt ? ' — ' . $discountAdjustedAt : '' }}
+        </div>
 
         <div class="p-2 mb-3 rounded" style="background: rgba(0,0,0,0.04)">
             <div class="d-flex justify-content-between small mb-1">
@@ -61,11 +76,27 @@
             <label class="form-label small mb-1" for="bdcm-discount-input">ডিসকাউন্ট (TK)</label>
             <input type="number"
                    id="bdcm-discount-input"
-                   class="form-control form-control-sm mb-3"
+                   class="form-control form-control-sm mb-2"
                    min="0"
                    step="0.01"
                    placeholder="0"
                    value="{{ old('discount', $discountAmount > 0 ? number_format($discountAmount, 2, '.', '') : '') }}"
+                   @disabled($isSent)>
+
+            {{-- Reverse-calc: admin enters the total they actually want to
+                 charge instead of the discount directly (e.g. subtotal 1800,
+                 wants to charge 1450 -- discount becomes 350). Recomputes and
+                 writes into #bdcm-discount-input on input, which is still the
+                 single value actually submitted -- nothing new on the
+                 backend, same as typing the discount amount directly. --}}
+            <label class="form-label small mb-1" for="bdcm-desired-total-input">অথবা, মোট কত টাকা নিতে চান (TK)</label>
+            <input type="number"
+                   id="bdcm-desired-total-input"
+                   class="form-control form-control-sm mb-3"
+                   min="0"
+                   step="0.01"
+                   placeholder="0"
+                   value="{{ old('desired_total', number_format($totalAmount, 2, '.', '')) }}"
                    @disabled($isSent)>
 
             <label class="form-label small mb-1" for="bdcm-shipping-input">শিপিং চার্জ (TK)</label>
@@ -124,7 +155,10 @@
         return { shipping: shipping, discount: discount };
     }
 
-    // Live summary preview as the operator types in either field.
+    // Live summary preview as the operator types in either field. Also keeps
+    // the "desired total" field in sync so it always reflects what discount
+    // + shipping currently produce -- it's a derived display, not a second
+    // source of truth stored anywhere.
     function updatePreview() {
         var values = resolveValues();
         var total = round2(subTotal + values.shipping - values.discount);
@@ -135,9 +169,32 @@
         $panel.find('#bdcm-current-shipping').text('৳ ' + values.shipping.toFixed(2));
         $panel.find('#bdcm-current-discount').text('− ৳ ' + values.discount.toFixed(2));
         $panel.find('#bdcm-current-total').text('৳ ' + total.toFixed(2));
+        // Don't stomp the desired-total field while the admin is actively typing
+        // into it -- this function also runs from that field's own input handler,
+        // and rewriting its value mid-keystroke corrupts whatever's being typed.
+        if (document.activeElement !== document.getElementById('bdcm-desired-total-input')) {
+            $panel.find('#bdcm-desired-total-input').val(total.toFixed(2));
+        }
     }
 
     $panel.on('input', '#bdcm-discount-input, #bdcm-shipping-input', updatePreview);
+
+    // Reverse direction: typing a desired total back-calculates the discount
+    // (discount = subTotal + shipping - desiredTotal), writes it into the
+    // real discount input, then runs the normal preview/clamp logic -- so
+    // both fields always end up consistent and only discount is submitted.
+    $panel.on('input', '#bdcm-desired-total-input', function () {
+        var shipping = round2($panel.find('#bdcm-shipping-input').val());
+        var desiredTotal = round2($panel.find('#bdcm-desired-total-input').val());
+        var discount = round2(subTotal + shipping - desiredTotal);
+
+        if (discount < 0) {
+            discount = 0;
+        }
+
+        $panel.find('#bdcm-discount-input').val(discount > 0 ? discount.toFixed(2) : '');
+        updatePreview();
+    });
 
     $panel.on('submit', '#bdcm-discount-form', function (e) {
         e.preventDefault();
@@ -168,6 +225,12 @@
                     $panel.find('#bdcm-current-shipping').text('৳ ' + parseFloat(res.data.shipping_amount).toFixed(2));
                     $panel.find('#bdcm-current-discount').text('− ৳ ' + parseFloat(res.data.discount_amount).toFixed(2));
                     $panel.find('#bdcm-current-total').text('৳ ' + parseFloat(res.data.amount).toFixed(2));
+                    $panel.find('#bdcm-desired-total-input').val(parseFloat(res.data.amount).toFixed(2));
+
+                    if (res.data.adjusted_by) {
+                        var line = 'সর্বশেষ আপডেট করেছেন: ' + res.data.adjusted_by + (res.data.adjusted_at ? ' — ' + res.data.adjusted_at : '');
+                        $panel.find('#bdcm-last-adjusted').text(line).show();
+                    }
                 } else {
                     Botble.showError(res && res.message ? res.message : 'কিছু একটা সমস্যা হয়েছে।');
                 }

@@ -55,7 +55,11 @@ class Steadfast extends BaseModel
         // product_name column was never consumed by the listing view.
         $query = Order::leftJoin('steadfasts', 'ec_orders.id', '=', 'steadfasts.order_id')
             ->with(['histories' => function ($query) {
-                $query->where('action', 'cancel_order')->latest();
+                // Also carries the latest discount_adjusted row per order so
+                // the discount modal can show who last adjusted it, without a
+                // separate query per row -- same relation, same eager-load,
+                // just widened to cover both actions the list needs.
+                $query->whereIn('action', ['cancel_order', 'discount_adjusted'])->with('user')->latest();
             }])
             ->select(
                 'ec_orders.*',

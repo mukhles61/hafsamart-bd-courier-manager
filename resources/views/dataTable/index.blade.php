@@ -1470,6 +1470,13 @@
                                         >
                                             <i class="fa fa-history"></i>
                                         </button>
+                                        @php
+                                            // getRawOriginal(), not firstWhere() -- see the cancelHistory comment
+                                            // above for why (broken legacy Enum cast on this column).
+                                            $lastDiscountHistory = $item->histories->first(fn ($h) => $h->getRawOriginal('action') === 'discount_adjusted');
+                                            $discountAdjustedBy = $lastDiscountHistory ? (optional($lastDiscountHistory->user)->name ?: 'System') : '';
+                                            $discountAdjustedAt = $lastDiscountHistory ? $lastDiscountHistory->created_at->format('d M Y, h:i A') : '';
+                                        @endphp
                                         <button
                                             type="button"
                                             class="bdcm-order-timeline-link bdcm-discount-btn"
@@ -1480,6 +1487,8 @@
                                             data-discount="{{ $item->discount_amount }}"
                                             data-is-sent="{{ $item->steadfast_is_sent ? 1 : 0 }}"
                                             data-adjust-url="{{ route('steadfast.orders.adjust-discount', $item->id) }}"
+                                            data-adjusted-by="{{ e($discountAdjustedBy) }}"
+                                            data-adjusted-at="{{ e($discountAdjustedAt) }}"
                                         >
                                             <i class="fa fa-tags"></i>
                                         </button>
@@ -1683,7 +1692,16 @@
                                             : ($normalizedOrderStatus === 'confirmed' || $normalizedOrderStatus === 'pending' ? $normalizedOrderStatus : null);
                                         $deliveryMeta = $normalizedDeliveryStatus ? ($courierStatusMeta[$normalizedDeliveryStatus] ?? null) : null;
                                         $isCancelled = strtolower((string) $item->status) === 'canceled';
-                                        $cancelHistory = $isCancelled ? optional($item->histories)->first() : null;
+                                        // getRawOriginal(), not firstWhere()/->action -- ec_order_histories.action
+                                        // casts through Botble's legacy Enum, which reads back as an object with
+                                        // value=null for any action string not in its predefined constant list
+                                        // (discount_adjusted isn't one). getRawOriginal() reads the true DB value,
+                                        // bypassing that cast. histories now carries both cancel_order and
+                                        // discount_adjusted rows (see Steadfast::orderList()), so this must filter
+                                        // explicitly rather than assume ->first() is always the cancellation.
+                                        $cancelHistory = $isCancelled
+                                            ? $item->histories->first(fn ($h) => $h->getRawOriginal('action') === 'cancel_order')
+                                            : null;
                                         $cancelledBy = $cancelHistory ? (optional(optional($cancelHistory)->user)->name ?? 'Admin') : null;
                                         $cancelReason = $isCancelled ? ($item->cancellation_reason_message ?? 'Cancelled') : null;
                                     @endphp
@@ -1998,6 +2016,7 @@
             </div>
             <div class="modal-body">
                 <input type="hidden" id="bdcmDiscountOrderId">
+                <div class="small text-muted mb-2 d-none" id="bdcmDiscountLastAdjusted"></div>
                 <div class="p-2 mb-3 rounded" style="background: rgba(0,0,0,0.04)">
                     <div class="d-flex justify-content-between small mb-1"><span>সাব-টোটাল</span><span id="bdcmDiscountSubTotal">৳ 0.00</span></div>
                     <div class="d-flex justify-content-between small mb-1"><span>শিপিং</span><span id="bdcmDiscountShipping">৳ 0.00</span></div>
@@ -2006,7 +2025,9 @@
                     <div class="d-flex justify-content-between small fw-semibold"><span>মোট</span><span id="bdcmDiscountNewTotal">৳ 0.00</span></div>
                 </div>
                 <label class="form-label small mb-1" for="bdcmDiscountAmount">ডিসকাউন্ট (TK)</label>
-                <input type="number" min="0" step="0.01" class="form-control form-control-sm mb-3" id="bdcmDiscountAmount" placeholder="0">
+                <input type="number" min="0" step="0.01" class="form-control form-control-sm mb-2" id="bdcmDiscountAmount" placeholder="0">
+                <label class="form-label small mb-1" for="bdcmDesiredTotal">অথবা, মোট কত টাকা নিতে চান (TK)</label>
+                <input type="number" min="0" step="0.01" class="form-control form-control-sm mb-3" id="bdcmDesiredTotal" placeholder="0">
                 <label class="form-label small mb-1" for="bdcmShippingAmount">শিপিং চার্জ (TK)</label>
                 <input type="number" min="0" step="0.01" class="form-control form-control-sm mb-3" id="bdcmShippingAmount" placeholder="0">
                 <div class="text-danger small mt-1 d-none" id="bdcmDiscountError"></div>

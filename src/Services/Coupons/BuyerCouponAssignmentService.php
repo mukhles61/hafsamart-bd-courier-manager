@@ -15,8 +15,52 @@ class BuyerCouponAssignmentService
     public function __construct(
         protected BuyerCouponPhoneNormalizer $phoneNormalizer,
         protected BotbleCouponService $coupons,
-        protected CouponLogService $logs
+        protected CouponLogService $logs,
+        protected BuyerCouponSettings $settings
     ) {
+    }
+
+    /**
+     * Resolve the best active, allow-listed coupon assignment for a phone
+     * number -- the same eligibility rules (active, in allowed_coupon_ids,
+     * usage remaining, within validity window, best coupon value first) as
+     * the phone-based auto-apply used by the real storefront checkout paths
+     * (BuyerCouponAutoApplyService for Botble's native checkout,
+     * CheckoutOrderService::resolveBuyerCoupon() in single-page-checkout).
+     * Used by admin-created orders (guest order, guest-source reorder),
+     * which go through OrderController::store() directly and never touch
+     * either of those checkout-only code paths.
+     */
+    public function bestAutoApplyAssignmentForPhone(string $normalizedPhone): ?BuyerCouponAssignment
+    {
+        if (! $normalizedPhone || ! $this->settings->bool('auto_apply_buyer_discount_by_phone', true)) {
+            return null;
+        }
+
+        $allowedCouponIds = $this->settings->allowedCouponIds();
+
+        if (! $allowedCouponIds) {
+            return null;
+        }
+
+        return BuyerCouponAssignment::query()
+            ->where('normalized_customer_phone', $normalizedPhone)
+            ->where('status', 'active')
+            ->whereIn('botble_coupon_id', $allowedCouponIds)
+            ->whereColumn('assignment_used_count', '<', 'assignment_usage_limit')
+            ->where(function ($query): void {
+                $query->whereNull('valid_from')->orWhere('valid_from', '<=', now());
+            })
+            ->where(function ($query): void {
+                $query->whereNull('valid_until')->orWhere('valid_until', '>=', now());
+            })
+            ->get()
+            ->sortByDesc(function (BuyerCouponAssignment $assignment): float {
+                $coupon = $this->coupons->find($assignment->botble_coupon_id);
+
+                return $coupon instanceof Discount ? (float) $coupon->value : 0;
+            })
+            ->first();
     }
 
     public function activeForOrder(Order $order): ?BuyerCouponAssignment
