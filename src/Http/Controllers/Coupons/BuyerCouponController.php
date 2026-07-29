@@ -14,7 +14,7 @@ class BuyerCouponController extends BaseController
         $this->pageTitle('Buyer Coupons');
 
         $assignments = BuyerCouponAssignment::query()
-            ->with('order')
+            ->with('order', 'printedBy')
             ->when($request->filled('coupon_code'), fn ($query) => $query->where('coupon_code', 'like', '%' . $request->input('coupon_code') . '%'))
             ->when($request->filled('customer_phone'), fn ($query) => $query->where('customer_phone', 'like', '%' . $request->input('customer_phone') . '%'))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))

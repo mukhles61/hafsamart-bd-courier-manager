@@ -76,6 +76,18 @@ class PublicTrackingService
             return ['ok' => false, 'message' => 'Please enter a valid Bangladesh mobile number.'];
         }
 
+        if (! $this->hasAnyOrder($phone)) {
+            Log::info('[bd-courier-manager] Tracking OTP skipped: no order history for phone', [
+                'phone' => $phone,
+                'ip' => $request->ip(),
+            ]);
+
+            return [
+                'ok' => false,
+                'message' => 'You have no order from this site. Place your first order.',
+            ];
+        }
+
         $latest = CourierTrackingOtp::query()
             ->where('phone', $phone)
             ->latest()
@@ -235,6 +247,28 @@ class PublicTrackingService
             ->latest('created_at')
             ->paginate(10)
             ->through(fn (Order $order) => $this->attachParcel($order));
+    }
+
+    /**
+     * Cheap existence check using the exact same phone-tail matching as
+     * ordersForPhone(), so "has orders" and "orders actually shown after
+     * verification" can never disagree. Used to skip sending an OTP (and
+     * creating a throwaway CourierTrackingOtp row) for a phone with no
+     * order history on this site at all.
+     */
+    public function hasAnyOrder(string $normalizedPhone): bool
+    {
+        $phoneTail = substr($normalizedPhone, -10);
+
+        return Order::query()
+            ->where('is_finished', 1)
+            ->where(function ($query) use ($phoneTail): void {
+                $query
+                    ->whereHas('shippingAddress', fn ($subQuery) => $subQuery->where('phone', 'like', '%' . $phoneTail))
+                    ->orWhereHas('billingAddress', fn ($subQuery) => $subQuery->where('phone', 'like', '%' . $phoneTail))
+                    ->orWhereHas('user', fn ($subQuery) => $subQuery->where('phone', 'like', '%' . $phoneTail));
+            })
+            ->exists();
     }
 
     public function orderForVerifiedPhone(int $orderId, string $phone): ?Order

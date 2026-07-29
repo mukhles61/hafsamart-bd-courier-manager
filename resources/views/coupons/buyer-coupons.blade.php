@@ -34,7 +34,7 @@
                         <td>{{ $assignment->valid_until?->format('Y-m-d H:i') }}</td>
                         <td><span class="bdcm-coupon-badge {{ $assignment->status }}">{{ ucfirst($assignment->status) }}</span></td>
                         <td>{{ $assignment->print_context }}</td>
-                        <td>{{ $assignment->printed_at?->format('Y-m-d H:i') }}</td>
+                        <td>{{ $assignment->printed_at?->format('Y-m-d H:i') }}@if($assignment->printed_by)<br><span class="text-muted small">by {{ $assignment->printedBy->name }}</span>@endif</td>
                         <td>{{ $assignment->used_at?->format('Y-m-d H:i') }} @if($assignment->used_order_id)<br>#{{ $assignment->used_order_id }}@endif</td>
                         <td class="bdcm-coupon-actions">
                             <a class="btn btn-sm btn-primary" href="{{ route('steadfast.coupons.buyer.show', $assignment) }}">View</a>
