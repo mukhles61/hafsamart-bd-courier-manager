@@ -31,6 +31,7 @@ use Botble\Ecommerce\Events\OrderPlacedEvent;
 use Botble\Ecommerce\Services\HandleCheckoutOrderData;
 use Botble\Ecommerce\Services\HandleApplyCouponService;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Khairulkabir\Steadfast\Models\CouponPreset;
 use Khairulkabir\Steadfast\Services\Coupons\BotbleCouponService;
@@ -92,6 +93,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
             $this->registerOrderDiscountPanel();
             $this->registerOrderProductManagerPanel();
+            $this->registerOrderPhoneLookupPanel();
 
             if (defined('LANGUAGE_ADVANCED_MODULE_SCREEN_NAME')) {
                 \Botble\LanguageAdvanced\Supports\LanguageAdvancedManager::registerModule(Steadfast::class, [
@@ -382,6 +384,28 @@ class SteadfastServiceProvider extends ServiceProvider
 
             return (string) $html . view('plugins/steadfast::orders.product-manager', compact('order'))->render();
         }, 55, 2);
+    }
+
+    /**
+     * Injects the admin phone-search panel onto the order-create page via
+     * core_layout_before_content -- a page-agnostic filter Botble's own
+     * master admin layout runs on every backend page (see
+     * platform/core/base/resources/views/layouts/master.blade.php), already
+     * used the same way by the first-party analytics plugin
+     * (Botble\Analytics\Providers\HookServiceProvider). This keeps the
+     * feature entirely inside this plugin's own package -- no edit to
+     * platform/plugins/ecommerce or platform/themes, so it survives a core
+     * update and works unmodified on any client's own theme/ecommerce copy.
+     */
+    protected function registerOrderPhoneLookupPanel(): void
+    {
+        add_filter('core_layout_before_content', function (?string $html): string {
+            if (! Route::is('orders.create')) {
+                return (string) $html;
+            }
+
+            return (string) $html . view('plugins/steadfast::admin.order-phone-lookup')->render();
+        }, 99);
     }
 
     protected function seedDefaultCouponPresets(): void

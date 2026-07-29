@@ -148,10 +148,11 @@
         });
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', steadfastInitPhoneLookup);
-    } else {
-        steadfastInitPhoneLookup();
-    }
+    // This view is injected via core_layout_before_content, which renders
+    // ABOVE @yield('content') in the admin master layout -- so this script
+    // always executes before its own markup exists in the DOM, even on a
+    // "document already parsed" reading of document.readyState. Always wait
+    // for DOMContentLoaded; never call init() immediately.
+    document.addEventListener('DOMContentLoaded', steadfastInitPhoneLookup);
 })();
 </script>
