@@ -35,7 +35,7 @@
 (function () {
     'use strict';
 
-    document.addEventListener('DOMContentLoaded', function () {
+    function steadfastInitPhoneLookup() {
         var input = document.getElementById('steadfast-phone-lookup-input');
         var button = document.getElementById('steadfast-phone-lookup-btn');
         var resultBox = document.getElementById('steadfast-phone-lookup-result');
@@ -146,6 +146,12 @@
                 search();
             }
         });
-    });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', steadfastInitPhoneLookup);
+    } else {
+        steadfastInitPhoneLookup();
+    }
 })();
 </script>
