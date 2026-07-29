@@ -7,6 +7,8 @@ use Botble\Ecommerce\Http\Controllers\OrderController;
 use Botble\Ecommerce\Models\Order;
 use Botble\Ecommerce\Services\CreatePaymentForOrderService;
 use Khairulkabir\Steadfast\Http\Requests\GuestOrderRequest;
+use Khairulkabir\Steadfast\Services\Coupons\BuyerCouponAssignmentService;
+use Khairulkabir\Steadfast\Services\Coupons\BuyerCouponPhoneNormalizer;
 
 /**
  * Extends (never edits) ecommerce's own OrderController to add a guest
@@ -35,6 +37,31 @@ class GuestOrderController extends OrderController
             'payment_status' => 'pending',
         ]);
 
+        // Phone-based buyer coupon auto-apply. GuestOrderController goes
+        // through OrderController::store() directly -- it never touches
+        // either real checkout path that already does this (Botble's native
+        // HandleCheckoutOrderData bind, or single-page-checkout's own
+        // resolveBuyerCoupon()), so guest/reorder admin-created orders
+        // silently never got a phone's active coupon. store() already knows
+        // how to apply a coupon_code (staff can type one manually in the
+        // Vue form) -- we just resolve which code a phone is eligible for
+        // and feed it into the same existing input, so the actual
+        // condition-check/discount-math stays in Botble's own unmodified
+        // HandleApplyCouponService, not reimplemented here. A missing/
+        // ineligible coupon leaves coupon_code unset and the order
+        // un-discounted, same as if staff had typed nothing.
+        if (! $request->input('coupon_code')) {
+            $phone = app(BuyerCouponPhoneNormalizer::class)->normalize($request->input('customer_address.phone'));
+
+            if ($phone) {
+                $assignment = app(BuyerCouponAssignmentService::class)->bestAutoApplyAssignmentForPhone($phone);
+
+                if ($assignment) {
+                    $request->merge(['coupon_code' => $assignment->coupon_code]);
+                }
+            }
+        }
+
         // Must read shipping_amount BEFORE calling store() -- store() itself
         // calls $request->merge(['shipping_amount' => ..., ...]) internally,
         // overwriting it in place on this same $request object with its own
@@ -52,14 +79,25 @@ class GuestOrderController extends OrderController
 
         $response = $this->store($request, $createPaymentForOrderService);
 
-        if (! $response->isError() && $shippingAmount !== null && is_numeric($shippingAmount)) {
+        if (! $response->isError()) {
             $order = $response->toArray()['data'] ?? null;
 
             if ($order instanceof Order) {
-                $diff = (float) $shippingAmount - (float) $order->shipping_amount;
-                $order->shipping_amount = (float) $shippingAmount;
-                $order->amount = (float) $order->amount + $diff;
-                $order->save();
+                if ($shippingAmount !== null && is_numeric($shippingAmount)) {
+                    $diff = (float) $shippingAmount - (float) $order->shipping_amount;
+                    $order->shipping_amount = (float) $shippingAmount;
+                    $order->amount = (float) $order->amount + $diff;
+                    $order->save();
+                }
+
+                // Marks the assignment used (increments assignment_used_count,
+                // sets used_at/used_order_id) -- mirrors what the
+                // OrderPlacedEvent listener already does for storefront
+                // orders in SteadfastServiceProvider. store() never fires
+                // that event for admin-created orders, so this has to be
+                // called directly here. Self-guards on an empty coupon_code,
+                // so this is a safe no-op when no coupon was applied above.
+                app(BuyerCouponAssignmentService::class)->recordUsage($order);
             }
         }
 
