@@ -104,7 +104,6 @@ class SteadfastServiceProvider extends ServiceProvider
 
             $this->registerOrderDiscountPanel();
             $this->registerOrderProductManagerPanel();
-            $this->registerOrderPhoneLookupPanel();
             $this->registerGuestOrderPanel();
 
             if (defined('LANGUAGE_ADVANCED_MODULE_SCREEN_NAME')) {
@@ -399,32 +398,16 @@ class SteadfastServiceProvider extends ServiceProvider
     }
 
     /**
-     * Injects the admin phone-search panel onto the order-create page via
-     * core_layout_before_content -- a page-agnostic filter Botble's own
-     * master admin layout runs on every backend page (see
-     * platform/core/base/resources/views/layouts/master.blade.php), already
-     * used the same way by the first-party analytics plugin
-     * (Botble\Analytics\Providers\HookServiceProvider). This keeps the
-     * feature entirely inside this plugin's own package -- no edit to
-     * platform/plugins/ecommerce or platform/themes, so it survives a core
-     * update and works unmodified on any client's own theme/ecommerce copy.
-     */
-    protected function registerOrderPhoneLookupPanel(): void
-    {
-        add_filter('core_layout_before_content', function (?string $html): string {
-            if (! Route::is('orders.create')) {
-                return (string) $html;
-            }
-
-            return (string) $html . view('plugins/steadfast::admin.order-phone-lookup')->render();
-        }, 99);
-    }
-
-    /**
-     * Same core_layout_before_content mechanism as registerOrderPhoneLookupPanel()
-     * above -- injects the guest-order panel (name/phone/address/note + a
-     * lightweight product picker, submits to GuestOrderController@storeGuest)
-     * on the same order-create page, with zero edits outside this plugin.
+     * Injects the guest-order panel (name/phone/address + a lightweight
+     * product picker, submits to GuestOrderController@storeGuest) onto the
+     * order-create page via core_layout_before_content -- a page-agnostic
+     * filter Botble's own master admin layout runs on every backend page
+     * (see platform/core/base/resources/views/layouts/master.blade.php),
+     * already used the same way by the first-party analytics plugin
+     * (Botble\Analytics\Providers\HookServiceProvider). Zero edits outside
+     * this plugin -- no edit to platform/plugins/ecommerce or
+     * platform/themes, so it survives a core update and works unmodified on
+     * any client's own theme/ecommerce copy.
      */
     protected function registerGuestOrderPanel(): void
     {

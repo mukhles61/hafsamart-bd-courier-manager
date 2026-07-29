@@ -1,42 +1,62 @@
 {{--
-  Simple guest order creation: name/phone/address/note + a lightweight
-  product picker (reuses steadfast's own product-search endpoint, already
-  built for the order-edit product-manager panel). Submits to
-  steadfast.orders.guest-store, which creates the order with no Customer
-  account at all (user_id=0) -- see GuestOrderController/GuestOrderRequest
-  for why the normal orders.store endpoint can't be used for this.
+  Guest order creation: name/phone/address + a lightweight product picker
+  (reuses steadfast's own product-search endpoint, already built for the
+  order-edit product-manager panel). Submits to steadfast.orders.guest-store,
+  which creates the order with no Customer account at all (user_id=0) -- see
+  GuestOrderController/GuestOrderRequest for why the normal orders.store
+  endpoint can't be used for this. No note field here -- Order Information
+  already has one; this deliberately doesn't duplicate it.
 
   Deliberately NOT wired into the Vue <create-order> component -- its own
   submit button is hard-disabled until a customer is selected or created
   (verified in the compiled component), so a guest path has to be a fully
   separate form, not an interception of the Vue app's own flow.
+
+  Also doubles as the pre-fill target when reordering a GUEST order (see
+  ReorderAction): Botble's own orders.reorder page only pre-fills the
+  address panel when the source order has a real customer_id (Vue-side
+  v-if="child_customer_id && child_customer" gate) -- for a guest source
+  order that's always false, so the panel never shows. When this page loads
+  with ?steadfast_guest_reorder=<order_id> in the URL, this panel fetches
+  that order's address + line items from steadfast.orders.guest-reorder-prefill
+  and fills itself in, instead of relying on the broken Vue path.
 --}}
+@php
+    // Rendered once and passed into JS as a json-encoded value below -- an
+    // x-core icon tag used directly inside a JS string literal gets
+    // Blade-compiled into multi-line SVG markup, which breaks the string
+    // with raw unescaped newlines (a real bug this file shipped with:
+    // silently killed the ENTIRE inline script, not just the trash icon).
+    // Json-encoding escapes newlines properly, same pattern already used in
+    // orders/product-manager.blade.php for the same reason.
+    $trashIcon = \Botble\Base\Facades\BaseHelper::renderIcon('ti ti-trash', attributes: ['style' => 'font-size:13px;']);
+@endphp
 <div class="card mb-3" id="steadfast-guest-order">
     <div class="card-header d-flex align-items-center justify-content-between" style="cursor:pointer;" id="steadfast-guest-order-toggle">
-        <h4 class="card-title mb-0">গেস্ট অর্ডার তৈরি করুন (কাস্টমার অ্যাকাউন্ট ছাড়া)</h4>
+        <h4 class="card-title mb-0">গেস্ট অর্ডার (কাস্টমার অ্যাকাউন্ট ছাড়া)</h4>
         <x-core::icon name="ti ti-chevron-down" class="steadfast-go-chevron text-muted" style="font-size:16px; transition:transform 0.2s;" />
     </div>
     <div class="card-body" id="steadfast-guest-order-body" style="display:none;">
         <p class="text-muted" style="font-size:12px;">
-            শুধু নাম, মোবাইল, ঠিকানা ও নোট দিয়ে দ্রুত একটি অর্ডার তৈরি করুন — কোনো কাস্টমার অ্যাকাউন্ট তৈরি হবে না।
+            শুধু নাম, মোবাইল ও ঠিকানা দিয়ে দ্রুত একটি অর্ডার তৈরি করুন — কোনো কাস্টমার অ্যাকাউন্ট তৈরি হবে না।
         </p>
 
         <div class="row g-2 mb-3">
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <label class="form-label required">নাম</label>
                 <input type="text" class="form-control" id="steadfast-go-name">
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <label class="form-label required">মোবাইল নম্বর</label>
                 <input type="text" class="form-control" id="steadfast-go-phone" placeholder="01XXXXXXXXX">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">শিপিং চার্জ</label>
+                <input type="number" min="0" step="0.01" class="form-control" id="steadfast-go-shipping" value="0">
             </div>
             <div class="col-md-12">
                 <label class="form-label required">ঠিকানা</label>
                 <input type="text" class="form-control" id="steadfast-go-address">
-            </div>
-            <div class="col-md-12">
-                <label class="form-label">নোট (ঐচ্ছিক)</label>
-                <textarea class="form-control" id="steadfast-go-note" rows="2"></textarea>
             </div>
         </div>
 
@@ -78,6 +98,11 @@
         var body = document.getElementById('steadfast-guest-order-body');
         var chevron = panel.querySelector('.steadfast-go-chevron');
 
+        function openPanel() {
+            body.style.display = 'block';
+            chevron.style.transform = 'rotate(180deg)';
+        }
+
         toggle.addEventListener('click', function () {
             var open = body.style.display !== 'none';
             body.style.display = open ? 'none' : 'block';
@@ -87,6 +112,10 @@
         var csrfToken = document.querySelector('meta[name="csrf-token"]');
         csrfToken = csrfToken ? csrfToken.getAttribute('content') : '';
 
+        var nameInput = document.getElementById('steadfast-go-name');
+        var phoneInput = document.getElementById('steadfast-go-phone');
+        var addressInput = document.getElementById('steadfast-go-address');
+        var shippingInput = document.getElementById('steadfast-go-shipping');
         var searchInput = document.getElementById('steadfast-go-search');
         var results = document.getElementById('steadfast-go-results');
         var cartBox = document.getElementById('steadfast-go-cart');
@@ -99,6 +128,7 @@
         var searchUrl = '{{ route('steadfast.orders.product-search') }}';
         var submitUrl = '{{ route('steadfast.orders.guest-store') }}';
         var editUrlTemplate = '{{ route('orders.edit', ['order' => '999999999']) }}';
+        var prefillUrlTemplate = '{{ route('steadfast.orders.guest-reorder-prefill', ['order' => '999999999']) }}';
 
         var cart = [];
         var searchTimer = null;
@@ -138,7 +168,7 @@
                         '<input type="number" min="1" value="' + item.qty + '" data-index="' + index + '" class="form-control form-control-sm steadfast-go-qty" style="width:60px; flex-shrink:0;">' +
                         '<div class="fw-semibold" style="font-size:13px; width:80px; text-align:right; flex-shrink:0;">' + lineTotal.toFixed(2) + ' TK</div>' +
                         '<button type="button" class="btn btn-sm btn-outline-danger steadfast-go-remove" data-index="' + index + '" style="flex-shrink:0;">' +
-                            '<x-core::icon name="ti ti-trash" style="font-size:13px;" />' +
+                            @json($trashIcon) +
                         '</button>' +
                     '</div>';
             });
@@ -264,10 +294,10 @@
         submitBtn.addEventListener('click', function () {
             errorBox.style.display = 'none';
 
-            var name = document.getElementById('steadfast-go-name').value.trim();
-            var phone = document.getElementById('steadfast-go-phone').value.trim();
-            var address = document.getElementById('steadfast-go-address').value.trim();
-            var note = document.getElementById('steadfast-go-note').value.trim();
+            var name = nameInput.value.trim();
+            var phone = phoneInput.value.trim();
+            var address = addressInput.value.trim();
+            var shippingAmount = parseFloat(shippingInput.value) || 0;
 
             if (! name || ! phone || ! address) {
                 showError('নাম, মোবাইল ও ঠিকানা আবশ্যক।');
@@ -290,7 +320,7 @@
                 },
                 body: JSON.stringify({
                     customer_address: { name: name, phone: phone, address: address },
-                    note: note,
+                    shipping_amount: shippingAmount,
                     products: cart.map(function (item) {
                         return { id: item.id, quantity: item.qty };
                     }),
@@ -314,13 +344,45 @@
                     submitBtn.disabled = false;
                 });
         });
+
+        // Reorder-from-a-guest-order pre-fill: see ReorderAction, which
+        // routes here (instead of Botble's own broken-for-guests
+        // orders.reorder page) with ?steadfast_guest_reorder=<order_id>.
+        var reorderFromId = new URLSearchParams(window.location.search).get('steadfast_guest_reorder');
+        if (reorderFromId) {
+            openPanel();
+
+            fetch(prefillUrlTemplate.replace('999999999', reorderFromId), {
+                headers: { 'Accept': 'application/json' },
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (json) {
+                    if (! json || json.error || ! json.data) {
+                        showError((json && json.message) || 'পূর্বের অর্ডার থেকে তথ্য আনা যায়নি।');
+                        return;
+                    }
+
+                    var data = json.data;
+                    nameInput.value = data.name || '';
+                    phoneInput.value = data.phone || '';
+                    addressInput.value = data.address || '';
+
+                    cart = (data.products || []).map(function (p) {
+                        return { id: p.id, name: p.name, price: parseFloat(p.price) || 0, qty: parseInt(p.qty, 10) || 1 };
+                    });
+                    renderCart();
+                })
+                .catch(function () {
+                    showError('পূর্বের অর্ডার থেকে তথ্য আনার সময় সমস্যা হয়েছে।');
+                });
+        }
     }
 
-    // This view is injected via core_layout_before_content (renders ABOVE
-    // @yield('content')), so this script always executes before its own
-    // markup exists in the DOM -- always wait for DOMContentLoaded, never
-    // call init() immediately (see order-phone-lookup.blade.php for the
-    // same fix, with the fuller explanation of why).
+    // This view is injected via core_layout_before_content (renders above
+    // the page's own main content block), so this script always executes
+    // before its own markup exists in the DOM -- always wait for
+    // DOMContentLoaded, never
+    // call init() immediately.
     document.addEventListener('DOMContentLoaded', steadfastInitGuestOrder);
 })();
 </script>

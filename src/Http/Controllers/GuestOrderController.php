@@ -4,6 +4,7 @@ namespace Khairulkabir\Steadfast\Http\Controllers;
 
 use Botble\Base\Http\Responses\BaseHttpResponse;
 use Botble\Ecommerce\Http\Controllers\OrderController;
+use Botble\Ecommerce\Models\Order;
 use Botble\Ecommerce\Services\CreatePaymentForOrderService;
 use Khairulkabir\Steadfast\Http\Requests\GuestOrderRequest;
 
@@ -34,6 +35,66 @@ class GuestOrderController extends OrderController
             'payment_status' => 'pending',
         ]);
 
-        return $this->store($request, $createPaymentForOrderService);
+        // Must read shipping_amount BEFORE calling store() -- store() itself
+        // calls $request->merge(['shipping_amount' => ..., ...]) internally,
+        // overwriting it in place on this same $request object with its own
+        // auto-calculated value. Reading it after store() returns would read
+        // that overwritten value instead of what was actually submitted here.
+        //
+        // store()'s own shipping_amount comes from HandleShippingFeeService's
+        // automatic zone lookup, which needs state/city -- fields this guest
+        // form deliberately doesn't collect, so it comes out $0 for basically
+        // every guest order. Let staff set a real figure directly instead of
+        // silently leaving it wrong; applied as a post-create adjustment
+        // (there is no clean way to feed it into getDataBeforeCreateOrder(),
+        // a protected method with no shipping_amount override parameter).
+        $shippingAmount = $request->input('shipping_amount');
+
+        $response = $this->store($request, $createPaymentForOrderService);
+
+        if (! $response->isError() && $shippingAmount !== null && is_numeric($shippingAmount)) {
+            $order = $response->toArray()['data'] ?? null;
+
+            if ($order instanceof Order) {
+                $diff = (float) $shippingAmount - (float) $order->shipping_amount;
+                $order->shipping_amount = (float) $shippingAmount;
+                $order->amount = (float) $order->amount + $diff;
+                $order->save();
+            }
+        }
+
+        return $response;
+    }
+
+    /**
+     * Pre-fill data for reordering a GUEST order specifically -- name/phone/
+     * address (from the order's own OrderAddress, which always exists
+     * regardless of user_id) plus line items. Botble's own orders.reorder
+     * page pre-fills items fine for guest orders too, but its address panel
+     * is gated behind v-if="child_customer_id && child_customer" in the
+     * compiled Vue component, which is always false for a guest source order
+     * (customer_id=0) -- so the address never actually shows. This endpoint
+     * feeds the guest-order-panel's own pre-fill instead (see ReorderAction,
+     * which routes guest-source reorders here rather than to orders.reorder).
+     */
+    public function reorderPrefill(Order $order): BaseHttpResponse
+    {
+        if ($order->user_id) {
+            return $this->httpResponse()->setError()->setMessage('This is not a guest order.');
+        }
+
+        $order->loadMissing(['address', 'products']);
+
+        return $this->httpResponse()->setData([
+            'name' => (string) ($order->address->name ?? ''),
+            'phone' => (string) ($order->address->phone ?? ''),
+            'address' => (string) ($order->address->address ?? ''),
+            'products' => $order->products->map(fn ($product) => [
+                'id' => $product->product_id,
+                'name' => $product->product_name,
+                'price' => (float) $product->price,
+                'qty' => (int) $product->qty,
+            ])->values()->all(),
+        ]);
     }
 }
