@@ -658,45 +658,13 @@
                     <button class="d-none" id="bulkSendToSteadfast" type="button"></button>
                     <button class="d-none" id="bulkCourierCheck" type="button"></button>
 
-                    {{--
-                        Real server-side search: a plain GET form, not the
-                        client-side jQuery-DataTables filter Botble's core
-                        table.js wires up automatically for any
-                        `.table-search-input input[type=search]` on the page
-                        (platform/core/table/resources/js/table.js). This page
-                        borrowed that class name purely for styling, but it
-                        isn't a real ajax DataTable -- it's a plain Blade view
-                        paginated server-side via Steadfast::orderList(). That
-                        global handler was matching anyway and calling
-                        `.DataTable().search(value).draw()` against whatever
-                        10 rows happened to be in the DOM for the current
-                        page, silently filtering only the current page instead
-                        of the full dataset. type="text" (not "search") keeps
-                        the identical .table-search-input/.search-icon/
-                        .search-reset-icon styling but stops matching that
-                        handler's `input[type=search]` selector, since both
-                        its keyup and reset-click handlers locate the field
-                        that way. No `page` field here -- omitting it makes
-                        every search naturally land on page 1 of the new
-                        filtered results, whatever page the user was on
-                        before.
-                    --}}
-                    <form method="GET" action="{{ route('steadfast.index') }}" class="table-search-input">
+                    <div class="table-search-input">
                         <label>
-                            <input type="text" name="search" value="{{ request('search') }}" class="form-control input-sm" placeholder="Search..." style="min-width: 120px">
-                            <button type="submit" title="Search" class="search-icon"><i class="fa fa-search"></i></button>
-                            @if (request()->filled('search'))
-                                <a href="{{ route('steadfast.index', request()->except(['page', 'search'])) }}" title="Clear" class="search-reset-icon"><i class="fa fa-x"></i></a>
-                            @else
-                                <button type="button" title="Clear" class="search-reset-icon" style="display: none;"><i class="fa fa-x"></i></button>
-                            @endif
+                            <input type="search" class="form-control input-sm" placeholder="Search..." style="min-width: 120px">
+                            <button type="button" title="Search" class="search-icon"><i class="fa fa-search"></i></button>
+                            <button type="button" title="Clear" class="search-reset-icon" style="display: none;"><i class="fa fa-x"></i></button>
                         </label>
-                        @foreach (['status_filter', 'delivery_status_filter', 'delivery_status_group', 'courier_filter', 'date_from', 'date_to', 'perPage'] as $preservedFilter)
-                            @if (request()->filled($preservedFilter))
-                                <input type="hidden" name="{{ $preservedFilter }}" value="{{ request($preservedFilter) }}">
-                            @endif
-                        @endforeach
-                    </form>
+                    </div>
                 </div>
                 <div class="bdcm-courier-filter-strip" aria-label="Courier filters">
                     @php
