@@ -3,6 +3,7 @@
 namespace Khairulkabir\Steadfast\Http\Controllers;
 
 use Botble\Base\Http\Responses\BaseHttpResponse;
+use Botble\Ecommerce\Events\OrderConfirmedEvent;
 use Botble\Ecommerce\Http\Controllers\OrderController;
 use Botble\Ecommerce\Models\Order;
 use Botble\Ecommerce\Services\CreatePaymentForOrderService;
@@ -98,6 +99,34 @@ class GuestOrderController extends OrderController
                 // called directly here. Self-guards on an empty coupon_code,
                 // so this is a safe no-op when no coupon was applied above.
                 app(BuyerCouponAssignmentService::class)->recordUsage($order);
+
+                // Order-confirmed SMS. store() sets is_confirmed=1 directly
+                // (see OrderController::store()) without ever firing
+                // OrderConfirmedEvent, so sms-gateways' OrderConfirmedEventSmsAdapter
+                // never triggers for admin-created orders -- confirmed on real
+                // orders #114/#115 (guest + guest-source reorder), zero rows in
+                // smsg_delivery_logs. Scope is deliberately narrow: only this
+                // controller (guest order creation + guest-source reorder,
+                // both submit here) auto-fires it. Every other order-creation
+                // path -- registered-customer admin orders, registered-customer
+                // reorders via Botble's own Vue form, SPC storefront checkout --
+                // is untouched and still relies solely on the manual "Confirm
+                // Order" click (OrderController::postConfirm() ->
+                // OrderHelper::confirmOrder()).
+                //
+                // Double-send is structurally not possible for these orders:
+                // is_confirmed is already 1 from store(), so (a) the "Confirm"
+                // button never renders on the order edit page
+                // (@if (!$order->is_confirmed) in orders/edit.blade.php) and
+                // (b) even a direct POST to orders.confirm hits
+                // OrderHelper::confirmOrder()'s own `if ($order->is_confirmed)
+                // return;` guard before it would fire the event again. Passing
+                // null for confirmedBy (not Auth::user()) matches the
+                // semantics OrderHelper::confirmOrder() itself uses when the
+                // sitewide auto-confirm setting fires it -- this is the same
+                // "system auto-confirmed", not a staff member clicking
+                // confirm; the SMS adapter doesn't read this field anyway.
+                event(new OrderConfirmedEvent($order, null));
             }
         }
 
