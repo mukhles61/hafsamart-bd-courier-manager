@@ -1694,7 +1694,13 @@ function showDropdown(button) {
         $('#bdcmDiscountShipping').text('৳ ' + shipping.toFixed(2));
         $('#bdcmDiscountCurrent').text('− ৳ ' + discount.toFixed(2));
         $('#bdcmDiscountNewTotal').text('৳ ' + newTotal.toFixed(2));
-        $('#bdcmDesiredTotal').val(newTotal.toFixed(2));
+        // Don't stomp the desired-total field while the admin is actively typing into
+        // it -- this function also runs from #bdcmDesiredTotal's own input handler,
+        // and rewriting its value mid-keystroke (e.g. "1" -> "1.00") corrupts typing
+        // of any multi-character/decimal amount.
+        if (document.activeElement !== document.getElementById('bdcmDesiredTotal')) {
+            $('#bdcmDesiredTotal').val(newTotal.toFixed(2));
+        }
 
         return { shipping: shipping, discount: discount, total: newTotal };
     }
@@ -1748,6 +1754,11 @@ function showDropdown(button) {
         }
 
         bdcmRecalcPreview();
+        // bdcmRecalcPreview() pre-fills desired-total with the current computed
+        // total -- clear it back to empty right after so the field starts blank
+        // on open, letting the admin type a value without an existing 0.00/total
+        // getting in the way.
+        $('#bdcmDesiredTotal').val('');
         $('#bdcmDiscountModal').modal('show');
     });
 
