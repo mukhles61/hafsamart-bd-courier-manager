@@ -1256,7 +1256,16 @@ class SteadfastController extends BaseController
             return;
         }
 
-        app(\HafsaMart\Inventory\Services\OrderInventoryService::class)->logDelivered($order);
+        // checkDeliveredFulfillment() (not logDelivered()) is required here
+        // specifically -- this webhookHandler()/orderHistory() path sets
+        // order/shipment fields as raw property assignments and never fires
+        // ShippingStatusChanged or OrderCompletedEvent, so Inventory's own
+        // event listeners (registered in InventoryServiceProvider) can never
+        // reach an order that came through this legacy route. This direct
+        // call is the only way the deduct_on_confirmation fallback (and its
+        // deduction_skipped audit logging for the other 3 modes) ever runs
+        // for orders delivered via steadfast/webhook.
+        app(\HafsaMart\Inventory\Services\OrderInventoryService::class)->checkDeliveredFulfillment($order, 'webhook:steadfast_legacy');
     }
 
     public function check_balance()
