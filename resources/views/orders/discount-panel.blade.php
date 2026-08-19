@@ -32,6 +32,7 @@
      data-order-id="{{ $order->id }}"
      data-adjust-url="{{ route('steadfast.orders.adjust-discount', $order->id) }}"
      data-is-sent="{{ $isSent ? 1 : 0 }}"
+     data-can-override="{{ $canOverride ? 1 : 0 }}"
      data-sub-total="{{ $subTotalAmount }}"
      data-shipping="{{ $shippingAmount }}"
      data-discount="{{ $discountAmount }}">
@@ -43,8 +44,20 @@
     <div class="card-body">
         @if ($isSent)
             <div class="alert alert-warning mb-3" role="alert">
-                <i class="fa fa-exclamation-triangle me-1"></i>
-                এই অর্ডারটি ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে। ডিসকাউন্ট পরিবর্তন করা যাবে না।
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div>
+                        <i class="fa fa-exclamation-triangle me-1"></i>
+                        এই অর্ডারটি ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে। ডিসকাউন্ট পরিবর্তন করা যাবে না।
+                        @if ($canOverride)
+                            <div class="small text-muted mt-1">নিচের বাটনে ক্লিক করলে সম্পাদনা চালু হবে -- প্রতিটি পরিবর্তন অডিট লগে রেকর্ড হবে।</div>
+                        @endif
+                    </div>
+                    @if ($canOverride)
+                        <button type="button" id="bdcm-discount-unlock-btn" class="btn btn-warning btn-sm" style="white-space:nowrap;">
+                            <i class="fa fa-unlock me-1"></i>Unlock editing
+                        </button>
+                    @endif
+                </div>
             </div>
         @endif
 
@@ -130,6 +143,21 @@
     var csrfToken = (document.querySelector('meta[name="csrf-token"]') || {}).content
         || ($('meta[name="csrf-token"]').attr('content') || '');
 
+    // Courier-lock override state -- same UX-only gate as
+    // product-manager.blade.php's overrideConfirmed: the real gate is
+    // server-side (permission + override_lock=1) in
+    // OrderDiscountController::adjust().
+    var overrideConfirmed = false;
+
+    var unlockBtn = document.getElementById('bdcm-discount-unlock-btn');
+    if (unlockBtn) unlockBtn.addEventListener('click', function () {
+        if (!confirm('This order was already sent to courier. Editing products now may cause a mismatch with what the courier has. Continue?')) return;
+        overrideConfirmed = true;
+        unlockBtn.disabled = true;
+        unlockBtn.textContent = 'Editing unlocked';
+        $panel.find('#bdcm-discount-input, #bdcm-desired-total-input, #bdcm-shipping-input, #bdcm-discount-form button[type="submit"]').prop('disabled', false);
+    });
+
     function num(value) {
         var n = parseFloat(value);
         return isNaN(n) ? 0 : n;
@@ -199,7 +227,7 @@
     $panel.on('submit', '#bdcm-discount-form', function (e) {
         e.preventDefault();
 
-        if (isSent) {
+        if (isSent && !overrideConfirmed) {
             Botble.showError('এই অর্ডার ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে।');
             return;
         }
@@ -213,7 +241,8 @@
                 _token: csrfToken,
                 action_type: 'combined',
                 discount_amount: values.discount,
-                shipping_amount: values.shipping
+                shipping_amount: values.shipping,
+                override_lock: overrideConfirmed ? 1 : 0
             },
             success: function (res) {
                 if (res && res.success && res.data) {

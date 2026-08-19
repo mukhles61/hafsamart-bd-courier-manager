@@ -39,12 +39,30 @@ class OrderDiscountController extends BaseController
 
         $parcel = Steadfast::query()->where('order_id', $order->id)->first();
 
-        // Rule 2: block when the parcel is already handed to a courier.
-        if ($parcel && $parcel->steadfast_is_sent) {
-            return response()->json([
-                'success' => false,
-                'message' => 'এই অর্ডারটি ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে, ডিসকাউন্ট পরিবর্তন করা যাবে না।',
-            ], 422);
+        // Rule 2: block when the parcel is already handed to a courier --
+        // UNLESS the current user holds the same override permission
+        // OrderProductManagerController::update() checks, AND the request
+        // explicitly carries override_lock=1 (only ever sent by
+        // discount-panel.blade.php after its own JS confirm() dialog was
+        // accepted). Identical two-factor gate, deliberately reusing the
+        // SAME permission flag as the product-lock override -- both are the
+        // same underlying "edit a dispatched order despite the courier
+        // mismatch risk" decision, just applied to a different field set,
+        // not a genuinely separate capability.
+        $isLocked = (bool) ($parcel && $parcel->steadfast_is_sent);
+        $overrideActive = false;
+
+        if ($isLocked) {
+            $canOverride = Auth::check() && Auth::user()->hasPermission('steadfast.orders.override-locked-edit');
+
+            if (! $canOverride || ! $request->boolean('override_lock')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'এই অর্ডারটি ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে, ডিসকাউন্ট পরিবর্তন করা যাবে না।',
+                ], 422);
+            }
+
+            $overrideActive = true;
         }
 
         $subTotal = round((float) $order->sub_total, 2);
@@ -113,7 +131,15 @@ class OrderDiscountController extends BaseController
             $shipment->save();
         }
 
-        if ($parcel) {
+        // Only sync the courier parcel's own amount while not yet sent --
+        // same reasoning as OrderProductManagerController::update()'s
+        // identical guard: once dispatched, the courier already has the old
+        // figure, so silently rewriting our own steadfast_amount to match
+        // the new total would misrepresent what was actually handed over,
+        // not fix anything. This branch only ever runs at all when
+        // $overrideActive is true (the request would have been blocked
+        // above otherwise), so it's specifically an override-edit concern.
+        if ($parcel && ! $isLocked) {
             $parcel->steadfast_amount = $newAmount;
             $parcel->save();
         }
@@ -124,6 +150,7 @@ class OrderDiscountController extends BaseController
             'shipping_amount' => ['old' => $oldShipping, 'new' => $newShipping],
             'discount_amount' => ['old' => $oldDiscount, 'new' => $newDiscount],
             'amount' => ['old' => $oldAmount, 'new' => $newAmount],
+            'override_active' => $overrideActive,
         ]);
 
         return response()->json([
@@ -184,17 +211,27 @@ class OrderDiscountController extends BaseController
             // by subsequent ->where('action', 'discount_adjusted') calls, since
             // that comparison happens at the SQL level and never touches the
             // PHP-side cast.
+            $description = sprintf(
+                'ডিসকাউন্ট আপডেট: শিপিং %s → %s, ডিসকাউন্ট %s → %s, মোট %s → %s।',
+                number_format($changes['shipping_amount']['old'], 2),
+                number_format($changes['shipping_amount']['new'], 2),
+                number_format($changes['discount_amount']['old'], 2),
+                number_format($changes['discount_amount']['new'], 2),
+                number_format($changes['amount']['old'], 2),
+                number_format($changes['amount']['new'], 2)
+            );
+
+            // Same override marker OrderProductManagerController::update()
+            // appends to its own OrderHistory description -- visible in the
+            // order's normal history timeline, not just the dedicated
+            // activity-log page.
+            if ($changes['override_active'] ?? false) {
+                $description .= ' [কুরিয়ার-লক ওভাররাইড করে সম্পাদিত]';
+            }
+
             $historyId = DB::table('ec_order_histories')->insertGetId([
                 'action' => 'discount_adjusted',
-                'description' => sprintf(
-                    'ডিসকাউন্ট আপডেট: শিপিং %s → %s, ডিসকাউন্ট %s → %s, মোট %s → %s।',
-                    number_format($changes['shipping_amount']['old'], 2),
-                    number_format($changes['shipping_amount']['new'], 2),
-                    number_format($changes['discount_amount']['old'], 2),
-                    number_format($changes['discount_amount']['new'], 2),
-                    number_format($changes['amount']['old'], 2),
-                    number_format($changes['amount']['new'], 2)
-                ),
+                'description' => $description,
                 'order_id' => $order->getKey(),
                 'user_id' => Auth::id() ?: 0,
                 'created_at' => now(),
@@ -207,19 +244,33 @@ class OrderDiscountController extends BaseController
         }
 
         try {
-            app(CourierActivityLogger::class)->log('order_discount_adjusted', 'orders', $order, [
-                'old_value' => [
-                    'shipping_amount' => $changes['shipping_amount']['old'],
-                    'discount_amount' => $changes['discount_amount']['old'],
-                    'amount' => $changes['amount']['old'],
-                ],
-                'new_value' => [
-                    'shipping_amount' => $changes['shipping_amount']['new'],
-                    'discount_amount' => $changes['discount_amount']['new'],
-                    'amount' => $changes['amount']['new'],
-                ],
-                'action_type' => $changes['action_type'],
-            ]);
+            $overrideActive = $changes['override_active'] ?? false;
+
+            // Distinct action name when this was a courier-lock override --
+            // same reasoning as OrderProductManagerController's
+            // order_product_override_edit vs its normal per-edit logging:
+            // keeps override events separately filterable in the activity
+            // log rather than indistinguishable from routine pre-dispatch
+            // adjustments.
+            app(CourierActivityLogger::class)->log(
+                $overrideActive ? 'order_discount_override_edit' : 'order_discount_adjusted',
+                'orders',
+                $order,
+                [
+                    'old_value' => [
+                        'shipping_amount' => $changes['shipping_amount']['old'],
+                        'discount_amount' => $changes['discount_amount']['old'],
+                        'amount' => $changes['amount']['old'],
+                    ],
+                    'new_value' => [
+                        'shipping_amount' => $changes['shipping_amount']['new'],
+                        'discount_amount' => $changes['discount_amount']['new'],
+                        'amount' => $changes['amount']['new'],
+                    ],
+                    'action_type' => $changes['action_type'],
+                    'reason' => $overrideActive ? 'courier_lock_override' : null,
+                ]
+            );
         } catch (Throwable $exception) {
             // Activity log is best-effort.
         }

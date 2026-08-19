@@ -384,7 +384,17 @@ class SteadfastServiceProvider extends ServiceProvider
                 return (string) $html;
             }
 
-            return (string) $html . view('plugins/steadfast::orders.discount-panel', compact('order'))->render();
+            // Whether the order is actually locked is already computed by
+            // the view itself (its own $isSent, from the same steadfasts
+            // table). Only the permission check is added here -- same
+            // override permission as the product-manager panel, see that
+            // panel's own comment for why this is one shared permission,
+            // not two. The view gates the "Unlock editing" button on BOTH
+            // its own $isSent and this $canOverride, so this being true
+            // while the order isn't locked is harmless (never shown).
+            $canOverride = Auth::check() && Auth::user()->hasPermission('steadfast.orders.override-locked-edit');
+
+            return (string) $html . view('plugins/steadfast::orders.discount-panel', compact('order', 'canOverride'))->render();
         }, 50, 2);
     }
 
