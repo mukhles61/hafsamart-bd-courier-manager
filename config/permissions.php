@@ -170,4 +170,9 @@ return [
         'flag' => 'steadfast.steadfasts_configs',
         'parent_flag' => 'steadfast.index',
     ],
+    [
+        'name' => 'Override Locked Order Editing',
+        'flag' => 'steadfast.orders.override-locked-edit',
+        'parent_flag' => 'steadfast.index',
+    ],
 ];

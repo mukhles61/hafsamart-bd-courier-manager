@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Khairulkabir\Steadfast\Services\CourierActivityLogger;
 use Throwable;
 
 class OrderProductManagerController extends BaseController
@@ -65,17 +66,39 @@ class OrderProductManagerController extends BaseController
             ], 422);
         }
 
-        // Block if already handed to the courier.
+        // Block if already handed to the courier -- UNLESS the current user
+        // holds the override permission AND the request explicitly carries
+        // override_lock=1 (only ever sent by product-manager.blade.php after
+        // its own JS confirm() dialog was accepted). Both conditions are
+        // required so simply having the permission never silently bypasses
+        // the guard without the explicit per-edit confirmation the spec asks
+        // for -- a user could otherwise script around the confirm() dialog
+        // by hitting this endpoint directly, but they still can't do it
+        // without holding the permission in the first place.
         $steadfast = DB::table('steadfasts')->where('order_id', $id)->first();
-        if ($steadfast && $steadfast->steadfast_is_sent) {
-            return response()->json([
-                'error' => true,
-                'message' => 'কুরিয়ারে পাঠানো অর্ডারে পণ্য পরিবর্তন করা যাবে না।',
-            ], 422);
+        $isLocked = (bool) ($steadfast && $steadfast->steadfast_is_sent);
+        $overrideActive = false;
+
+        if ($isLocked) {
+            $canOverride = Auth::check() && Auth::user()->hasPermission('steadfast.orders.override-locked-edit');
+
+            if (! $canOverride || ! $request->boolean('override_lock')) {
+                return response()->json([
+                    'error' => true,
+                    'message' => 'কুরিয়ারে পাঠানো অর্ডারে পণ্য পরিবর্তন করা যাবে না।',
+                ], 422);
+            }
+
+            $overrideActive = true;
         }
 
+        // Snapshot before/after for the override audit log -- taken outside
+        // the transaction since $order->products is mutated inside it.
+        $productsBefore = $overrideActive ? $this->snapshotProducts($order) : null;
+        $totalsBefore = $overrideActive ? ['sub_total' => (float) $order->sub_total, 'amount' => (float) $order->amount] : null;
+
         try {
-            DB::transaction(function () use ($request, $order): void {
+            DB::transaction(function () use ($request, $order, $overrideActive): void {
                 if ($request->action === 'add') {
                     $product = Product::findOrFail($request->product_id);
                     $qty = max(1, (int) ($request->qty ?? 1));
@@ -190,7 +213,14 @@ class OrderProductManagerController extends BaseController
                     Log::warning('Order product manager: invoice resync failed: ' . $e->getMessage());
                 }
 
-                // Log history (best-effort).
+                // Log history (best-effort). Flagged in the description too
+                // (not just the separate CourierActivityLogger entry below)
+                // so it's visible in the order's own normal history timeline,
+                // not only in the dedicated activity-log page.
+                if ($overrideActive) {
+                    $desc .= ' [কুরিয়ার-লক ওভাররাইড করে সম্পাদিত]';
+                }
+
                 OrderHistory::create([
                     'action' => 'order_product_changed',
                     'description' => $desc,
@@ -200,6 +230,10 @@ class OrderProductManagerController extends BaseController
             });
 
             $order->refresh();
+
+            if ($overrideActive) {
+                $this->logOverrideEdit($order, $request, $productsBefore, $totalsBefore);
+            }
 
             return response()->json([
                 'success' => true,
@@ -224,5 +258,44 @@ class OrderProductManagerController extends BaseController
                 'message' => 'কিছু একটা সমস্যা হয়েছে: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * @return array<int, array{id: int, product_id: ?int, name: string, qty: int, price: float}>
+     */
+    protected function snapshotProducts(Order $order): array
+    {
+        return $order->products->map(fn (OrderProduct $p) => [
+            'id' => $p->id,
+            'product_id' => $p->product_id,
+            'name' => $p->product_name,
+            'qty' => $p->qty,
+            'price' => (float) $p->price,
+        ])->all();
+    }
+
+    /**
+     * Every override edit gets logged here -- who unlocked it, when, and the
+     * full before/after product list + totals, via steadfast's own
+     * CourierActivityLogger (bd_courier_activity_logs). Not wrapped in its
+     * own try/catch: CourierActivityLogger::log() already swallows and
+     * warn-logs any internal failure itself, never throws.
+     */
+    protected function logOverrideEdit(Order $order, Request $request, array $productsBefore, array $totalsBefore): void
+    {
+        app(CourierActivityLogger::class)->log('order_product_override_edit', 'orders', $order, [
+            'old_value' => [
+                'products' => $productsBefore,
+                'sub_total' => $totalsBefore['sub_total'],
+                'amount' => $totalsBefore['amount'],
+            ],
+            'new_value' => [
+                'products' => $this->snapshotProducts($order),
+                'sub_total' => (float) $order->sub_total,
+                'amount' => (float) $order->amount,
+            ],
+            'action' => $request->input('action'),
+            'reason' => 'courier_lock_override',
+        ]);
     }
 }
