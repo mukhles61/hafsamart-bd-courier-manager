@@ -30,6 +30,8 @@ use Illuminate\Console\Scheduling\Schedule;
 use Botble\Ecommerce\Events\OrderPlacedEvent;
 use Botble\Ecommerce\Services\HandleCheckoutOrderData;
 use Botble\Ecommerce\Services\HandleApplyCouponService;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -393,7 +395,14 @@ class SteadfastServiceProvider extends ServiceProvider
                 return (string) $html;
             }
 
-            return (string) $html . view('plugins/steadfast::orders.product-manager', compact('order'))->render();
+            // Same steadfast_is_sent flag OrderProductManagerController::update()
+            // checks server-side -- the view-level check only controls what the
+            // UI shows/enables, the controller is the real gate.
+            $parcel = DB::table('steadfasts')->where('order_id', $order->id)->first();
+            $isLocked = (bool) ($parcel && $parcel->steadfast_is_sent);
+            $canOverride = $isLocked && Auth::check() && Auth::user()->hasPermission('steadfast.orders.override-locked-edit');
+
+            return (string) $html . view('plugins/steadfast::orders.product-manager', compact('order', 'isLocked', 'canOverride'))->render();
         }, 55, 2);
     }
 

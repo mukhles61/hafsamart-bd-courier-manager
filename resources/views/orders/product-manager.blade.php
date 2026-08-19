@@ -1,7 +1,9 @@
 <div class="card mt-3 mb-3" id="bdcm-product-manager"
      data-order-id="{{ $order->id }}"
      data-manage-url="{{ route('steadfast.orders.manage-products', $order->id) }}"
-     data-search-url="{{ route('steadfast.orders.product-search') }}">
+     data-search-url="{{ route('steadfast.orders.product-search') }}"
+     data-locked="{{ $isLocked ? '1' : '0' }}"
+     data-can-override="{{ $canOverride ? '1' : '0' }}">
 
     @php
         // Rendered once so the server @foreach and the JS makeRow() use identical
@@ -37,6 +39,25 @@
 
     {{-- Collapsible Body (default hidden) --}}
     <div class="bdcm-pm-body" style="display:none; border-top:1px solid #e6e8ec;">
+
+        @if($isLocked)
+            <div id="bdcm-pm-lock-banner"
+                 class="d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-2"
+                 style="background:{{ $canOverride ? '#fff8e6' : '#fff5f5' }}; border-bottom:1px solid {{ $canOverride ? '#f5d98b' : '#f5c2c7' }};">
+                <div style="font-size:12px; color:{{ $canOverride ? '#8a6100' : '#b02a37' }};">
+                    <strong>এই অর্ডারটি ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে -- পণ্য পরিবর্তন করা যাবে না।</strong>
+                    @if($canOverride)
+                        <div class="text-muted mt-1" style="font-size:11px;">নিচের বাটনে ক্লিক করলে সম্পাদনা চালু হবে -- প্রতিটি পরিবর্তন অডিট লগে রেকর্ড হবে।</div>
+                    @endif
+                </div>
+                @if($canOverride)
+                    <button type="button" id="bdcm-pm-unlock-btn" class="btn btn-warning btn-sm"
+                            style="font-size:11px; white-space:nowrap; flex-shrink:0;">
+                        <x-core::icon name="ti ti-lock-open" class="me-1" style="font-size:12px;" />Unlock editing
+                    </button>
+                @endif
+            </div>
+        @endif
 
         {{-- Product rows --}}
         <div id="bdcm-pm-products">
@@ -108,7 +129,7 @@
         </div>
 
         {{-- Add product --}}
-        <div class="px-3 pt-3 pb-3">
+        <div class="px-3 pt-3 pb-3 bdcm-pm-add-section">
             <div class="fw-semibold mb-2" style="font-size:12px;">পণ্য যোগ করুন</div>
             <div class="position-relative mb-2">
                 <x-core::icon name="ti ti-search" class="position-absolute text-muted"
@@ -182,10 +203,38 @@
     var selectedProductId = null;
     var searchTimer = null;
 
+    // Courier-lock override state -- isLocked never changes client-side
+    // (it reflects the real steadfast_is_sent flag as of page load);
+    // overrideConfirmed only exists so an override-permitted user's own
+    // confirm() dialog gates the UI for the REST of this page view. The
+    // real, only-thing-that-matters gate is server-side in
+    // OrderProductManagerController::update() -- this is UX, not security.
+    var isLocked = panel.dataset.locked === '1';
+    var overrideConfirmed = false;
+
+    function applyLockState() {
+        var locked = isLocked && !overrideConfirmed;
+        [document.getElementById('bdcm-pm-products'), panel.querySelector('.bdcm-pm-add-section')].forEach(function(el) {
+            if (!el) return;
+            el.style.opacity = locked ? '0.5' : '';
+            el.style.pointerEvents = locked ? 'none' : '';
+        });
+    }
+    applyLockState();
+
+    var unlockBtn = document.getElementById('bdcm-pm-unlock-btn');
+    if (unlockBtn) unlockBtn.addEventListener('click', function() {
+        if (!confirm('This order was already sent to courier. Editing products now may cause a mismatch with what the courier has. Continue?')) return;
+        overrideConfirmed = true;
+        applyLockState();
+        unlockBtn.disabled = true;
+        unlockBtn.textContent = 'Editing unlocked';
+    });
+
     function ajax(data, onSuccess) {
         $.ajax({
             method: 'POST', url: manageUrl,
-            data: Object.assign({ _token: csrf }, data),
+            data: Object.assign({ _token: csrf, override_lock: overrideConfirmed ? 1 : 0 }, data),
             success: function(res) {
                 if (res.success) { Botble.showSuccess(res.message); onSuccess(res.data); }
                 else { Botble.showError(res.message || 'সমস্যা হয়েছে।'); }
