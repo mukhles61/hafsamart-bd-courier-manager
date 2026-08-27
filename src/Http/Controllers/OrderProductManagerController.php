@@ -3,6 +3,7 @@
 namespace Khairulkabir\Steadfast\Http\Controllers;
 
 use Botble\Base\Http\Controllers\BaseController;
+use Botble\Ecommerce\Events\ProductQuantityUpdatedEvent;
 use Botble\Ecommerce\Models\Order;
 use Botble\Ecommerce\Models\OrderHistory;
 use Botble\Ecommerce\Models\OrderProduct;
@@ -19,7 +20,11 @@ use Throwable;
 class OrderProductManagerController extends BaseController
 {
     /**
-     * Search published, non-variation products for adding to an order.
+     * Search published, top-level products for adding to an order. Variation
+     * rows themselves are never listed (they are picked through the parent, see
+     * variations() below); a parent that HAS variations comes back flagged
+     * is_variable = true so the panel opens the attribute picker instead of
+     * adding it straight away.
      */
     public function search(Request $request): JsonResponse
     {
@@ -37,10 +42,58 @@ class OrderProductManagerController extends BaseController
                         ->orWhere('sku', 'like', "%{$q}%");
                 });
             })
+            ->select(['id', 'name', 'price', 'sale_price', 'sku', 'quantity'])
+            ->withCount('variations')
             ->limit(10)
-            ->get(['id', 'name', 'price', 'sale_price', 'sku', 'quantity']);
+            ->get();
 
-        return response()->json(['data' => $products]);
+        return response()->json([
+            'data' => $products->map(fn (Product $product) => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'price' => $product->price,
+                'sale_price' => $product->sale_price,
+                'sku' => $product->sku,
+                'quantity' => $product->quantity,
+                'is_variable' => $product->variations_count > 0,
+            ])->values(),
+        ]);
+    }
+
+    /**
+     * List the sellable variations of a variable parent product, each with its
+     * resolved child product_id, attribute label (e.g. "(Size: XL, Color: Red)"
+     * -- same string core uses on the order line), price and stock. Mirrors what
+     * Botble's own <create-order> Vue component shows for a variable product;
+     * that component is a compiled SFC, so the pattern is reused here rather
+     * than the component itself.
+     */
+    public function variations(Product $product): JsonResponse
+    {
+        $variations = $product->variations()
+            ->with(['product.variationProductAttributes'])
+            ->get()
+            ->map(function ($variation) {
+                $child = $variation->product;
+
+                if (! $child || ! $child->id) {
+                    return null;
+                }
+
+                return [
+                    'product_id' => $child->id,
+                    'label' => (string) $child->variation_attributes,
+                    'sku' => $child->sku,
+                    'price' => $child->front_sale_price ?: $child->price,
+                    'stock' => $child->with_storehouse_management ? (int) $child->quantity : null,
+                    'in_stock' => ! $child->isOutOfStock(),
+                    'is_default' => (bool) $variation->is_default,
+                ];
+            })
+            ->filter()
+            ->values();
+
+        return response()->json(['data' => $variations]);
     }
 
     /**
@@ -52,6 +105,9 @@ class OrderProductManagerController extends BaseController
         $request->validate([
             'action' => 'required|in:add,remove',
             'product_id' => 'required_if:action,add|nullable|integer',
+            // The chosen variation's own (child) product id, when the picked
+            // product is variable. Absent for simple products.
+            'variation_id' => 'nullable|integer',
             'order_product_id' => 'required_if:action,remove|nullable|integer',
             'qty' => 'nullable|integer|min:1',
         ]);
@@ -100,29 +156,55 @@ class OrderProductManagerController extends BaseController
         try {
             DB::transaction(function () use ($request, $order, $overrideActive): void {
                 if ($request->action === 'add') {
-                    $product = Product::findOrFail($request->product_id);
+                    // When the picked product is variable, variation_id carries
+                    // the chosen child (variation) product's own id -- that is
+                    // the row that actually goes on the order line, exactly like
+                    // Botble's own order-create flow. Falls back to product_id
+                    // for simple products.
+                    $product = Product::findOrFail($request->variation_id ?: $request->product_id);
+                    $isVariation = (bool) $product->is_variation;
+                    $parentProduct = $isVariation ? $product->original_product : $product;
+                    $displayName = ($isVariation && $parentProduct && $parentProduct->name)
+                        ? $parentProduct->name
+                        : $product->name;
                     $qty = max(1, (int) ($request->qty ?? 1));
                     $price = $product->front_sale_price ?: $product->price;
 
                     OrderProduct::create([
                         'order_id' => $order->id,
                         'product_id' => $product->id,
-                        'product_name' => $product->name,
+                        'product_name' => $displayName,
                         'qty' => $qty,
                         'price' => $price,
                         'tax_amount' => 0,
-                        // options is cast to json; pass an array (core does the same)
-                        // so the SKU reads back correctly in the order products table.
-                        'options' => ['sku' => $product->sku],
+                        // options is cast to json; pass an array (core does the
+                        // same). 'attributes' is the size/color string the order
+                        // products table renders (orders/edit/order-products
+                        // .blade.php reads Arr::get($orderProduct->options,
+                        // 'attributes')); empty for a simple product.
+                        'options' => [
+                            'sku' => $product->sku,
+                            'attributes' => $isVariation ? (string) $product->variation_attributes : '',
+                        ],
                         'product_type' => 'physical',
                     ]);
 
                     // Stock decrement.
                     if ($product->with_storehouse_management && $product->quantity >= $qty) {
                         $product->decrement('quantity', $qty);
+
+                        // For a variation, roll the change up to the parent's
+                        // aggregate stock -- core does exactly this after its own
+                        // decrement (OrderController::store()).
+                        if ($isVariation) {
+                            event(new ProductQuantityUpdatedEvent($product));
+                        }
                     }
 
-                    $desc = "পণ্য যোগ করা হয়েছে: {$product->name} × {$qty} @ {$price} TK";
+                    $attributeSuffix = $isVariation && $product->variation_attributes
+                        ? " {$product->variation_attributes}"
+                        : '';
+                    $desc = "পণ্য যোগ করা হয়েছে: {$displayName}{$attributeSuffix} × {$qty} @ {$price} TK";
                 } else {
                     $orderProduct = OrderProduct::where('order_id', $order->id)
                         ->findOrFail($request->order_product_id);
@@ -131,6 +213,10 @@ class OrderProductManagerController extends BaseController
                     $product = Product::find($orderProduct->product_id);
                     if ($product && $product->with_storehouse_management) {
                         $product->increment('quantity', $orderProduct->qty);
+
+                        if ($product->is_variation) {
+                            event(new ProductQuantityUpdatedEvent($product));
+                        }
                     }
 
                     $desc = "পণ্য সরানো হয়েছে: {$orderProduct->product_name} × {$orderProduct->qty}";

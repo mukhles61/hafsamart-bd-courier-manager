@@ -149,9 +149,12 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
                 ->middleware(RequireActiveLicense::class . ':steadfast')
                 ->name('orders.adjust-discount');
             Route::get('orders/product-search', [\Khairulkabir\Steadfast\Http\Controllers\OrderProductManagerController::class, 'search'])->name('orders.product-search');
+            Route::get('orders/product-variations/{product}', [\Khairulkabir\Steadfast\Http\Controllers\OrderProductManagerController::class, 'variations'])->name('orders.product-variations');
             Route::post('orders/{id}/manage-products', [\Khairulkabir\Steadfast\Http\Controllers\OrderProductManagerController::class, 'update'])
                 ->middleware(RequireActiveLicense::class . ':steadfast')
                 ->name('orders.manage-products');
+            Route::post('orders/{id}/notes', [\Khairulkabir\Steadfast\Http\Controllers\OrderNotesController::class, 'update'])
+                ->name('orders.notes');
 
             // Registered before the '' resource route below -- otherwise
             // GET bd-courier-manager/license resolves to

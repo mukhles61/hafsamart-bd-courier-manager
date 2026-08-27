@@ -91,6 +91,21 @@ class GuestOrderController extends OrderController
                     $order->save();
                 }
 
+                // The two admin-facing notes (see helpers/helpers.php). Stored on
+                // ec_order_metadata. The courier note is picked up later by
+                // SteadfastHenddler::filterData(); the admin note never leaves
+                // the admin.
+                $adminNote = trim((string) $request->input('admin_note', ''));
+                $courierNote = trim((string) $request->input('courier_note', ''));
+
+                if ($adminNote !== '') {
+                    $order->setOrderMetadata(STEADFAST_ORDER_ADMIN_NOTE_KEY, $adminNote);
+                }
+
+                if ($courierNote !== '') {
+                    $order->setOrderMetadata(STEADFAST_ORDER_COURIER_NOTE_KEY, $courierNote);
+                }
+
                 // Marks the assignment used (increments assignment_used_count,
                 // sets used_at/used_order_id) -- mirrors what the
                 // OrderPlacedEvent listener already does for storefront
