@@ -1680,7 +1680,7 @@
                                    
                                 </td>
                                 <td class="text-center" ><span class="bdcm-tracking-value" title="{{ $quickTrackingId }}">{{ $quickTrackingId }}</span></td>
-                                <td class="text-center" style="white-space:normal;min-width:120px;" >
+                                <td class="text-center bdcm-order-status-cell" data-order-id="{{ $item->id }}" data-is-sent="{{ $item->steadfast_is_sent ? '1' : '0' }}" style="white-space:normal;min-width:120px;" >
                                     @php
                                         $rawDeliveryStatus = (string) ($item->raw_courier_status ?: $item->stdf_delivery_status ?: '');
                                         $rawDeliveryKey = strtolower(str_replace([' ', '-'], '_', trim($rawDeliveryStatus)));
