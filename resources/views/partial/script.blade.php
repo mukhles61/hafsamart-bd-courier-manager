@@ -1854,6 +1854,94 @@ function showDropdown(button) {
         return '<span class="badge ' + s[0] + '">' + s[1] + '</span>';
     }
 
+    // Name shown on the "by X" line of a freshly-cancelled row (mirrors the
+    // blade, which reads it from the cancel_order history's user).
+    var bdcmActionAdminName = @json(auth()->user()?->name ?: 'Admin');
+
+    // Rebuilds the Delivery Status cell's inner markup for the one transition a
+    // modal action can cause, matching what dataTable/index.blade.php would
+    // render on a full reload -- so no reload is needed to see the new status.
+    function bdcmRenderStatusCell(state, opts) {
+        opts = opts || {};
+
+        if (state === 'canceled') {
+            var reason = opts.reason ? String(opts.reason).trim() : '';
+            var by = opts.by ? String(opts.by) : 'Admin';
+            return '' +
+                '<div class="text-center">' +
+                    '<span class="badge bg-danger-lt text-danger bdcm-cancel-badge" style="cursor:pointer;" title="ক্লিক করুন বিস্তারিত দেখতে">' +
+                        '<i class="fa fa-times" style="font-size:11px;"></i> বাতিল' +
+                    '</span>' +
+                    '<div class="bdcm-cancel-detail mt-1" style="display:none; white-space:normal; max-width:140px;">' +
+                        (reason ? '<div style="font-size:11px; color:#dc2626;">' + escapeHtml(reason) + '</div>' : '') +
+                        '<div style="font-size:10px; color:#6b7280;">by ' + escapeHtml(by) + '</div>' +
+                    '</div>' +
+                '</div>';
+        }
+
+        // 'confirmed' -- non-sent order whose status just went pending -> processing.
+        return '' +
+            '<span class="status-icon">' +
+                '<span class="status-text bdcm-status-badge bdcm-status-blue" id="status-text-' + opts.orderId + '" title="Botble order status">' +
+                    '<i class="fa fa-shield-alt"></i> Confirmed' +
+                '</span>' +
+            '</span>';
+    }
+
+    // Push the new status onto the visible row (status cell + the data-* the
+    // action / quick-view modals read), without a page reload.
+    function bdcmUpdateRowAfterAction(orderId, action, extra) {
+        extra = extra || {};
+
+        var $btn = $('.bdcm-order-action-btn[data-order-id="' + orderId + '"]');
+        var $row = $btn.closest('tr');
+        if (! $row.length) {
+            return;
+        }
+
+        var $cell = $row.find('.bdcm-order-status-cell');
+        var isSent = String($cell.data('is-sent') || $btn.data('is-sent')) === '1';
+        var $quick = $row.find('.bdcm-order-quick-link');
+
+        if (action === 'cancel') {
+            $btn.attr('data-order-status', 'canceled');
+            $quick.attr('data-status', 'canceled');
+            if (! isSent) {
+                $quick.attr('data-delivery', 'canceled');
+            }
+            // The cancelled badge replaces the status cell regardless of whether
+            // the parcel was already sent -- the blade's $isCancelled branch is
+            // sent-independent.
+            if ($cell.length) {
+                $cell.html(bdcmRenderStatusCell('canceled', { reason: extra.reason, by: bdcmActionAdminName }));
+            }
+            return;
+        }
+
+        // action === 'confirm' (confirm order) or 'confirm-payment'
+        if (action === 'confirm-payment') {
+            $btn.attr('data-payment-status', 'completed');
+            // core only bumps pending -> processing here; reflect that only when
+            // the cell is currently showing the pending badge.
+            var wasPending = $cell.find('.bdcm-status-amber').length > 0;
+            if (! wasPending) {
+                return;
+            }
+        }
+
+        $btn.attr('data-order-status', 'processing');
+        $quick.attr('data-status', 'processing');
+        if (! isSent) {
+            $quick.attr('data-delivery', 'confirmed');
+        }
+
+        // A sent order's status cell shows the courier status -- confirming
+        // doesn't change that, so only the non-sent cell is rewritten.
+        if ($cell.length && ! isSent) {
+            $cell.html(bdcmRenderStatusCell('confirmed', { orderId: orderId }));
+        }
+    }
+
     // Toggle cancel reason detail on badge click
     $(document).on('click', '.bdcm-cancel-badge', function() {
         $(this).closest('div').find('.bdcm-cancel-detail').toggle();
@@ -1937,16 +2025,20 @@ function showDropdown(button) {
 
     // Confirm order
     $('#bdcm-btn-confirm-order').on('click', function() {
-        ajaxAction(confirmUrl, { order_id: currentOrderId }, function() {
-            // Update status badge in modal
+        var orderId = currentOrderId;
+        ajaxAction(confirmUrl, { order_id: orderId }, function() {
+            // Update status badge in modal + the row in the table behind it.
             $('#bdcm-action-order-status').html(statusBadge('confirmed'));
+            bdcmUpdateRowAfterAction(orderId, 'confirm');
         });
     });
 
     // Confirm payment
     $('#bdcm-btn-confirm-payment').on('click', function() {
+        var orderId = currentOrderId;
         ajaxAction(confirmPaymentUrl, {}, function() {
             $('#bdcm-action-payment-status').html(statusBadge('completed'));
+            bdcmUpdateRowAfterAction(orderId, 'confirm-payment');
         });
     });
 
@@ -1958,22 +2050,28 @@ function showDropdown(button) {
             return;
         }
         var data = {};
+        var reasonLabel;
         if (reason.indexOf('custom:') === 0) {
             // Custom reason → submit as 'other' with the reason text as description
             var customText = $('#bdcm-cancel-reason option:selected').data('custom');
             data.cancellation_reason = 'other';
             data.cancellation_reason_description = customText;
+            reasonLabel = customText;
         } else if (reason === 'other') {
             var desc = $('#bdcm-cancel-desc').val().trim();
             if (!desc) { showResult(false, 'বিস্তারিত লিখুন।'); return; }
             data.cancellation_reason = 'other';
             data.cancellation_reason_description = desc;
+            reasonLabel = desc;
         } else {
             data.cancellation_reason = reason;
+            reasonLabel = $('#bdcm-cancel-reason option:selected').text().trim();
         }
+        var orderId = currentOrderId;
         ajaxAction(cancelUrl, data, function() {
             $('#bdcm-action-order-status').html(statusBadge('canceled'));
             $('#bdcm-cancel-form').hide();
+            bdcmUpdateRowAfterAction(orderId, 'cancel', { reason: reasonLabel });
         });
     });
 })();
