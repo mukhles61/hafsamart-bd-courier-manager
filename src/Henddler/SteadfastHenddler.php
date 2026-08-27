@@ -99,10 +99,16 @@ class SteadfastHenddler
     {
         $orderCode = str_replace('#', '', $order->code);
         $codAmount = is_numeric($amount) ? (float)$amount : floatval(preg_replace('/[^0-9.]/', '', $amount));
-         // Check the configured note behavior and decide on the note value.
-         $note = ($this->courierManager->notesEnabled() && !empty($order->description))
-         ? $order->description
-         : 'No special instructions';
+        // Note sent to the courier: the dedicated admin "courier note" wins;
+        // otherwise fall back to the legacy Order Information note ($order->
+        // description) so existing orders are unaffected; otherwise a neutral
+        // placeholder. The admin note (steadfast_order_admin_note) is never
+        // consulted here -- it must not leave the admin. Whole thing is still
+        // gated on the driver actually accepting a note field.
+        $courierNote = steadfast_order_courier_note($order);
+        $note = $this->courierManager->notesEnabled()
+            ? ($courierNote ?: ($order->description ?: 'No special instructions'))
+            : 'No special instructions';
         return [
             'invoice' => $orderCode,
             'recipient_name' => $order->shippingAddress->name,

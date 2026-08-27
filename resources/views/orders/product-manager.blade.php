@@ -147,6 +147,9 @@
                         overflow:hidden; max-height:200px; overflow-y:auto;
                         margin-bottom:8px;"></div>
 
+            {{-- Attribute picker (shown when a variable product is picked) --}}
+            <div id="bdcm-pm-varpick" style="display:none;"></div>
+
             {{-- Selected product --}}
             <div id="bdcm-pm-selected" class="d-none">
                 <div class="d-flex align-items-center gap-2 p-2 rounded"
@@ -178,6 +181,8 @@
     </div>
 </div>
 
+@include('plugins/steadfast::orders.partials.variation-picker')
+
 <script>
 (function() {
     var panel = document.getElementById('bdcm-product-manager');
@@ -201,7 +206,25 @@
     var selectedName = document.getElementById('bdcm-pm-selected-name');
     var qtyInput = document.getElementById('bdcm-pm-qty');
     var selectedProductId = null;
+    // Set only when the picked product is variable -- carries the chosen
+    // variation's own (child) product id, which is what the add endpoint
+    // actually puts on the order line.
+    var selectedVariationId = null;
+    var selectedPickName = '';
     var searchTimer = null;
+
+    var varPicker = window.bdcmVariationPicker(document.getElementById('bdcm-pm-varpick'), {
+        onChoose: function (variation) {
+            selectedVariationId = variation.product_id;
+            var attr = (variation.label || '').replace(/^\(|\)$/g, '');
+            selectedName.textContent = selectedPickName + (attr ? ' — ' + attr : '') + ' — ' + Number(variation.price).toFixed(2) + ' TK';
+            selected.classList.remove('d-none');
+        },
+        onCancel: function () {
+            selectedProductId = null;
+            selectedVariationId = null;
+        }
+    });
 
     // Courier-lock override state -- isLocked never changes client-side
     // (it reflects the real steadfast_is_sent flag as of page load);
@@ -301,10 +324,13 @@
                     if (!data.data || !data.data.length) { results.style.display = 'none'; return; }
                     results.innerHTML = data.data.map(function(p) {
                         var price = parseFloat(p.sale_price || p.price).toFixed(2);
-                        return '<div class="bdcm-pm-pick" data-id="'+p.id+'" data-name="'+p.name+'" data-price="'+price+'" ' +
+                        var variableBadge = p.is_variable
+                            ? '<span style="background:#fff4e5;color:#b26a00;font-size:10px;font-weight:500;padding:1px 6px;border-radius:4px;white-space:nowrap;margin-left:6px;">অপশন আছে</span>'
+                            : '';
+                        return '<div class="bdcm-pm-pick" data-id="'+p.id+'" data-name="'+p.name+'" data-price="'+price+'" data-variable="'+(p.is_variable ? 1 : 0)+'" ' +
                             'style="padding:9px 12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;border-bottom:1px solid #e6e8ec;" ' +
                             'onmouseover="this.style.background=\'#f4f6fa\'" onmouseout="this.style.background=\'\'">' +
-                            '<div><div style="font-size:12px;font-weight:500;">'+p.name+'</div>' +
+                            '<div><div style="font-size:12px;font-weight:500;">'+p.name+variableBadge+'</div>' +
                             '<div style="font-size:11px;color:#888;">SKU: '+p.sku+'</div></div>' +
                             '<span style="background:#e8f0fe;color:#1a56db;font-size:11px;font-weight:500;padding:2px 7px;border-radius:4px;white-space:nowrap;flex-shrink:0;margin-left:8px;">'+price+' TK</span>' +
                             '</div>';
@@ -315,19 +341,32 @@
     });
 
     $(document).on('click', '.bdcm-pm-pick', function() {
-        selectedProductId = $(this).data('id');
-        selectedName.textContent = $(this).data('name') + ' — ' + $(this).data('price') + ' TK';
+        var $pick = $(this);
+        selectedProductId = $pick.data('id');
+        selectedVariationId = null;
+        selectedPickName = $pick.data('name');
         results.style.display = 'none';
         if (searchInput) searchInput.value = '';
+
+        // Variable product -> pick an attribute combination first; the add
+        // endpoint gets the chosen variation's id, not this parent's.
+        if (String($pick.data('variable')) === '1') {
+            selected.classList.add('d-none');
+            varPicker.open(selectedProductId, selectedPickName);
+            return;
+        }
+
+        selectedName.textContent = selectedPickName + ' — ' + $pick.data('price') + ' TK';
         selected.classList.remove('d-none');
     });
 
     var addBtn = document.getElementById('bdcm-pm-add-btn');
     if (addBtn) addBtn.addEventListener('click', function() {
         if (!selectedProductId) return;
-        ajax({ action: 'add', product_id: selectedProductId, qty: parseInt(qtyInput.value) || 1 }, function(data) {
+        ajax({ action: 'add', product_id: selectedProductId, variation_id: selectedVariationId || '', qty: parseInt(qtyInput.value) || 1 }, function(data) {
             updateTotals(data);
             selectedProductId = null;
+            selectedVariationId = null;
             selected.classList.add('d-none');
             qtyInput.value = 1;
         });
@@ -336,6 +375,7 @@
     var cancelBtn = document.getElementById('bdcm-pm-cancel-btn');
     if (cancelBtn) cancelBtn.addEventListener('click', function() {
         selectedProductId = null;
+        selectedVariationId = null;
         selected.classList.add('d-none');
         qtyInput.value = 1;
     });

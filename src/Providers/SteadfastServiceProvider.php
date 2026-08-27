@@ -106,6 +106,7 @@ class SteadfastServiceProvider extends ServiceProvider
 
             $this->registerOrderDiscountPanel();
             $this->registerOrderProductManagerPanel();
+            $this->registerOrderNotesPanel();
             $this->registerGuestOrderPanel();
 
             if (defined('LANGUAGE_ADVANCED_MODULE_SCREEN_NAME')) {
@@ -414,6 +415,24 @@ class SteadfastServiceProvider extends ServiceProvider
 
             return (string) $html . view('plugins/steadfast::orders.product-manager', compact('order', 'isLocked', 'canOverride'))->render();
         }, 55, 2);
+    }
+
+    /**
+     * Injects the two admin order notes (admin note + courier note) onto the
+     * order view/edit screen, just below the product-manager panel. Reads/
+     * writes ec_order_metadata only -- no schema change, no core edit. The
+     * courier note is the value SteadfastHenddler::filterData() sends to the
+     * courier; the admin note never leaves the admin.
+     */
+    protected function registerOrderNotesPanel(): void
+    {
+        add_filter('ecommerce_order_detail_top', function (?string $html, $order): string {
+            if (! $order || ! $order->id) {
+                return (string) $html;
+            }
+
+            return (string) $html . view('plugins/steadfast::orders.notes-panel', compact('order'))->render();
+        }, 56, 2);
     }
 
     /**

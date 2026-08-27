@@ -21,11 +21,16 @@ class GuestOrderRequest extends CreateOrderRequest
         return [
             'customer_id' => ['prohibited'],
             'products' => ['required', 'array'],
+            // A variation child is itself a row in ec_products (is_variation = 1),
+            // so a specific variation id validates here unchanged.
             'products.*.id' => ['required', 'exists:ec_products,id'],
+            'products.*.quantity' => ['nullable', 'integer', 'min:1'],
             'customer_address.name' => ['required', 'string', 'max:120'],
             'customer_address.phone' => ['required', 'string', 'max:60'],
             'customer_address.address' => ['required', 'string', 'max:255'],
             'shipping_amount' => ['nullable', 'numeric', 'min:0'],
+            'admin_note' => ['nullable', 'string', 'max:5000'],
+            'courier_note' => ['nullable', 'string', 'max:5000'],
         ];
     }
 

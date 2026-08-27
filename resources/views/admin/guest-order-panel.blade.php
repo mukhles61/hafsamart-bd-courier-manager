@@ -58,6 +58,16 @@
                 <label class="form-label required">ঠিকানা</label>
                 <input type="text" class="form-control" id="steadfast-go-address">
             </div>
+            <div class="col-md-6">
+                <label class="form-label" style="font-size:12px;">অ্যাডমিন নোট <span class="text-muted">— শুধু ভেতরের জন্য</span></label>
+                <textarea class="form-control form-control-sm" id="steadfast-go-admin-note" rows="2"
+                          placeholder="ইনভয়েস বা কুরিয়ারে যাবে না"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" style="font-size:12px;">কুরিয়ার নোট <span class="text-muted">— কুরিয়ারে যাবে</span></label>
+                <textarea class="form-control form-control-sm" id="steadfast-go-courier-note" rows="2"
+                          placeholder="ডেলিভারি ম্যানের জন্য নির্দেশনা (ইনভয়েস/লেবেলে ছাপা হবে না)"></textarea>
+            </div>
         </div>
 
         <div class="fw-semibold mb-2" style="font-size:13px;">পণ্য যোগ করুন</div>
@@ -65,6 +75,11 @@
             <input type="text" class="form-control form-control-sm" id="steadfast-go-search" placeholder="পণ্যের নাম বা SKU লিখুন...">
             <div id="steadfast-go-results" style="display:none; position:absolute; z-index:20; left:0; right:0; background:#fff; border:1px solid #e6e8ec; border-radius:8px; max-height:220px; overflow-y:auto; box-shadow:0 4px 12px rgba(0,0,0,.08);"></div>
         </div>
+
+        {{-- Attribute picker (shown when a variable product is picked) --}}
+        <div id="steadfast-go-varpick" style="display:none; margin-bottom:8px;"></div>
+
+        @include('plugins/steadfast::orders.partials.variation-picker')
 
         <div id="steadfast-go-cart-empty" class="text-muted" style="font-size:12px;">এখনো কোনো পণ্য যোগ করা হয়নি।</div>
         <div id="steadfast-go-cart" style="display:none; border:1px solid #e6e8ec; border-radius:8px; overflow:hidden; margin-bottom:10px;"></div>
@@ -129,9 +144,38 @@
         var submitUrl = '{{ route('steadfast.orders.guest-store') }}';
         var editUrlTemplate = '{{ route('orders.edit', ['order' => '999999999']) }}';
         var prefillUrlTemplate = '{{ route('steadfast.orders.guest-reorder-prefill', ['order' => '999999999']) }}';
+        var adminNoteInput = document.getElementById('steadfast-go-admin-note');
+        var courierNoteInput = document.getElementById('steadfast-go-courier-note');
 
         var cart = [];
         var searchTimer = null;
+
+        // For a variable product, pick an attribute combination first; the
+        // chosen variation's own id is what goes into the cart (and into
+        // products[].id on submit), so OrderController::store() resolves it as
+        // that exact variation.
+        var varPicker = window.bdcmVariationPicker(document.getElementById('steadfast-go-varpick'), {
+            onChoose: function (variation) {
+                addToCart({
+                    id: variation.product_id,
+                    name: pendingPickName,
+                    label: (variation.label || '').replace(/^\(|\)$/g, ''),
+                    price: Number(variation.price) || 0
+                });
+            },
+            onCancel: function () {}
+        });
+        var pendingPickName = '';
+
+        function addToCart(entry) {
+            var existing = cart.find(function (item) { return item.id === entry.id; });
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ id: entry.id, name: entry.name, label: entry.label || '', price: entry.price, qty: 1 });
+            }
+            renderCart();
+        }
 
         function escapeHtml(value) {
             var div = document.createElement('div');
@@ -163,6 +207,7 @@
                     '<div class="d-flex align-items-center px-3 py-2 border-bottom" style="gap:8px;">' +
                         '<div class="flex-grow-1" style="min-width:0;">' +
                             '<div class="fw-semibold text-truncate" style="font-size:13px;">' + escapeHtml(item.name) + '</div>' +
+                            (item.label ? '<div class="text-muted text-truncate" style="font-size:10px;">' + escapeHtml(item.label) + '</div>' : '') +
                             '<div class="text-muted" style="font-size:11px;">' + item.price.toFixed(2) + ' TK / পিস</div>' +
                         '</div>' +
                         '<input type="number" min="1" value="' + item.qty + '" data-index="' + index + '" class="form-control form-control-sm steadfast-go-qty" style="width:60px; flex-shrink:0;">' +
@@ -217,11 +262,14 @@
 
                         results.innerHTML = products.map(function (p) {
                             var price = parseFloat(p.sale_price || p.price) || 0;
+                            var variableBadge = p.is_variable
+                                ? '<span style="background:#fff4e5; color:#b26a00; font-size:10px; font-weight:500; padding:1px 6px; border-radius:4px; white-space:nowrap; margin-left:6px;">অপশন আছে</span>'
+                                : '';
                             return '' +
-                                '<div class="steadfast-go-pick" data-id="' + p.id + '" data-name="' + escapeHtml(p.name) + '" data-price="' + price + '" ' +
+                                '<div class="steadfast-go-pick" data-id="' + p.id + '" data-name="' + escapeHtml(p.name) + '" data-price="' + price + '" data-variable="' + (p.is_variable ? 1 : 0) + '" ' +
                                 'style="padding:9px 12px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; border-bottom:1px solid #e6e8ec;">' +
                                     '<div>' +
-                                        '<div style="font-size:12px; font-weight:500;">' + escapeHtml(p.name) + '</div>' +
+                                        '<div style="font-size:12px; font-weight:500;">' + escapeHtml(p.name) + variableBadge + '</div>' +
                                         '<div style="font-size:11px; color:#888;">SKU: ' + escapeHtml(p.sku) + ' | স্টক: ' + escapeHtml(p.quantity) + '</div>' +
                                     '</div>' +
                                     '<span style="background:#e8f0fe; color:#1a56db; font-size:11px; font-weight:500; padding:2px 7px; border-radius:4px; white-space:nowrap; margin-left:8px;">' + price.toFixed(2) + ' TK</span>' +
@@ -242,22 +290,20 @@
             }
 
             var id = parseInt(pick.getAttribute('data-id'), 10);
-            var existing = cart.find(function (item) { return item.id === id; });
-
-            if (existing) {
-                existing.qty += 1;
-            } else {
-                cart.push({
-                    id: id,
-                    name: pick.getAttribute('data-name'),
-                    price: parseFloat(pick.getAttribute('data-price')) || 0,
-                    qty: 1,
-                });
-            }
-
-            renderCart();
             results.style.display = 'none';
             searchInput.value = '';
+
+            if (pick.getAttribute('data-variable') === '1') {
+                pendingPickName = pick.getAttribute('data-name');
+                varPicker.open(id, pendingPickName);
+                return;
+            }
+
+            addToCart({
+                id: id,
+                name: pick.getAttribute('data-name'),
+                price: parseFloat(pick.getAttribute('data-price')) || 0,
+            });
         });
 
         document.addEventListener('click', function (event) {
@@ -321,6 +367,8 @@
                 body: JSON.stringify({
                     customer_address: { name: name, phone: phone, address: address },
                     shipping_amount: shippingAmount,
+                    admin_note: adminNoteInput ? adminNoteInput.value : '',
+                    courier_note: courierNoteInput ? courierNoteInput.value : '',
                     products: cart.map(function (item) {
                         return { id: item.id, quantity: item.qty };
                     }),
