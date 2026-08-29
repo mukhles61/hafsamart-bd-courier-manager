@@ -100,6 +100,11 @@ Route::group(['namespace' => 'Khairulkabir\Steadfast\Http\Controllers'], functio
             Route::get('payment-automation', 'PaymentAutomationController@index')->name('payment-automation.index');
             Route::post('payment-automation', 'PaymentAutomationController@update')->name('payment-automation.update');
             Route::get('payment-logs', 'PaymentLogsController@index')->name('payment-logs.index');
+            Route::get('sms-failure-alerts', 'SmsFailureAlertController@index')->name('sms-failure-alerts.index');
+            Route::post('sms-failure-alerts', 'SmsFailureAlertController@update')->name('sms-failure-alerts.update');
+            Route::post('sms-failure-alerts/test', 'SmsFailureAlertController@test')
+                ->middleware(RequireActiveLicense::class . ':steadfast')
+                ->name('sms-failure-alerts.test');
             Route::get('activity-logs', [
                 'uses' => 'ActivityLogController@index',
                 'as' => 'activity-logs.index',
