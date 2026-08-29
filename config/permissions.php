@@ -106,6 +106,16 @@ return [
         'parent_flag' => 'steadfast.index',
     ],
     [
+        'name' => 'SMS Failure Alerts',
+        'flag' => 'steadfast.sms-failure-alerts.index',
+        'parent_flag' => 'steadfast.index',
+    ],
+    [
+        'name' => 'Update SMS Failure Alerts',
+        'flag' => 'steadfast.sms-failure-alerts.update',
+        'parent_flag' => 'steadfast.sms-failure-alerts.index',
+    ],
+    [
         'name' => 'Activity Logs',
         'flag' => 'steadfast.activity-logs.index',
         'parent_flag' => 'steadfast.index',

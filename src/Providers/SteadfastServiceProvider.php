@@ -19,7 +19,9 @@ use Khairulkabir\Steadfast\Console\Commands\TestCourierTimelineCommand;
 use Khairulkabir\Steadfast\Console\Commands\TestCourierStatusSmsCommand;
 use Khairulkabir\Steadfast\Contracts\CourierDriverInterface;
 use Khairulkabir\Steadfast\Console\Commands\TestTrackingOtpCommand;
+use Khairulkabir\Steadfast\Console\Commands\TestSmsFailureAlertCommand;
 use Khairulkabir\Steadfast\Console\Commands\LicenseVerifyCommand;
+use Khairulkabir\Steadfast\Listeners\SmsFailureAlertListener;
 use Khairulkabir\Steadfast\Drivers\CarryBeeDriver;
 use Khairulkabir\Steadfast\Drivers\PathaoDriver;
 use Khairulkabir\Steadfast\Drivers\RedXDriver;
@@ -83,6 +85,7 @@ class SteadfastServiceProvider extends ServiceProvider
             TestCourierTimelineCommand::class,
             TestCourierWebhookCommand::class,
             TestTrackingOtpCommand::class,
+            TestSmsFailureAlertCommand::class,
             LicenseVerifyCommand::class,
         ]);
     }
@@ -184,6 +187,16 @@ class SteadfastServiceProvider extends ServiceProvider
                     'icon' => 'fa fa-bullhorn',
                     'url' => route('steadfast.sms-campaigns.index'),
                     'permissions' => ['steadfast.sms-campaigns.index'],
+                ]);
+
+                DashboardMenu::registerItem([
+                    'id' => 'cms-plugins-bd-courier-manager-sms-failure-alerts',
+                    'priority' => 6,
+                    'parent_id' => 'cms-plugins-bd-courier-manager',
+                    'name' => 'SMS Failure Alerts',
+                    'icon' => 'ti ti-bell-exclamation',
+                    'url' => route('steadfast.sms-failure-alerts.index'),
+                    'permissions' => ['steadfast.sms-failure-alerts.index'],
                 ]);
 
                 DashboardMenu::registerItem([
@@ -359,6 +372,8 @@ class SteadfastServiceProvider extends ServiceProvider
                     }
                 });
 
+                $this->registerSmsFailureAlertListener();
+
                 $schedule = $this->app->make(Schedule::class);
 
                 $schedule
@@ -376,6 +391,31 @@ class SteadfastServiceProvider extends ServiceProvider
                     ->hourly()
                     ->withoutOverlapping();
             });
+    }
+
+    /**
+     * Subscribe to the SMS Gateways plugin's own lifecycle events so a run of
+     * failed sends (or a single balance-related failure) emails an admin. Guard
+     * on class_exists + is_plugin_active so this is a no-op when SMS Gateways is
+     * absent -- SMS Gateways is an optional integration, not a hard dependency
+     * (plugin.json only requires ecommerce), and no file in it is touched.
+     */
+    protected function registerSmsFailureAlertListener(): void
+    {
+        if (! is_plugin_active('sms-gateways')) {
+            return;
+        }
+
+        $failedEvent = 'Botble\SmsGateways\Events\SmsFailed';
+        $sentEvent = 'Botble\SmsGateways\Events\SmsSent';
+
+        if (class_exists($failedEvent)) {
+            Event::listen($failedEvent, [SmsFailureAlertListener::class, 'handleFailed']);
+        }
+
+        if (class_exists($sentEvent)) {
+            Event::listen($sentEvent, [SmsFailureAlertListener::class, 'handleSent']);
+        }
     }
 
     protected function registerOrderDiscountPanel(): void
