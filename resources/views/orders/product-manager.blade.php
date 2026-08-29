@@ -268,6 +268,15 @@
         });
     }
 
+    // Thousands-grouped to 2 decimals, matching the server's number_format() so
+    // the panel's own figures read identically before and after a page reload.
+    function fmtTk(value) {
+        return (parseFloat(value) || 0).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
     function makeRow(p) {
         return '<div class="d-flex align-items-center px-3 py-2 border-bottom bdcm-pm-row" data-op-id="'+p.id+'">' +
             '<div style="width:36px;height:36px;background:#f4f6fa;border:1px solid #e6e8ec;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:10px;">' +
@@ -276,36 +285,58 @@
             '<div class="fw-semibold text-truncate" style="font-size:13px;">'+p.name+'</div>' +
             '<div class="text-muted" style="font-size:11px;margin-top:2px;">' +
             '<span style="background:#f4f6fa;border:1px solid #e6e8ec;border-radius:4px;padding:1px 5px;font-size:10px;margin-right:3px;">× '+p.qty+'</span>' +
-            parseFloat(p.price).toFixed(2)+' TK / পিস</div></div>' +
-            '<div class="fw-semibold ms-2 me-3" style="font-size:13px;flex-shrink:0;">'+parseFloat(p.total).toFixed(2)+' TK</div>' +
+            fmtTk(p.price)+' TK / পিস</div></div>' +
+            '<div class="fw-semibold ms-2 me-3" style="font-size:13px;flex-shrink:0;">'+fmtTk(p.total)+' TK</div>' +
             '<button type="button" class="bdcm-pm-remove" data-op-id="'+p.id+'" aria-label="সরান" title="সরান" ' +
             'style="width:28px;height:28px;flex-shrink:0;border:1px solid #f5c2c7;border-radius:6px;background:#fff5f5;color:#d63939;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">' +
             @json($trashIcon) + '</button></div>';
     }
 
     function updateTotals(data) {
-        document.getElementById('bdcm-pm-subtotal').textContent = parseFloat(data.sub_total).toFixed(2) + ' TK';
-        document.getElementById('bdcm-pm-total').textContent = parseFloat(data.amount).toFixed(2) + ' TK';
+        document.getElementById('bdcm-pm-subtotal').textContent = fmtTk(data.sub_total) + ' TK';
+        document.getElementById('bdcm-pm-total').textContent = fmtTk(data.amount) + ' TK';
         document.getElementById('bdcm-pm-count').textContent = data.products.length + ' টি পণ্য';
         document.getElementById('bdcm-pm-products').innerHTML = data.products.map(makeRow).join('');
 
-        // Mirror the change into Botble's native order-products table on the same page so
-        // the admin sees it instantly without a manual reload. That table is rendered by
-        // plugins/ecommerce::orders.edit.order-products as <table class="order-products-table">.
+        // Mirror the change onto the rest of the native order-edit screen so the admin
+        // sees exactly what a full page reload would show, without reloading:
+        //   1. the native line-items table (plugins/ecommerce::orders.edit.order-products,
+        //      rendered as <table class="order-products-table">);
+        //   2. the native order summary table (Quantity / Sub-amount / Discount / Shipping /
+        //      Tax / Total / Paid), rendered by plugins/ecommerce::orders.edit.order-info as
+        //      the single <table> inside .col-md-6.offset-md-6 -- verified unique on this page.
+        // Both are re-pulled from one fresh GET of the current page and swapped in place.
         var botbleTable = document.querySelector('.order-products-table');
-        if (botbleTable) {
+        var summaryTable = document.querySelector('.col-md-6.offset-md-6 table');
+        if (botbleTable || summaryTable) {
             $.ajax({
                 url: window.location.href,
                 method: 'GET',
                 success: function (html) {
                     var doc = new DOMParser().parseFromString(html, 'text/html');
                     var newTable = doc.querySelector('.order-products-table');
-                    if (newTable) {
+                    if (botbleTable && newTable) {
                         botbleTable.innerHTML = newTable.innerHTML;
+                    }
+                    var newSummary = doc.querySelector('.col-md-6.offset-md-6 table');
+                    if (summaryTable && newSummary) {
+                        summaryTable.innerHTML = newSummary.innerHTML;
                     }
                 }
             });
         }
+
+        // The steadfast discount sidebar panel caches the order sub-total at page load
+        // (it drives its live preview + reverse-calc). Tell it the figure moved so it can
+        // refresh its cached value and its own summary display. No-op if that panel is
+        // absent. Passing the server-confirmed numbers straight through -- never anything
+        // derived from unsaved input in that panel's own fields.
+        document.dispatchEvent(new CustomEvent('bdcm:order-totals-changed', {
+            detail: {
+                sub_total: parseFloat(data.sub_total) || 0,
+                amount: parseFloat(data.amount) || 0
+            }
+        }));
     }
 
     $(document).on('click', '.bdcm-pm-remove', function() {

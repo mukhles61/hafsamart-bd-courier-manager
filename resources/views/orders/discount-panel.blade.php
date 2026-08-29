@@ -68,7 +68,7 @@
         <div class="p-2 mb-3 rounded" style="background: rgba(0,0,0,0.04)">
             <div class="d-flex justify-content-between small mb-1">
                 <span>সাব-টোটাল</span>
-                <span>৳ {{ number_format($subTotalAmount, 2) }}</span>
+                <span id="bdcm-current-subtotal">৳ {{ number_format($subTotalAmount, 2) }}</span>
             </div>
             <div class="d-flex justify-content-between small mb-1">
                 <span>শিপিং</span>
@@ -139,9 +139,26 @@
     var $panel = $(panel);
     var url = panel.dataset.adjustUrl;
     var isSent = panel.dataset.isSent === '1';
-    var subTotal = parseFloat(panel.dataset.subTotal) || 0;
     var csrfToken = (document.querySelector('meta[name="csrf-token"]') || {}).content
         || ($('meta[name="csrf-token"]').attr('content') || '');
+
+    // Read the order sub-total fresh from the data attribute on every use instead
+    // of caching it: the product-manager panel at the top of the same page
+    // rewrites data-sub-total (and fires 'bdcm:order-totals-changed') whenever a
+    // line item is added or removed, so a cached copy would go stale mid-session
+    // and corrupt both the live preview and the reverse-calc.
+    function currentSubTotal() {
+        return parseFloat(panel.dataset.subTotal) || 0;
+    }
+
+    // Thousands-grouped money, matching the server's number_format() so the
+    // figures this panel writes are identical to a fresh page load.
+    function fmtMoney(value) {
+        return (Number(value) || 0).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
 
     // Courier-lock override state -- same UX-only gate as
     // product-manager.blade.php's overrideConfirmed: the real gate is
@@ -172,7 +189,7 @@
         var shipping = round2($panel.find('#bdcm-shipping-input').val());
         var discount = round2($panel.find('#bdcm-discount-input').val());
 
-        var maxDiscount = round2(subTotal + shipping);
+        var maxDiscount = round2(currentSubTotal() + shipping);
         if (discount > maxDiscount) {
             discount = maxDiscount;
         }
@@ -189,7 +206,7 @@
     // source of truth stored anywhere.
     function updatePreview() {
         var values = resolveValues();
-        var total = round2(subTotal + values.shipping - values.discount);
+        var total = round2(currentSubTotal() + values.shipping - values.discount);
         if (total < 0) {
             total = 0;
         }
@@ -207,6 +224,37 @@
 
     $panel.on('input', '#bdcm-discount-input, #bdcm-shipping-input', updatePreview);
 
+    // The product-manager panel at the top of the same page broadcasts this
+    // after every successful add/remove of a line item. Refresh the backing
+    // sub-total attribute (which currentSubTotal() and the reverse-calc read)
+    // and this panel's own sub-total / total display, straight from the
+    // server-confirmed figures -- deliberately NOT via updatePreview(), which
+    // would fold in whatever unsaved discount/shipping the operator has
+    // half-typed and print a total that would not match a fresh page load.
+    document.addEventListener('bdcm:order-totals-changed', function (e) {
+        var detail = e.detail || {};
+        var newSubTotal = parseFloat(detail.sub_total);
+        var newAmount = parseFloat(detail.amount);
+
+        if (isNaN(newSubTotal)) {
+            return;
+        }
+
+        panel.dataset.subTotal = newSubTotal.toFixed(2);
+        $panel.find('#bdcm-current-subtotal').text('৳ ' + fmtMoney(newSubTotal));
+
+        if (! isNaN(newAmount)) {
+            $panel.find('#bdcm-current-total').text('৳ ' + fmtMoney(newAmount));
+
+            // Keep the derived "desired total" helper in step with the new order
+            // total, exactly as a fresh page load would render it -- unless the
+            // operator is mid-keystroke in that field.
+            if (document.activeElement !== document.getElementById('bdcm-desired-total-input')) {
+                $panel.find('#bdcm-desired-total-input').val(newAmount.toFixed(2));
+            }
+        }
+    });
+
     // Reverse direction: typing a desired total back-calculates the discount
     // (discount = subTotal + shipping - desiredTotal), writes it into the
     // real discount input, then runs the normal preview/clamp logic -- so
@@ -214,7 +262,7 @@
     $panel.on('input', '#bdcm-desired-total-input', function () {
         var shipping = round2($panel.find('#bdcm-shipping-input').val());
         var desiredTotal = round2($panel.find('#bdcm-desired-total-input').val());
-        var discount = round2(subTotal + shipping - desiredTotal);
+        var discount = round2(currentSubTotal() + shipping - desiredTotal);
 
         if (discount < 0) {
             discount = 0;
