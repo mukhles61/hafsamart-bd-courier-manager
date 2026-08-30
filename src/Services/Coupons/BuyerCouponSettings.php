@@ -60,6 +60,13 @@ class BuyerCouponSettings
             'label_paper_size' => '100x150',
             'invoice_terms' => "পণ্য গ্রহণের সময় ডেলিভারি ম্যানের সামনে চেক করে নিন।\nকোনো সমস্যা থাকলে দ্রুত আমাদের সাথে যোগাযোগ করুন।\nঅর্ডার সম্পর্কিত সিদ্ধান্ত Hafsa Mart Official-এর শর্ত অনুযায়ী প্রযোজ্য।",
             'label_terms' => "পণ্য গ্রহণের সময় চেক করে নিন।\nসমস্যা থাকলে দ্রুত যোগাযোগ করুন।",
+            // Heading shown above the terms body on prints. Independent per
+            // surface, mirroring invoice_terms / label_terms. Defaults reproduce
+            // the previously hardcoded literals exactly (the label variant kept
+            // its trailing colon). An empty saved value falls back to the
+            // default so a print never shows a blank heading.
+            'invoice_terms_heading' => 'শর্তাবলী',
+            'label_terms_heading' => 'শর্তাবলী:',
             'block_title' => 'আপনার জন্য বিশেষ কুপন',
             'intro_text' => '',
             'phone_restriction_text' => 'এই কুপনটি শুধুমাত্র আপনার মোবাইল নম্বর দিয়ে পরবর্তী অর্ডারে ব্যবহারযোগ্য।',

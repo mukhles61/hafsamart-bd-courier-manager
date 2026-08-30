@@ -32,6 +32,7 @@
     );
     $printTerms = trim((string) ($data['print_terms'] ?? ''));
     $termsLines = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $printTerms))));
+    $termsHeading = trim((string) ($data['print_terms_heading'] ?? '')) ?: 'শর্তাবলী:';
     $showCourierSummary = filter_var($data['show_label_courier_summary'] ?? true, FILTER_VALIDATE_BOOLEAN);
 @endphp
 <div class="label-container bdcm-label-card bdcm-label-size-{{ $labelPaperSize }}{{ $barcodeDensityClass }}{{ $printTerms !== '' ? ' bdcm-label-has-terms' : '' }}">
@@ -107,7 +108,7 @@
 
     @if ($printTerms !== '')
         <section class="bdcm-label-terms">
-            <div class="bdcm-label-terms-badge">শর্তাবলী:</div>
+            <div class="bdcm-label-terms-badge">{{ $termsHeading }}</div>
             <ul class="bdcm-label-terms-text">
                 @foreach($termsLines as $line)
                     <li>{{ $line }}</li>

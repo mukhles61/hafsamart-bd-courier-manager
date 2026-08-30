@@ -48,6 +48,8 @@ class CouponSettingsController extends BaseController
             'label_paper_size' => ['required', 'in:100x150,a6,80x120'],
             'invoice_terms' => ['nullable', 'string', 'max:5000'],
             'label_terms' => ['nullable', 'string', 'max:2000'],
+            'invoice_terms_heading' => ['nullable', 'string', 'max:120'],
+            'label_terms_heading' => ['nullable', 'string', 'max:120'],
             'template' => ['required', 'string', 'max:5000'],
         ]);
 

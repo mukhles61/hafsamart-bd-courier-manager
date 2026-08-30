@@ -31,6 +31,7 @@
     $trackingId = $data['courier_consignment_id'] ?? $data['steadfast_consignment_id'] ?? 'N/A';
     $showCourierSummary = filter_var($data['show_invoice_courier_summary'] ?? false, FILTER_VALIDATE_BOOLEAN);
     $paymentMethod = trim((string) ($data['order_payment_method'] ?? '')) ?: 'Cash on delivery (COD)';
+    $termsHeading = trim((string) ($data['print_terms_heading'] ?? '')) ?: 'শর্তাবলী';
 @endphp
 <div class="bdcm-invoice-page">
     <header class="bdcm-invoice-header">
@@ -150,7 +151,7 @@
     @if (! empty($data['print_terms']))
         <div class="bdcm-print-terms">
             <div>
-                <div class="bdcm-print-terms-title">শর্তাবলী</div>
+                <div class="bdcm-print-terms-title">{{ $termsHeading }}</div>
                 <div>{!! nl2br(e($data['print_terms'])) !!}</div>
             </div>
         </div>
