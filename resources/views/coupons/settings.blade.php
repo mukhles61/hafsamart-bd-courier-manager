@@ -234,6 +234,10 @@
                             <input type="checkbox" name="show_invoice_terms_on_print" value="1" @checked(old('show_invoice_terms_on_print', $settings['show_invoice_terms_on_print']))>
                             <span>Show on Invoice Print</span>
                         </label>
+                        <input type="text" name="invoice_terms_heading"
+                               value="{{ old('invoice_terms_heading', $settings['invoice_terms_heading']) }}"
+                               placeholder="শর্তাবলী" style="margin-bottom:6px;">
+                        <small class="text-muted">Heading shown above the invoice terms. Leave blank for the default (শর্তাবলী).</small>
                         <textarea name="invoice_terms" rows="5">{{ old('invoice_terms', $settings['invoice_terms']) }}</textarea>
                     </div>
                     <div class="bdcm-coupon-field" style="grid-column:1 / -1;">
@@ -243,6 +247,10 @@
                             <input type="checkbox" name="show_label_terms_on_print" value="1" @checked(old('show_label_terms_on_print', $settings['show_label_terms_on_print']))>
                             <span>Show on Label Print</span>
                         </label>
+                        <input type="text" name="label_terms_heading"
+                               value="{{ old('label_terms_heading', $settings['label_terms_heading']) }}"
+                               placeholder="শর্তাবলী:" style="margin-bottom:6px;">
+                        <small class="text-muted">Heading shown above the label terms. Leave blank for the default (শর্তাবলী:).</small>
                         <textarea name="label_terms" rows="3">{{ old('label_terms', $settings['label_terms']) }}</textarea>
                     </div>
                 </div>

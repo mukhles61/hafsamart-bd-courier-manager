@@ -373,10 +373,13 @@ class SteadfastController extends BaseController
 
         $pdfData['coupon_block'] = $couponBlock;
         $termsKey = $type == 'label' ? 'label_terms' : 'invoice_terms';
+        $headingKey = $type == 'label' ? 'label_terms_heading' : 'invoice_terms_heading';
         $showTermsKey = $type == 'label' ? 'show_label_terms_on_print' : 'show_invoice_terms_on_print';
         $pdfData['print_terms'] = $couponSettings->bool($showTermsKey, $type != 'label')
             ? trim((string) ($couponSettingsData[$termsKey] ?? ''))
             : '';
+        $pdfData['print_terms_heading'] = trim((string) ($couponSettingsData[$headingKey] ?? ''))
+            ?: ($type == 'label' ? 'শর্তাবলী:' : 'শর্তাবলী');
         $pdfData['invoice_paper_size'] = in_array(($couponSettingsData['invoice_paper_size'] ?? 'a4'), ['a4', 'a5'], true)
             ? $couponSettingsData['invoice_paper_size']
             : 'a4';
@@ -619,10 +622,13 @@ class SteadfastController extends BaseController
             $couponSettings = app(BuyerCouponSettings::class);
             $couponSettingsData = $couponSettings->all();
             $termsKey = $type == 'label' ? 'label_terms' : 'invoice_terms';
+            $headingKey = $type == 'label' ? 'label_terms_heading' : 'invoice_terms_heading';
             $showTermsKey = $type == 'label' ? 'show_label_terms_on_print' : 'show_invoice_terms_on_print';
             $printTerms = $couponSettings->bool($showTermsKey, $type != 'label')
                 ? trim((string) ($couponSettingsData[$termsKey] ?? ''))
                 : '';
+            $printTermsHeading = trim((string) ($couponSettingsData[$headingKey] ?? ''))
+                ?: ($type == 'label' ? 'শর্তাবলী:' : 'শর্তাবলী');
             $invoicePaperSize = in_array(($couponSettingsData['invoice_paper_size'] ?? 'a4'), ['a4', 'a5'], true)
                 ? $couponSettingsData['invoice_paper_size']
                 : 'a4';
@@ -653,6 +659,7 @@ class SteadfastController extends BaseController
                 }
                 $itemData['coupon_block'] = $couponBlock;
                 $itemData['print_terms'] = $printTerms;
+                $itemData['print_terms_heading'] = $printTermsHeading;
                 $itemData['invoice_paper_size'] = $invoicePaperSize;
                 $itemData['label_paper_size'] = $labelPaperSize;
                 $itemData['show_invoice_courier_summary'] = $showInvoiceCourierSummary;
