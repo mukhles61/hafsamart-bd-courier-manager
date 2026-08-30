@@ -19,7 +19,7 @@ class CouponSettingsController extends BaseController
             'settings' => $settings->all(),
             'coupons' => $coupons->coupons(),
             'presets' => CouponPreset::query()->where('is_active', true)->orderBy('sort_order')->get(),
-            'preview' => $renderer->preview(),
+            'preview' => $renderer->previewHtml(),
         ]);
     }
 
@@ -50,6 +50,7 @@ class CouponSettingsController extends BaseController
             'label_terms' => ['nullable', 'string', 'max:2000'],
             'invoice_terms_heading' => ['nullable', 'string', 'max:120'],
             'label_terms_heading' => ['nullable', 'string', 'max:120'],
+            'template_heading' => ['nullable', 'string', 'max:120'],
             'template' => ['required', 'string', 'max:5000'],
         ]);
 

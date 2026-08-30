@@ -186,6 +186,13 @@
                 <h3>Bangla Print Text</h3>
                 <div class="bdcm-coupon-grid">
                     <div class="bdcm-coupon-field" style="grid-column:1 / -1;">
+                        <label>Coupon Heading</label>
+                        <input type="text" name="template_heading"
+                               value="{{ old('template_heading', $settings['template_heading']) }}"
+                               placeholder="আপনার জন্য বিশেষ ছাড়!">
+                        <small class="text-muted">Bold heading printed above the coupon text. Leave blank for the default (আপনার জন্য বিশেষ ছাড়!).</small>
+                    </div>
+                    <div class="bdcm-coupon-field" style="grid-column:1 / -1;">
                         <label>Bangla Coupon Print Template</label>
                         <p class="text-muted">
                             Use this template to control the full coupon text printed at the bottom of invoice/label.
@@ -204,7 +211,7 @@
                     </div>
                     <div class="bdcm-coupon-field" style="grid-column:1 / -1;">
                         <label>Template Preview</label>
-                        <div class="bdcm-coupon-preview" id="bdcmCouponPreview">{{ $preview }}</div>
+                        <div class="bdcm-coupon-preview" id="bdcmCouponPreview">{!! $preview !!}</div>
                     </div>
                 </div>
             </div>
@@ -262,10 +269,21 @@
     <script>
         (function () {
             var sample = @json(app(\Khairulkabir\Steadfast\Services\Coupons\BuyerCouponPrintRenderer::class)->sampleVariables());
+            var HEADING_DEFAULT = @json('আপনার জন্য বিশেষ ছাড়!');
+            var BOX_KEYS = ['{validity_days}', '{discount_text}'];
+            var URL_KEYS = ['{website_url}'];
             var textarea = document.getElementById('bdcmCouponTemplate');
+            var headingInput = document.querySelector('input[name="template_heading"]');
             var preview = document.getElementById('bdcmCouponPreview');
             var showCode = document.querySelector('input[name="show_coupon_code_on_print"][type="checkbox"]');
             var showMinimumOrder = document.querySelector('input[name="show_minimum_order_in_print_text"][type="checkbox"]');
+            function esc(value) {
+                return String(value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
             function cleanCouponCode(text) {
                 if (showCode && showCode.checked) {
                     return text;
@@ -280,7 +298,24 @@
                     .replace(/\n{3,}/g, '\n\n')
                     .trim();
             }
+            function nfc(value) {
+                return String(value).normalize ? String(value).normalize('NFC') : String(value);
+            }
+            function stripLeadingHeadingLine(text, heading) {
+                var lines = text.split(/\r?\n/);
+                var i = 0;
+                while (i < lines.length && lines[i].trim() === '') { i++; }
+                if (i < lines.length) {
+                    var first = nfc(lines[i].trim());
+                    if (first === nfc((heading || '').trim()) || first === nfc(HEADING_DEFAULT)) {
+                        lines.splice(i, 1);
+                        if (i < lines.length && lines[i].trim() === '') { lines.splice(i, 1); }
+                    }
+                }
+                return lines.join('\n');
+            }
             function render() {
+                var heading = (headingInput && headingInput.value.trim()) || HEADING_DEFAULT;
                 var text = cleanCouponCode(textarea.value);
                 if (!showMinimumOrder || !showMinimumOrder.checked) {
                     text = text
@@ -288,13 +323,33 @@
                         .filter(function (line) { return line.indexOf('{minimum_order_amount}') === -1; })
                         .join('\n');
                 }
-                Object.keys(sample).forEach(function (key) { text = text.split(key).join(sample[key]); });
+                text = stripLeadingHeadingLine(text, heading).trim();
+                var html = esc(text);
+                Object.keys(sample).forEach(function (key) {
+                    if (key.charAt(0) !== '{') { return; }
+                    var value = sample[key];
+                    var safe = esc(value);
+                    var replacement;
+                    if (value === '' || value == null) {
+                        replacement = '';
+                    } else if (BOX_KEYS.indexOf(key) !== -1) {
+                        replacement = '<span class="bdcm-coupon-hl-box">' + safe + '</span>';
+                    } else if (URL_KEYS.indexOf(key) !== -1) {
+                        replacement = '<span class="bdcm-coupon-hl-url">' + safe + '</span>';
+                    } else {
+                        replacement = safe;
+                    }
+                    html = html.split(key).join(replacement);
+                });
                 if (!showCode || !showCode.checked) {
-                    text = text.replace(new RegExp(sample['{coupon_code}'], 'g'), '').replace(/\n{3,}/g, '\n\n').trim();
+                    html = html.replace(new RegExp(sample['{coupon_code}'], 'g'), '');
                 }
-                preview.textContent = text;
+                html = html.replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '').replace(/\n/g, '<br>');
+                var headingHtml = heading ? '<div class="bdcm-print-coupon-heading">' + esc(heading) + '</div>' : '';
+                preview.innerHTML = headingHtml + html;
             }
             textarea && textarea.addEventListener('input', render);
+            headingInput && headingInput.addEventListener('input', render);
             showCode && showCode.addEventListener('change', render);
             showMinimumOrder && showMinimumOrder.addEventListener('change', render);
         })();

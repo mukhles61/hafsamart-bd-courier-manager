@@ -47,7 +47,7 @@ class BuyerCouponSettings
             // Without this, every buyer who installs this plugin and doesn't
             // think to override this obscure settings field gets HafsaMart's
             // own domain baked into every printed coupon on their own site.
-            'website_url' => url('/'),
+            'website_url' => $this->normalizeWebsiteUrl((string) url('/')),
             'print_brand_name' => 'Hafsa Mart Official',
             'print_website_url' => 'hafsamart.com',
             'print_phone' => '01707931900',
@@ -71,6 +71,11 @@ class BuyerCouponSettings
             'intro_text' => '',
             'phone_restriction_text' => 'এই কুপনটি শুধুমাত্র আপনার মোবাইল নম্বর দিয়ে পরবর্তী অর্ডারে ব্যবহারযোগ্য।',
             'footer_text' => '',
+            // Bold heading printed above the coupon body text. Pulled out of the
+            // free-text template so it can be styled and edited on its own,
+            // mirroring invoice_terms_heading / label_terms_heading. Default
+            // reproduces the previously hardcoded first line of defaultTemplate().
+            'template_heading' => $this->couponHeadingDefault(),
             'template' => $this->defaultTemplate(),
         ];
     }
@@ -96,6 +101,10 @@ class BuyerCouponSettings
 
         if ($key === 'template' && is_string($value) && preg_match('/\?{3,}/', $value)) {
             return $default;
+        }
+
+        if ($key === 'website_url' && is_string($value)) {
+            return $this->normalizeWebsiteUrl($value);
         }
 
         if (is_array($default)) {
@@ -150,14 +159,48 @@ class BuyerCouponSettings
             }
 
             $value = $data[$key];
+
+            if ($key === 'website_url' && is_string($value)) {
+                $value = $this->normalizeWebsiteUrl($value);
+            }
+
             $payload[self::PREFIX . $key] = is_array($value) ? json_encode(array_values($value)) : $value;
         }
 
         setting()->set($payload)->save();
     }
 
+    /**
+     * Strip any http:// or https:// scheme (and trailing slash) so the coupon
+     * website always resolves bare, e.g. "hafsamart.com". Applied on both read
+     * and write so a value stored with a scheme still renders clean.
+     */
+    public function normalizeWebsiteUrl(string $value): string
+    {
+        $value = trim($value);
+        $value = preg_replace('#^https?://#i', '', $value) ?? $value;
+
+        return rtrim($value, '/');
+    }
+
+    /**
+     * Canonical (NFC) default for the standalone coupon heading. Normalising
+     * keeps it byte-comparable with the heading line stored inside templates
+     * saved before the heading was split into its own field.
+     */
+    public function couponHeadingDefault(): string
+    {
+        $heading = 'আপনার জন্য বিশেষ ছাড়!';
+
+        if (! class_exists(\Normalizer::class)) {
+            return $heading;
+        }
+
+        return \Normalizer::normalize($heading, \Normalizer::FORM_C) ?: $heading;
+    }
+
     public function defaultTemplate(): string
     {
-        return "আপনার জন্য বিশেষ ছাড়!\n\nযদি আপনি একই মোবাইল নম্বর দিয়ে {validity_days} দিনের মধ্যে আবার অর্ডার করেন,\nতাহলে আপনি পাবেন একটি বিশেষ ছাড়!\n\nঅর্ডার করতে ভিজিট করুন: {website_url}";
+        return "যদি আপনি একই মোবাইল নম্বর দিয়ে {validity_days} দিনের মধ্যে আবার অর্ডার করেন,\nতাহলে আপনি পাবেন একটি বিশেষ ছাড়!\n\nঅর্ডার করতে ভিজিট করুন: {website_url}";
     }
 }

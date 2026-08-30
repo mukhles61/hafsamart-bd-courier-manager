@@ -378,10 +378,26 @@
         overflow-wrap: anywhere;
     }
 
-    .bdcm-print-coupon-text::first-line {
+    .bdcm-print-coupon-heading {
+        margin-bottom: 2mm;
         font-size: 22px;
         font-weight: 900;
         line-height: 1.35;
+    }
+
+    .bdcm-coupon-hl-box {
+        display: inline-block;
+        padding: 0 1.6mm;
+        background: #000;
+        color: #fff;
+        font-weight: 900;
+        border-radius: 1px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .bdcm-coupon-hl-url {
+        font-weight: 900;
     }
 
     .bdcm-print-terms {
@@ -689,7 +705,8 @@
             line-height: 1.32;
         }
 
-        body.bdcm-paper-a4 .bdcm-print-coupon-text::first-line {
+        body.bdcm-paper-a4 .bdcm-print-coupon-heading {
+            margin-bottom: 1mm;
             font-size: 15px;
             line-height: 1.2;
         }
@@ -913,8 +930,10 @@
             line-height: 1.35;
         }
 
-        body.bdcm-paper-a5 .bdcm-print-coupon-text::first-line {
+        body.bdcm-paper-a5 .bdcm-print-coupon-heading {
+            margin-bottom: 0.8mm;
             font-size: 11px;
+            font-weight: 900;
         }
 
         body.bdcm-paper-a5 .bdcm-print-terms-title {

@@ -21,20 +21,85 @@ class BuyerCouponPrintRenderer
 
         $coupon = $this->coupons->find($assignment->botble_coupon_id);
         $variables = $this->variables($assignment, $coupon, $orderData);
-        $text = $this->renderTemplate($variables);
 
         return view('plugins/steadfast::coupons.partials.print-block', [
-            'text' => $text,
+            'headingHtml' => $this->headingHtml(),
+            'bodyHtml' => $this->renderTemplateHtml($variables),
             'isLabel' => in_array($context, ['label', 'bulk_label'], true),
         ])->render();
     }
 
+    /**
+     * Plain-text preview (used by the print modal fallback where the text is
+     * later passed through nl2br(e(...))).
+     */
     public function preview(array $data = []): string
     {
         return $this->renderTemplate(array_merge($this->sampleVariables(), $data));
     }
 
+    /**
+     * HTML preview mirroring the printed coupon block: standalone bold heading
+     * plus the body with resolved values highlighted. Used by the settings page.
+     */
+    public function previewHtml(array $data = []): string
+    {
+        $variables = array_merge($this->sampleVariables(), $data);
+
+        return $this->headingHtml() . $this->renderTemplateHtml($variables);
+    }
+
     public function renderTemplate(array $variables): string
+    {
+        $showCouponCode = $this->settings->bool('show_coupon_code_on_print', false);
+        $template = $this->prepareTemplate($variables);
+
+        $text = strtr($template, $variables);
+
+        if (! $showCouponCode) {
+            $text = $this->removeRenderedCouponCodes($text, (string) ($variables['{coupon_code}'] ?? ''));
+        }
+
+        return $this->normalizeBlankLines($text);
+    }
+
+    /**
+     * Same as renderTemplate() but returns HTML: the literal template text is
+     * escaped, then resolved values are substituted with highlight markup --
+     * {validity_days} / {discount_text} as white-on-black bold chips (ink-based,
+     * so it prints on a mono laser), {website_url} as bold-only.
+     */
+    public function renderTemplateHtml(array $variables): string
+    {
+        $showCouponCode = $this->settings->bool('show_coupon_code_on_print', false);
+        $template = $this->prepareTemplate($variables);
+
+        $html = strtr(e($template), $this->htmlSubstitutions($variables));
+
+        if (! $showCouponCode) {
+            $html = $this->removeRenderedCouponCodes($html, e((string) ($variables['{coupon_code}'] ?? '')));
+        }
+
+        return nl2br($this->normalizeBlankLines($html), false);
+    }
+
+    public function headingHtml(): string
+    {
+        $heading = trim((string) $this->settings->get('template_heading', $this->settings->couponHeadingDefault()));
+
+        if ($heading === '') {
+            return '';
+        }
+
+        return '<div class="bdcm-print-coupon-heading">' . e($heading) . '</div>';
+    }
+
+    /**
+     * Shared template preparation: hide coupon-code / minimum-order lines when
+     * disabled and drop a leading line that merely repeats the standalone
+     * heading (covers templates saved before the heading was split out).
+     */
+    protected function prepareTemplate(array $variables): string
     {
         $template = (string) $this->settings->get('template', $this->settings->defaultTemplate());
         $showCouponCode = $this->settings->bool('show_coupon_code_on_print', false);
@@ -48,13 +113,79 @@ class BuyerCouponPrintRenderer
             $template = $this->removeMinimumOrderLines($template);
         }
 
-        $text = strtr($template, $variables);
+        return $this->stripLeadingHeadingLine($template);
+    }
 
-        if (! $showCouponCode) {
-            $text = $this->removeRenderedCouponCodes($text, (string) ($variables['{coupon_code}'] ?? ''));
+    protected function stripLeadingHeadingLine(string $template): string
+    {
+        $heading = trim((string) $this->settings->get('template_heading', $this->settings->couponHeadingDefault()));
+        $lines = preg_split('/\R/u', $template) ?: [];
+
+        $index = 0;
+        while ($index < count($lines) && trim($lines[$index]) === '') {
+            $index++;
         }
 
-        return $this->normalizeBlankLines($text);
+        if ($index >= count($lines)) {
+            return $template;
+        }
+
+        if (! $this->textEquals(trim($lines[$index]), $heading)) {
+            return $template;
+        }
+
+        array_splice($lines, $index, 1);
+
+        if (isset($lines[$index]) && trim($lines[$index]) === '') {
+            array_splice($lines, $index, 1);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Compare two strings, tolerating Unicode normalisation differences
+     * (precomposed vs decomposed Bengali conjuncts) between stored data
+     * and source literals.
+     */
+    protected function textEquals(string $a, string $b): bool
+    {
+        if ($a === $b) {
+            return true;
+        }
+
+        if (! class_exists(\Normalizer::class)) {
+            return false;
+        }
+
+        return (\Normalizer::normalize($a, \Normalizer::FORM_C) ?: $a)
+            === (\Normalizer::normalize($b, \Normalizer::FORM_C) ?: $b);
+    }
+
+    /**
+     * @param  array<string, mixed>  $variables
+     * @return array<string, string>
+     */
+    protected function htmlSubstitutions(array $variables): array
+    {
+        $substitutions = [];
+
+        foreach ($variables as $key => $value) {
+            if (! is_string($key) || $key === '' || $key[0] !== '{') {
+                continue;
+            }
+
+            $safe = e((string) $value);
+
+            $substitutions[$key] = match (true) {
+                $value === '' || $value === null => '',
+                $key === '{validity_days}', $key === '{discount_text}' => '<span class="bdcm-coupon-hl-box">' . $safe . '</span>',
+                $key === '{website_url}' => '<span class="bdcm-coupon-hl-url">' . $safe . '</span>',
+                default => $safe,
+            };
+        }
+
+        return $substitutions;
     }
 
     public function variables(BuyerCouponAssignment $assignment, ?Discount $coupon, array $orderData = []): array
@@ -72,7 +203,7 @@ class BuyerCouponPrintRenderer
             '{minimum_order_amount}' => $this->coupons->minimumOrderAmount($coupon),
             '__has_minimum_order' => $coupon && (float) $coupon->min_order_price > 0,
             '{shop_name}' => (string) $this->settings->get('shop_name', 'Hafsa Mart Official'),
-            '{website_url}' => (string) $this->settings->get('website_url', url('/')),
+            '{website_url}' => $this->settings->normalizeWebsiteUrl((string) $this->settings->get('website_url', (string) url('/'))),
             '{order_id}' => (string) ($orderData['order_code'] ?? $assignment->order_id),
             '{coupon_scope}' => $applicability['coupon_scope'],
             '{applicable_products}' => $applicability['applicable_products'],
@@ -93,7 +224,7 @@ class BuyerCouponPrintRenderer
             '{minimum_order_amount}' => '৳৯৯৯',
             '__has_minimum_order' => true,
             '{shop_name}' => 'Hafsa Mart Official',
-            '{website_url}' => url('/'),
+            '{website_url}' => $this->settings->normalizeWebsiteUrl((string) url('/')),
             '{order_id}' => '1025',
             '{coupon_scope}' => 'সব পণ্যে',
             '{applicable_products}' => 'Vacuum Storage Bag',

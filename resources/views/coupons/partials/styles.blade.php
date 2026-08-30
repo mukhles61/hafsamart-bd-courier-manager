@@ -18,5 +18,9 @@
     .bdcm-coupon-badge.expired, .bdcm-coupon-badge.cancelled { background:#fee2e2; color:#991b1b; }
     .bdcm-coupon-actions { display:flex; gap:8px; flex-wrap:wrap; }
     .bdcm-coupon-preview { white-space:pre-wrap; font-family:"Noto Sans Bengali", Arial, sans-serif; border:1px dashed #9ca3af; border-radius:8px; padding:12px; color:#111827; background:#f9fafb; }
+    #bdcmCouponPreview { white-space:normal; line-height:1.8; }
+    #bdcmCouponPreview .bdcm-print-coupon-heading { font-size:18px; font-weight:800; margin-bottom:8px; }
+    #bdcmCouponPreview .bdcm-coupon-hl-box { display:inline-block; padding:0 6px; background:#000; color:#fff; font-weight:800; border-radius:2px; }
+    #bdcmCouponPreview .bdcm-coupon-hl-url { font-weight:800; }
     @media (max-width: 900px) { .bdcm-coupon-grid { grid-template-columns:1fr; } .bdcm-coupon-table { display:block; overflow-x:auto; } }
 </style>
