@@ -155,25 +155,24 @@ class PrintPDFHelper
             ->where('order_id', $order->id)
             ->join('ec_products', 'ec_order_product.product_id', '=', 'ec_products.id')
             ->select(
+                'ec_order_product.product_id',
                 'ec_order_product.qty',
                 'ec_order_product.weight',
                 'ec_order_product.product_name as order_product_name',
                 'ec_order_product.options',
-                'ec_order_product.product_options',
                 'ec_products.name as product_name',
                 'ec_products.description',
+                'ec_products.is_variation',
                 'ec_order_product.price'
             )
             ->get()
             ->map(function ($product) {
                 $product->product_name = $product->order_product_name ?: $product->product_name;
-                $meta = $this->productSizeColorMeta($product->options, $product->product_options);
-                $product->product_size = $meta['size'];
-                $product->product_color = $meta['color'];
-                $product->product_meta_line = collect([
-                    $meta['size'] ? 'Size: ' . $meta['size'] : null,
-                    $meta['color'] ? 'Color: ' . $meta['color'] : null,
-                ])->filter()->implode('   |   ');
+                $product->product_meta_line = $this->resolveVariationLabel(
+                    $product->options,
+                    (int) $product->product_id,
+                    (bool) $product->is_variation
+                );
 
                 return $product;
             });
@@ -265,50 +264,33 @@ class PrintPDFHelper
         return filled($trackingId) ? (string) $trackingId : 'N/A';
     }
 
-    protected function productSizeColorMeta(mixed $options, mixed $productOptions): array
+    /**
+     * Human-readable variation/attribute label for an order line, matching what
+     * the native order detail, order-edit and invoice screens show. The stored
+     * ec_order_product.options['attributes'] string is authoritative and printed
+     * verbatim (e.g. "(সাইজ: ৪২, কালার: কালো)"); for older lines saved without it
+     * we resolve the variation's attributes live, the same fallback Botble's
+     * invoices/edit.blade.php uses. A simple product returns an empty string, so
+     * no meta line is rendered.
+     */
+    protected function resolveVariationLabel(mixed $options, int $productId, bool $isVariation): string
     {
-        $meta = ['size' => '', 'color' => ''];
         $decodedOptions = is_array($options) ? $options : (json_decode((string) $options, true) ?: []);
-        $decodedProductOptions = is_array($productOptions) ? $productOptions : (json_decode((string) $productOptions, true) ?: []);
 
-        $attributes = (string) data_get($decodedOptions, 'attributes', '');
-        if ($attributes !== '') {
-            foreach (preg_split('/[,|]+/u', $attributes) ?: [] as $part) {
-                if (str_contains($part, ':')) {
-                    [$label, $value] = array_map('trim', explode(':', $part, 2));
-                    $this->assignSizeColorMeta($meta, $label, $value);
-                }
+        $attributes = trim((string) data_get($decodedOptions, 'attributes', ''));
+
+        if ($attributes === '' && $isVariation && $productId > 0 && function_exists('get_product_attributes')) {
+            $resolved = collect(get_product_attributes($productId))
+                ->map(fn ($attribute) => trim(($attribute->attribute_set_title ?? '') . ': ' . ($attribute->title ?? '')))
+                ->filter(fn (string $part) => $part !== ':' && $part !== '')
+                ->implode(', ');
+
+            if ($resolved !== '') {
+                $attributes = '(' . $resolved . ')';
             }
         }
 
-        foreach ((array) data_get($decodedOptions, 'options.optionInfo', []) as $key => $label) {
-            $value = data_get($decodedOptions, "options.optionCartValue.$key.0.option_value");
-            $this->assignSizeColorMeta($meta, (string) $label, (string) $value);
-        }
-
-        foreach ((array) $decodedProductOptions as $option) {
-            $this->assignSizeColorMeta($meta, (string) ($option['label'] ?? ''), (string) ($option['value'] ?? ''));
-        }
-
-        return $meta;
-    }
-
-    protected function assignSizeColorMeta(array &$meta, string $label, string $value): void
-    {
-        $label = mb_strtolower(trim($label));
-        $value = trim($value);
-
-        if ($value === '') {
-            return;
-        }
-
-        if (! $meta['size'] && preg_match('/size|dimension|মাত্রা|সাইজ/u', $label)) {
-            $meta['size'] = $value;
-        }
-
-        if (! $meta['color'] && preg_match('/color|colour|রং|কালার/u', $label)) {
-            $meta['color'] = $value;
-        }
+        return $attributes;
     }
 
     /**
