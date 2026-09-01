@@ -43,17 +43,24 @@
     </div>
     <div class="card-body">
         @if ($isSent)
-            <div class="alert alert-warning mb-3" role="alert">
-                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            {{-- Stacked layout, kept structurally identical to the BDCM Orders
+                 Manage modal (dataTable/index.blade.php #bdcmDiscountLockNotice):
+                 warning message on its own full-width line, then the "Unlock
+                 editing" button on its own full-width row directly below, in
+                 matching warning-role styling so it reads as part of the alert.
+                 The single `.w-100` wrapper forces one full-width flex child, so
+                 the admin theme's `.alert{display:flex}` can't squeeze the
+                 message and button into cramped side-by-side columns; inside it
+                 everything is normal block flow. --}}
+            <div class="alert alert-warning py-2 px-3 mb-3" role="alert">
+                <div class="w-100">
                     <div>
                         <i class="fa fa-exclamation-triangle me-1"></i>
                         এই অর্ডারটি ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে। ডিসকাউন্ট পরিবর্তন করা যাবে না।
-                        @if ($canOverride)
-                            <div class="small text-muted mt-1">নিচের বাটনে ক্লিক করলে সম্পাদনা চালু হবে -- প্রতিটি পরিবর্তন অডিট লগে রেকর্ড হবে।</div>
-                        @endif
                     </div>
                     @if ($canOverride)
-                        <button type="button" id="bdcm-discount-unlock-btn" class="btn btn-warning btn-sm" style="white-space:nowrap;">
+                        <div class="small text-muted mt-1">নিচের বাটনে ক্লিক করলে সম্পাদনা চালু হবে -- প্রতিটি পরিবর্তন অডিট লগে রেকর্ড হবে।</div>
+                        <button type="button" id="bdcm-discount-unlock-btn" class="btn btn-warning btn-sm w-100 mt-2">
                             <i class="fa fa-unlock me-1"></i>Unlock editing
                         </button>
                     @endif
