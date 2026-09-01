@@ -1486,6 +1486,7 @@
                                             data-shipping="{{ $item->shipping_amount }}"
                                             data-discount="{{ $item->discount_amount }}"
                                             data-is-sent="{{ $item->steadfast_is_sent ? 1 : 0 }}"
+                                            data-can-override="{{ ($canOverrideLockedEdit ?? false) ? 1 : 0 }}"
                                             data-adjust-url="{{ route('steadfast.orders.adjust-discount', $item->id) }}"
                                             data-adjusted-by="{{ e($discountAdjustedBy) }}"
                                             data-adjusted-at="{{ e($discountAdjustedAt) }}"
@@ -2016,6 +2017,28 @@
             </div>
             <div class="modal-body">
                 <input type="hidden" id="bdcmDiscountOrderId">
+
+                {{-- Courier-lock override banner. Hidden unless the order is
+                     already dispatched (steadfast_is_sent). Mirrors the native
+                     order-edit discount panel (orders/discount-panel.blade.php):
+                     a user WITHOUT steadfast.orders.override-locked-edit never
+                     reaches this modal for a sent order at all (the trigger
+                     shows only the block toast); a user WITH the permission
+                     sees this banner + "Unlock editing" button, which arms an
+                     override_lock=1 flag after an explicit confirm(). The real
+                     gate stays server-side in OrderDiscountController::adjust().
+                     --}}
+                <div class="alert alert-warning py-2 px-3 mb-3 d-none" id="bdcmDiscountLockNotice" role="alert">
+                    <div class="small">
+                        <i class="fa fa-exclamation-triangle me-1"></i>
+                        এই অর্ডারটি ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে। ডিসকাউন্ট পরিবর্তন করা যাবে না।
+                    </div>
+                    <div class="small text-muted mt-1">নিচের বাটনে ক্লিক করলে সম্পাদনা চালু হবে -- প্রতিটি পরিবর্তন অডিট লগে রেকর্ড হবে।</div>
+                    <button type="button" class="btn btn-warning btn-sm mt-2" id="bdcmDiscountUnlockBtn" style="white-space:nowrap;">
+                        <i class="fa fa-unlock me-1"></i>Unlock editing
+                    </button>
+                </div>
+
                 <div class="small text-muted mb-2 d-none" id="bdcmDiscountLastAdjusted"></div>
                 <div class="p-2 mb-3 rounded" style="background: rgba(0,0,0,0.04)">
                     <div class="d-flex justify-content-between small mb-1"><span>সাব-টোটাল</span><span id="bdcmDiscountSubTotal">৳ 0.00</span></div>

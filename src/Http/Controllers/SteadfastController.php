@@ -340,6 +340,12 @@ class SteadfastController extends BaseController
             'courierQuickButtons' => $courierQuickButtons,
             'courierDrivers' => $courierDrivers,
             'enabledCourierDrivers' => $enabledCourierDrivers,
+            // Same permission the native order-edit discount panel checks
+            // (see OrderDiscountController::adjust() + discount-panel.blade.php).
+            // Reused verbatim so a store owner grants one flag, not two, and
+            // the "Unlock editing" affordance is identical on both surfaces.
+            'canOverrideLockedEdit' => Auth::check()
+                && Auth::user()->hasPermission('steadfast.orders.override-locked-edit'),
         ]);
     }
 
