@@ -1653,8 +1653,24 @@ function showDropdown(button) {
         subTotal: 0,
         shipping: 0,
         currentDiscount: 0,
-        row: null
+        row: null,
+        // Courier-lock override -- same two-step UX as the native
+        // order-edit discount panel: isSent + canOverride come from the
+        // trigger button's data-attributes; overrideConfirmed only flips
+        // after the user accepts the confirm() dialog, and is what gets
+        // sent as override_lock. Reset every time the modal opens so each
+        // dispatched-order edit needs its own explicit confirmation.
+        isSent: false,
+        canOverride: false,
+        overrideConfirmed: false
     };
+
+    // Enable/disable the discount inputs + submit as one unit. Used to keep
+    // a dispatched order's fields locked until "Unlock editing" is confirmed.
+    function bdcmSetDiscountFormEnabled(enabled) {
+        $('#bdcmDiscountAmount, #bdcmDesiredTotal, #bdcmShippingAmount, #bdcmDiscountSubmit')
+            .prop('disabled', !enabled);
+    }
 
     function bdcmParseNumber(value) {
         var number = parseFloat(value);
@@ -1725,10 +1741,19 @@ function showDropdown(button) {
 
     // Populate and open the discount modal — mirrors openCourierSendModal pattern.
     $(document).on('click', '.bdcm-discount-btn', function () {
-        if (String($(this).data('is-sent')) === '1') {
+        var isSent = String($(this).data('is-sent')) === '1';
+        var canOverride = String($(this).data('can-override')) === '1';
+
+        // Without the override permission a dispatched order stays hard-blocked
+        // here exactly as before -- same message, no modal, no unlock path.
+        if (isSent && !canOverride) {
             Botble.showError('এই অর্ডারটি ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে, ডিসকাউন্ট পরিবর্তন করা যাবে না।');
             return;
         }
+
+        bdcmDiscountState.isSent = isSent;
+        bdcmDiscountState.canOverride = canOverride;
+        bdcmDiscountState.overrideConfirmed = false;
 
         bdcmDiscountState.orderId = $(this).data('order-id');
         bdcmDiscountState.url = $(this).data('adjust-url');
@@ -1759,7 +1784,34 @@ function showDropdown(button) {
         // on open, letting the admin type a value without an existing 0.00/total
         // getting in the way.
         $('#bdcmDesiredTotal').val('');
+
+        // Dispatched order + override permission: show the lock banner and keep
+        // the form disabled until "Unlock editing" is confirmed. Otherwise the
+        // modal opens normally with the banner hidden.
+        var $lockNotice = $('#bdcmDiscountLockNotice');
+        var $unlockBtn = $('#bdcmDiscountUnlockBtn');
+        if (isSent) {
+            $lockNotice.removeClass('d-none');
+            $unlockBtn.prop('disabled', false).html('<i class="fa fa-unlock me-1"></i>Unlock editing');
+            bdcmSetDiscountFormEnabled(false);
+        } else {
+            $lockNotice.addClass('d-none');
+            bdcmSetDiscountFormEnabled(true);
+        }
+
         $('#bdcmDiscountModal').modal('show');
+    });
+
+    // "Unlock editing" -- identical confirm() text and behaviour to the native
+    // order-edit panels (orders/discount-panel.blade.php,
+    // orders/product-manager.blade.php). Arms override_lock for this one edit.
+    $(document).on('click', '#bdcmDiscountUnlockBtn', function () {
+        if (!confirm('This order was already sent to courier. Editing products now may cause a mismatch with what the courier has. Continue?')) {
+            return;
+        }
+        bdcmDiscountState.overrideConfirmed = true;
+        $(this).prop('disabled', true).text('Editing unlocked');
+        bdcmSetDiscountFormEnabled(true);
     });
 
     $(document).on('input', '#bdcmDiscountAmount, #bdcmShippingAmount', bdcmRecalcPreview);
@@ -1768,6 +1820,16 @@ function showDropdown(button) {
     $(document).on('click', '#bdcmDiscountSubmit', function () {
         var button = $(this);
         var errorBox = $('#bdcmDiscountError').addClass('d-none').text('');
+
+        // Client-side mirror of the server's two-factor gate: a dispatched
+        // order can only be submitted once "Unlock editing" has been
+        // confirmed. The authoritative check is still permission +
+        // override_lock=1 in OrderDiscountController::adjust().
+        if (bdcmDiscountState.isSent && !bdcmDiscountState.overrideConfirmed) {
+            errorBox.removeClass('d-none').text('এই অর্ডারটি ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে।');
+            return;
+        }
+
         var values = bdcmRecalcPreview();
 
         button.attr('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> আপডেট হচ্ছে...');
@@ -1779,7 +1841,8 @@ function showDropdown(button) {
                 _token: '{{ csrf_token() }}',
                 action_type: 'combined',
                 discount_amount: values.discount,
-                shipping_amount: values.shipping
+                shipping_amount: values.shipping,
+                override_lock: bdcmDiscountState.overrideConfirmed ? 1 : 0
             },
             success: function (response) {
                 if (!response || !response.success) {
