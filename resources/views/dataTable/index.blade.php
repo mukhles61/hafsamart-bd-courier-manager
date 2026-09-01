@@ -2027,16 +2027,28 @@
                      sees this banner + "Unlock editing" button, which arms an
                      override_lock=1 flag after an explicit confirm(). The real
                      gate stays server-side in OrderDiscountController::adjust().
-                     --}}
+
+                     Layout is kept structurally identical to that native panel:
+                     warning message on its own full-width line, then the button
+                     on its own full-width row directly below, in matching
+                     warning-role styling so it reads as part of the alert. The
+                     single `.w-100` wrapper forces one full-width flex child so
+                     the admin theme's `.alert{display:flex}` can't squeeze the
+                     two into cramped side-by-side columns; inside it everything
+                     is normal block flow. Stays a plain block (no `d-flex`
+                     class) so the `d-none` show/hide toggle in
+                     partial/script.blade.php keeps working unchanged. --}}
                 <div class="alert alert-warning py-2 px-3 mb-3 d-none" id="bdcmDiscountLockNotice" role="alert">
-                    <div class="small">
-                        <i class="fa fa-exclamation-triangle me-1"></i>
-                        এই অর্ডারটি ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে। ডিসকাউন্ট পরিবর্তন করা যাবে না।
+                    <div class="w-100">
+                        <div>
+                            <i class="fa fa-exclamation-triangle me-1"></i>
+                            এই অর্ডারটি ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে। ডিসকাউন্ট পরিবর্তন করা যাবে না।
+                        </div>
+                        <div class="small text-muted mt-1">নিচের বাটনে ক্লিক করলে সম্পাদনা চালু হবে -- প্রতিটি পরিবর্তন অডিট লগে রেকর্ড হবে।</div>
+                        <button type="button" class="btn btn-warning btn-sm w-100 mt-2" id="bdcmDiscountUnlockBtn">
+                            <i class="fa fa-unlock me-1"></i>Unlock editing
+                        </button>
                     </div>
-                    <div class="small text-muted mt-1">নিচের বাটনে ক্লিক করলে সম্পাদনা চালু হবে -- প্রতিটি পরিবর্তন অডিট লগে রেকর্ড হবে।</div>
-                    <button type="button" class="btn btn-warning btn-sm mt-2" id="bdcmDiscountUnlockBtn" style="white-space:nowrap;">
-                        <i class="fa fa-unlock me-1"></i>Unlock editing
-                    </button>
                 </div>
 
                 <div class="small text-muted mb-2 d-none" id="bdcmDiscountLastAdjusted"></div>
