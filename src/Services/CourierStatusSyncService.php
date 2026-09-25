@@ -77,8 +77,12 @@ class CourierStatusSyncService
             ];
         }
 
+        // Always resolve the normalized status through the mapper. $response['delivery_status'] is Steadfast's
+        // own raw API vocabulary (e.g. 'delivered_approval_pending'), not a pre-normalized value -- trusting it
+        // verbatim bypassed the mapper's existing alias for that exact case, so such parcels were written with
+        // an unrecognized courier_status and payment automation's strict 'delivered' check never matched.
         $oldNormalizedStatus = $parcel->courier_status ?: $this->statusMapper->map($oldRawStatus);
-        $newNormalizedStatus = (string) ($response['delivery_status'] ?? '') ?: $this->statusMapper->map($newRawStatus);
+        $newNormalizedStatus = $this->statusMapper->map($newRawStatus);
         $changed = $oldNormalizedStatus !== $newNormalizedStatus;
 
         $parcel->raw_courier_status = $newRawStatus;
