@@ -24,6 +24,7 @@ class Steadfast extends BaseModel
         'stdf_delivery_status',
         'raw_courier_status',
         'courier_status',
+        'last_synced_at',
         'tracking_code',
         'error',
         'status',
@@ -35,6 +36,7 @@ class Steadfast extends BaseModel
         'name' => SafeContent::class,
         'steadfast_is_sent' => 'boolean',
         'steadfast_amount' => 'decimal:2',
+        'last_synced_at' => 'datetime',
     ];
 
     public function order()
