@@ -25,11 +25,16 @@ class SyncCourierStatusCommand extends Command
         $useQueue = (bool) $this->option('queue');
         $triggerSource = $orderId ? 'manual_sync' : 'bulk_sync';
 
+        // Ordered by the sync cursor (last_synced_at), not updated_at: an unchanged parcel's updated_at never
+        // advances (see CourierStatusSyncService::markSynced()), so ordering by updated_at let old,
+        // already-settled parcels permanently win every batch once their count exceeded --limit, starving
+        // newer/pending ones. Never-synced parcels (NULL) sort first so new parcels are picked up immediately.
         $query = Steadfast::query()
             ->where('steadfast_is_sent', true)
             ->whereNotNull('steadfast_consignment_id')
             ->where('steadfast_consignment_id', '!=', '')
-            ->orderBy('updated_at');
+            ->orderByRaw('last_synced_at IS NOT NULL')
+            ->orderBy('last_synced_at');
 
         if ($orderId) {
             $query->where('order_id', $orderId);

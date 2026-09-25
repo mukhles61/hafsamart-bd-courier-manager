@@ -3,6 +3,7 @@
 namespace Khairulkabir\Steadfast\Services;
 
 use Botble\Ecommerce\Models\Order;
+use Illuminate\Support\Facades\DB;
 use Khairulkabir\Steadfast\LicenseManager\Support\LicenseSettingsKeys;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
@@ -62,6 +63,10 @@ class CourierStatusSyncService
         $newRawStatus = (string) ($response['raw_delivery_status'] ?? $response['delivery_status']);
 
         if ($this->shouldSkipUnknownDowngrade($oldRawStatus, $newRawStatus)) {
+            // The API call itself succeeded (we just chose not to apply its value), so this parcel has
+            // genuinely been checked -- advance the sync cursor or it would keep re-winning the batch.
+            $this->markSynced($parcel);
+
             return [
                 'ok' => true,
                 'changed' => false,
@@ -80,6 +85,12 @@ class CourierStatusSyncService
         $parcel->courier_status = $newNormalizedStatus;
         $parcel->stdf_delivery_status = $newNormalizedStatus;
         $parcel->save();
+
+        // A successful check always advances the sync cursor, even when the status did not change -- this is
+        // what the scheduler's batch selection orders by, so an unchanged (e.g. long-delivered) parcel stops
+        // permanently winning every batch. Done as a plain column update (not $parcel->save()) so it never
+        // touches updated_at, which keeps meaning "last real status change" as it always has.
+        $this->markSynced($parcel);
 
         $smsLogId = null;
 
@@ -130,6 +141,19 @@ class CourierStatusSyncService
             'sms_log_id' => $smsLogId,
             'response' => $response,
         ];
+    }
+
+    /**
+     * Advance the scheduler's sync cursor for this parcel. Deliberately a raw column update (not through the
+     * Eloquent model instance) so it never marks the model dirty for updated_at -- only real status changes
+     * (via $parcel->save() above) should move that column.
+     */
+    protected function markSynced(Steadfast $parcel): void
+    {
+        // A plain query-builder update (not Steadfast::query(), which is an Eloquent builder and would still
+        // auto-touch updated_at on every mass update in Laravel 8+) -- this is the only way to move
+        // last_synced_at without moving updated_at along with it.
+        DB::table('steadfasts')->where('id', $parcel->getKey())->update(['last_synced_at' => now()]);
     }
 
     protected function shouldSkipUnknownDowngrade(?string $oldRawStatus, string $newRawStatus): bool
