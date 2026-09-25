@@ -4,6 +4,7 @@ namespace Khairulkabir\Steadfast\Services;
 
 use Botble\Ecommerce\Models\Order;
 use Illuminate\Support\Facades\DB;
+use Khairulkabir\Steadfast\Enums\CourierStatusEnum;
 use Khairulkabir\Steadfast\LicenseManager\Support\LicenseSettingsKeys;
 use Khairulkabir\Steadfast\Models\Steadfast;
 use Khairulkabir\Steadfast\Services\Sms\CourierStatusSmsService;
@@ -16,7 +17,8 @@ class CourierStatusSyncService
         protected CourierStatusSmsService $statusSmsService,
         protected CourierTimelineService $timelineService,
         protected SteadFastStatusMapper $statusMapper,
-        protected PaymentAutomationService $paymentAutomationService
+        protected PaymentAutomationService $paymentAutomationService,
+        protected ShipmentDeliveryService $shipmentDeliveryService
     ) {
     }
 
@@ -132,6 +134,16 @@ class CourierStatusSyncService
                     'raw_status' => $newRawStatus,
                     'normalized_status' => $newNormalizedStatus,
                 ]);
+
+                // Mirrors the webhook path (CourierWebhookProcessor): a courier-confirmed delivery must also
+                // mark the Botble shipment delivered and fire ShippingStatusChanged, or the native customer
+                // "your order has been delivered" email and the admin "order completed" notification never
+                // fire for parcels that only ever reach 'delivered' via the scheduled/polling sync. Same
+                // shared implementation as the webhook path -- idempotent (no-ops if already DELIVERED) and
+                // gated by the same auto_shipment_on_delivered setting.
+                if ($newNormalizedStatus === CourierStatusEnum::Delivered->value) {
+                    $this->shipmentDeliveryService->markDelivered($order);
+                }
             }
         }
 
